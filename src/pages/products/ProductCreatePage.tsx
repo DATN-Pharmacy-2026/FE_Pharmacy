@@ -1,0 +1,47 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { catalogService } from '@services/catalog/catalog.service';
+import { CreateProductPayload } from '@services/catalog/catalog.types';
+import ProductForm from './components/ProductForm';
+import { ROUTE_PATHS } from '@routes/route-paths';
+import { PackagePlus } from 'lucide-react';
+import { useToast } from '@stores/toast.store';
+
+const ProductCreatePage: React.FC = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const handleSubmit = async (data: CreateProductPayload) => {
+    try {
+      setIsLoading(true);
+      const newProduct = await catalogService.createProduct(data);
+      navigate(ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', newProduct.id));
+    } catch {
+      toast.push('Thao tác thất bại. Vui lòng thử lại.', 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+          <PackagePlus size={24} className="mr-2 text-blue-600" />
+          Create New Product
+        </h1>
+        <p className="text-gray-600">Add a new pharmaceutical product to the catalog.</p>
+      </div>
+
+      <ProductForm 
+        onSubmit={handleSubmit} 
+        onCancel={() => navigate(ROUTE_PATHS.PRODUCTS)} 
+        isLoading={isLoading} 
+      />
+    </div>
+  );
+};
+
+export default ProductCreatePage;
+

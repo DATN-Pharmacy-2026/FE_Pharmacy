@@ -1,0 +1,21 @@
+{
+  "dashboard": "Dashboard",
+  "users": "Users",
+  "roles": "Roles",
+  "products": "Products",
+  "categories": "Categories",
+  "brands": "Brands",
+  "cart": "Cart",
+  "orders": "Orders",
+  "payments": "Payments",
+  "branches": "Branches",
+  "warehouses": "Warehouses",
+  "inventory": "Inventory",
+  "pos": "POS",
+  "reports": "Reports",
+  "notifications": "Notifications",
+  "auditLogs": "Audit Logs",
+  "settings": "Settings",
+  "systemTitle": "Pharmacy System",
+  "mobileMenu": "Navigation Menu"
+}

@@ -1,0 +1,86 @@
+{
+  "products": {
+    "title": "Sản phẩm",
+    "description": "Quản lý danh mục dược phẩm và sản phẩm thương mại điện tử.",
+    "actions": {
+      "create": "Thêm sản phẩm",
+      "refresh": "Làm mới",
+      "view": "Xem",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa",
+      "addToCart": "Thêm vào giỏ"
+    },
+    "filters": {
+      "title": "Bộ lọc",
+      "search": "Tìm kiếm sản phẩm...",
+      "sku": "Mã SKU",
+      "barcode": "Mã vạch",
+      "activeIngredient": "Hoạt chất",
+      "status": "Trạng thái",
+      "requiresPrescription": "Yêu cầu kê đơn",
+      "category": "Danh mục",
+      "brand": "Thương hiệu",
+      "reset": "Xóa bộ lọc",
+      "apply": "Áp dụng",
+      "allStatuses": "Tất cả trạng thái",
+      "allCategories": "Tất cả danh mục",
+      "allBrands": "Tất cả thương hiệu"
+    },
+    "table": {
+      "empty": "Không tìm thấy sản phẩm. Hãy thử điều chỉnh bộ lọc hoặc thêm sản phẩm mới."
+    },
+    "pagination": {
+      "total": "Tổng {{total}} sản phẩm",
+      "showing": "Hiển thị {{from}} đến {{to}} trong tổng số {{total}} kết quả"
+    },
+    "toolbar": {
+      "total": "{{count}} sản phẩm"
+    },
+    "fields": {
+      "sku": "Mã SKU",
+      "barcode": "Mã vạch",
+      "name": "Tên sản phẩm",
+      "activeIngredient": "Hoạt chất",
+      "dosageForm": "Dạng bào chế",
+      "strength": "Hàm lượng",
+      "requiresPrescription": "Kê đơn",
+      "unit": "Đơn vị",
+      "basePrice": "Giá cơ bản",
+      "status": "Trạng thái",
+      "actions": "Thao tác",
+      "category": "Danh mục",
+      "brand": "Thương hiệu",
+      "registrationNumber": "Số đăng ký"
+    },
+    "status": {
+      "ACTIVE": "Đang bán",
+      "INACTIVE": "Ngừng hoạt động",
+      "DRAFT": "Nháp",
+      "DISCONTINUED": "Đã ngừng sản xuất",
+      "UNKNOWN": "Không xác định"
+    },
+    "prescription": {
+      "required": "Thuốc kê đơn",
+      "notRequired": "Không kê đơn"
+    }
+  },
+  "categories": {
+    "title": "Danh mục",
+    "description": "Quản lý danh mục sản phẩm.",
+    "create": "Tạo danh mục",
+    "search": "Tìm danh mục...",
+    "empty": "Không có danh mục.",
+    "emptyFiltered": "Không tìm thấy danh mục phù hợp.",
+    "slug": "Slug"
+  },
+  "brands": {
+    "title": "Thương hiệu",
+    "description": "Quản lý thương hiệu.",
+    "create": "Tạo thương hiệu",
+    "search": "Tìm thương hiệu...",
+    "empty": "Không có thương hiệu.",
+    "emptyFiltered": "Không tìm thấy thương hiệu phù hợp.",
+    "country": "Quốc gia",
+    "notSpecified": "Chưa cập nhật"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "title": "Tổng quan hệ thống",
+  "subtitle": "Xin chào, đây là tình hình kinh doanh hôm nay.",
+  "context": {
+    "currentBranch": "Chi nhánh hiện tại:",
+    "currentWarehouse": "Kho hiện tại:",
+    "noBranch": "Chưa chọn chi nhánh",
+    "noBranchDescription": "Vui lòng chọn chi nhánh để xem dữ liệu và trạng thái POS.",
+    "noWarehouse": "Chưa chọn kho",
+    "noWarehouseDescription": "Vui lòng chọn kho để xem dữ liệu tồn kho."
+  },
+  "kpi": {
+    "todayRevenue": "Doanh thu hôm nay",
+    "onlineOrders": "Đơn hàng Online",
+    "posOrders": "Đơn hàng POS",
+    "lowStockItems": "Sản phẩm sắp hết",
+    "expiringSoonBatches": "Lô sắp hết hạn",
+    "pendingTransfers": "Chuyển kho chờ xử lý",
+    "inventoryValue": "Giá trị tồn kho",
+    "activeBranches": "Chi nhánh đang hoạt động"
+  },
+  "quickActions": {
+    "products": "Thêm sản phẩm",
+    "openPOS": "Mở màn hình POS",
+    "viewInventory": "Kiểm tra tồn kho",
+    "createStockTransfer": "Tạo phiếu chuyển kho",
+    "viewReports": "Xem báo cáo",
+    "manageSettings": "Quản lý cài đặt"
+  },
+  "recentActivity": {
+    "title": "Hoạt động gần đây",
+    "empty": "Chưa có hoạt động nào gần đây."
+  }
+}

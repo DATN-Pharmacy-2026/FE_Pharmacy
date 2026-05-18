@@ -1,0 +1,86 @@
+{
+  "products": {
+    "title": "Products",
+    "description": "Manage pharmacy catalog and ecommerce products.",
+    "actions": {
+      "create": "Add Product",
+      "refresh": "Refresh",
+      "view": "View",
+      "edit": "Edit",
+      "delete": "Delete",
+      "addToCart": "Add to cart"
+    },
+    "filters": {
+      "title": "Filters",
+      "search": "Search products...",
+      "sku": "SKU",
+      "barcode": "Barcode",
+      "activeIngredient": "Active Ingredient",
+      "status": "Status",
+      "requiresPrescription": "Requires Prescription",
+      "category": "Category",
+      "brand": "Brand",
+      "reset": "Reset",
+      "apply": "Apply Filters",
+      "allStatuses": "All Statuses",
+      "allCategories": "All Categories",
+      "allBrands": "All Brands"
+    },
+    "table": {
+      "empty": "No products found. Try adjusting your filters or add a new product."
+    },
+    "pagination": {
+      "total": "{{total}} products total",
+      "showing": "Showing {{from}} to {{to}} of {{total}} results"
+    },
+    "toolbar": {
+      "total": "{{count}} products"
+    },
+    "fields": {
+      "sku": "SKU",
+      "barcode": "Barcode",
+      "name": "Product Name",
+      "activeIngredient": "Active Ingredient",
+      "dosageForm": "Dosage Form",
+      "strength": "Strength",
+      "requiresPrescription": "Prescription",
+      "unit": "Unit",
+      "basePrice": "Base Price",
+      "status": "Status",
+      "actions": "Actions",
+      "category": "Category",
+      "brand": "Brand",
+      "registrationNumber": "Registration No."
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive",
+      "DRAFT": "Draft",
+      "DISCONTINUED": "Discontinued",
+      "UNKNOWN": "Unknown"
+    },
+    "prescription": {
+      "required": "Prescription Required",
+      "notRequired": "OTC"
+    }
+  },
+  "categories": {
+    "title": "Categories",
+    "description": "Manage product categories.",
+    "create": "Create category",
+    "search": "Search categories...",
+    "empty": "No categories.",
+    "emptyFiltered": "No matching categories.",
+    "slug": "Slug"
+  },
+  "brands": {
+    "title": "Brands",
+    "description": "Manage brands.",
+    "create": "Create brand",
+    "search": "Search brands...",
+    "empty": "No brands.",
+    "emptyFiltered": "No matching brands.",
+    "country": "Country",
+    "notSpecified": "Not specified"
+  }
+}

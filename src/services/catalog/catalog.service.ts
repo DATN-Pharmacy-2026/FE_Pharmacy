@@ -1,0 +1,209 @@
+import apiClient from '@services/api/api-client';
+import { unwrapPaginatedResponse, unwrapResponse } from '@services/api/response-normalizer';
+import {
+  Category,
+  Brand,
+  Product,
+  PaginatedResponse,
+  QueryProductsParams,
+  PaginationMeta,
+  CreateProductPayload,
+  UpdateProductPayload,
+  CreateCategoryPayload,
+  UpdateCategoryPayload,
+  CreateBrandPayload,
+  UpdateBrandPayload,
+} from './catalog.types';
+
+// ── Mock toggle ─────────────────────────────────────────────────────────────
+// Set VITE_USE_MOCK_CATALOG=true in .env to use mock data while backend is not ready.
+// If the env variable is not set, defaults to true (safe fallback during development).
+const USE_MOCKS =
+  import.meta.env.VITE_USE_MOCK_CATALOG === 'true';
+
+import { MOCK_CATEGORIES, MOCK_BRANDS, MOCK_PRODUCTS } from './catalog.mock';
+
+// ── Helper: client-side pagination for mock data ─────────────────────────────
+function paginateMock<T>(
+  items: T[],
+  params?: { page?: number; limit?: number }
+): PaginatedResponse<T> {
+  const page = params?.page ?? 1;
+  const limit = params?.limit ?? 10;
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+  const paginatedItems = items.slice(start, start + limit);
+  const meta: PaginationMeta = { page, limit, total, totalPages };
+  return { items: paginatedItems, meta };
+}
+
+// ── Helper: client-side filtering for mock products ──────────────────────────
+function filterMockProducts(params?: QueryProductsParams): Product[] {
+  let results = [...MOCK_PRODUCTS];
+
+  if (params?.search) {
+    const s = params.search.toLowerCase();
+    results = results.filter(
+      (p) =>
+        p.name.toLowerCase().includes(s) ||
+        p.sku.toLowerCase().includes(s) ||
+        (p.activeIngredient ?? '').toLowerCase().includes(s)
+    );
+  }
+  if (params?.sku) {
+    results = results.filter((p) =>
+      p.sku.toLowerCase().includes(params.sku!.toLowerCase())
+    );
+  }
+  if (params?.barcode) {
+    results = results.filter((p) =>
+      (p.barcode ?? '').toLowerCase().includes(params.barcode!.toLowerCase())
+    );
+  }
+  if (params?.activeIngredient) {
+    results = results.filter((p) =>
+      (p.activeIngredient ?? '').toLowerCase().includes(params.activeIngredient!.toLowerCase())
+    );
+  }
+  if (params?.categoryId) {
+    results = results.filter((p) => p.categoryId === params.categoryId);
+  }
+  if (params?.brandId) {
+    results = results.filter((p) => p.brandId === params.brandId);
+  }
+  if (params?.status) {
+    results = results.filter((p) => p.status === params.status);
+  }
+  if (params?.requiresPrescription !== undefined) {
+    results = results.filter(
+      (p) => p.requiresPrescription === params.requiresPrescription
+    );
+  }
+
+  return results;
+}
+
+export const catalogService = {
+  // ── Categories ─────────────────────────────────────────────────────────────
+  getCategories: async (): Promise<Category[]> => {
+    if (USE_MOCKS) return MOCK_CATEGORIES;
+    const response = await apiClient.get<PaginatedResponse<Category>>('/categories');
+    const payload = unwrapResponse<Category[] | PaginatedResponse<Category>>(response.data);
+    return Array.isArray(payload) ? payload : payload.items;
+  },
+
+  getCategory: async (id: string): Promise<Category> => {
+    if (USE_MOCKS) {
+      const cat = MOCK_CATEGORIES.find((c) => c.id === id);
+      if (!cat) throw new Error(`Category not found: ${id}`);
+      return cat;
+    }
+    const response = await apiClient.get<Category>(`/categories/${id}`);
+    return unwrapResponse<Category>(response.data);
+  },
+
+  createCategory: async (payload: CreateCategoryPayload): Promise<Category> => {
+    const response = await apiClient.post<Category>('/categories', payload);
+    return unwrapResponse<Category>(response.data);
+  },
+
+  updateCategory: async (id: string, payload: UpdateCategoryPayload): Promise<Category> => {
+    const response = await apiClient.patch<Category>(`/categories/${id}`, payload);
+    return unwrapResponse<Category>(response.data);
+  },
+
+  deleteCategory: async (id: string): Promise<void> => {
+    await apiClient.delete(`/categories/${id}`);
+  },
+
+  // ── Brands ─────────────────────────────────────────────────────────────────
+  getBrands: async (): Promise<Brand[]> => {
+    if (USE_MOCKS) return MOCK_BRANDS;
+    const response = await apiClient.get<PaginatedResponse<Brand>>('/brands');
+    const payload = unwrapResponse<Brand[] | PaginatedResponse<Brand>>(response.data);
+    return Array.isArray(payload) ? payload : payload.items;
+  },
+
+  getBrand: async (id: string): Promise<Brand> => {
+    if (USE_MOCKS) {
+      const brand = MOCK_BRANDS.find((b) => b.id === id);
+      if (!brand) throw new Error(`Brand not found: ${id}`);
+      return brand;
+    }
+    const response = await apiClient.get<Brand>(`/brands/${id}`);
+    return unwrapResponse<Brand>(response.data);
+  },
+
+  createBrand: async (payload: CreateBrandPayload): Promise<Brand> => {
+    const response = await apiClient.post<Brand>('/brands', payload);
+    return unwrapResponse<Brand>(response.data);
+  },
+
+  updateBrand: async (id: string, payload: UpdateBrandPayload): Promise<Brand> => {
+    const response = await apiClient.patch<Brand>(`/brands/${id}`, payload);
+    return unwrapResponse<Brand>(response.data);
+  },
+
+  deleteBrand: async (id: string): Promise<void> => {
+    await apiClient.delete(`/brands/${id}`);
+  },
+
+  // ── Products ───────────────────────────────────────────────────────────────
+  /**
+   * GET /products — all calls go through API Gateway only.
+   * Falls back to mock data when VITE_USE_MOCK_CATALOG=true.
+   */
+  getProducts: async (params?: QueryProductsParams): Promise<PaginatedResponse<Product>> => {
+    if (USE_MOCKS) {
+      const filtered = filterMockProducts(params);
+      return paginateMock(filtered, params);
+    }
+    const response = await apiClient.get<PaginatedResponse<Product>>('/products', { params });
+    return unwrapPaginatedResponse<Product>(response.data);
+  },
+
+  getProduct: async (id: string): Promise<Product> => {
+    if (USE_MOCKS) {
+      const prod = MOCK_PRODUCTS.find((p) => p.id === id);
+      if (!prod) throw new Error(`Product not found: ${id}`);
+      return prod;
+    }
+    const response = await apiClient.get<Product>(`/products/${id}`);
+    return unwrapResponse<Product>(response.data);
+  },
+
+  getProductBySku: async (sku: string): Promise<Product> => {
+    if (USE_MOCKS) {
+      const prod = MOCK_PRODUCTS.find((p) => p.sku === sku);
+      if (!prod) throw new Error(`Product not found by SKU: ${sku}`);
+      return prod;
+    }
+    const response = await apiClient.get<Product>(`/products/sku/${sku}`);
+    return unwrapResponse<Product>(response.data);
+  },
+
+  getProductByBarcode: async (barcode: string): Promise<Product> => {
+    if (USE_MOCKS) {
+      const prod = MOCK_PRODUCTS.find((p) => p.barcode === barcode);
+      if (!prod) throw new Error(`Product not found by barcode: ${barcode}`);
+      return prod;
+    }
+    const response = await apiClient.get<Product>(`/products/barcode/${barcode}`);
+    return unwrapResponse<Product>(response.data);
+  },
+
+  createProduct: async (payload: CreateProductPayload): Promise<Product> => {
+    const response = await apiClient.post<Product>('/products', payload);
+    return unwrapResponse<Product>(response.data);
+  },
+
+  updateProduct: async (id: string, payload: UpdateProductPayload): Promise<Product> => {
+    const response = await apiClient.patch<Product>(`/products/${id}`, payload);
+    return unwrapResponse<Product>(response.data);
+  },
+
+  deleteProduct: async (id: string): Promise<void> => {
+    await apiClient.delete(`/products/${id}`);
+  },
+};

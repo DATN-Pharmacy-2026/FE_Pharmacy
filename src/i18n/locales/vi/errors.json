@@ -1,0 +1,16 @@
+{
+  "accessDenied": {
+    "title": "Không có quyền truy cập",
+    "message": "Tài khoản của bạn không có quyền truy cập chức năng này.",
+    "back": "Quay lại",
+    "home": "Về trang chính"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "message": "Trang bạn yêu cầu không tồn tại hoặc đã bị di chuyển."
+  },
+  "network": {
+    "title": "Lỗi kết nối",
+    "message": "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại đường truyền mạng."
+  }
+}

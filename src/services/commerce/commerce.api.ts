@@ -1,0 +1,196 @@
+import apiClient from '@services/api/api-client';
+import { API_ENDPOINTS } from '@services/api/api-endpoints';
+import { unwrapPaginatedResponse, unwrapResponse } from '@services/api/response-normalizer';
+import type { Product, PaginatedResponse } from '@services/catalog/catalog.types';
+import type {
+  Cart,
+  CartItem,
+  CheckoutPayload,
+  Coupon,
+  Order,
+  OrderQuery,
+  PaginatedCoupons,
+  PaginatedOrders,
+  PaginatedPayments,
+  PaginatedReviews,
+  Payment,
+  Review,
+} from './commerce.types';
+
+const FALLBACK_PAGE_LIMIT = 20;
+const CART_SESSION_KEY = 'pharmacy_cart_session_id';
+
+const getCartSessionId = () => {
+  let sessionId = localStorage.getItem(CART_SESSION_KEY);
+  if (!sessionId) {
+    sessionId = `web-${crypto.randomUUID()}`;
+    localStorage.setItem(CART_SESSION_KEY, sessionId);
+  }
+  return sessionId;
+};
+
+const cartRequestConfig = () => ({
+  params: { sessionId: getCartSessionId() },
+  headers: { 'x-session-id': getCartSessionId() },
+});
+
+const asPaginated = <T>(items: T[]): PaginatedResponse<T> => ({
+  items,
+  meta: { page: 1, limit: FALLBACK_PAGE_LIMIT, total: items.length, totalPages: 1 },
+});
+
+const normalizeCartItem = (item: any): CartItem => {
+  const unitPrice = Number(item.unitPrice ?? 0);
+  return {
+    ...item,
+    unitPrice,
+    sku: item.sku ?? item.product?.sku,
+    productName: item.productName ?? item.product?.name,
+    lineTotal: item.lineTotal ?? unitPrice * Number(item.quantity ?? 0),
+  };
+};
+
+const normalizeCart = (cart: Cart): Cart => ({
+  ...cart,
+  items: (cart.items ?? []).map(normalizeCartItem),
+  totalAmount:
+    cart.totalAmount ??
+    (cart as any).totals?.subtotal ??
+    (cart.items ?? []).reduce(
+      (sum, item) => sum + Number(item.unitPrice ?? 0) * Number(item.quantity ?? 0),
+      0,
+    ),
+});
+
+const normalizeOrder = (order: any): Order => ({
+  ...order,
+  code: order.code ?? order.orderNo,
+  totalAmount: Number(order.totalAmount ?? order.grandTotal ?? 0),
+  paymentMethod: order.paymentMethod ?? order.paymentSummary?.method ?? order.payments?.[0]?.method,
+  items: (order.items ?? []).map((item: any) => ({
+    ...item,
+    productName: item.productName ?? item.productNameSnapshot,
+    lineTotal: Number(item.lineTotal ?? item.totalAmount ?? 0),
+    unitPrice: Number(item.unitPrice ?? 0),
+  })),
+});
+
+const normalizePayment = (payment: any): Payment => ({
+  ...payment,
+  orderId: payment.orderId ?? payment.onlineOrderId,
+  amount: Number(payment.amount ?? 0),
+});
+
+export const productApi = {
+  async list(params?: Record<string, unknown>) {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.products, { params });
+    return unwrapPaginatedResponse<Product>(res.data);
+  },
+};
+
+export const categoryApi = {
+  async list(params?: Record<string, unknown>) {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.categories, { params });
+    const payload = unwrapResponse<any>(res.data);
+    return Array.isArray(payload) ? asPaginated(payload) : unwrapPaginatedResponse(payload);
+  },
+};
+
+export const brandApi = {
+  async list(params?: Record<string, unknown>) {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.brands, { params });
+    const payload = unwrapResponse<any>(res.data);
+    return Array.isArray(payload) ? asPaginated(payload) : unwrapPaginatedResponse(payload);
+  },
+};
+
+export const cartApi = {
+  async getCurrent(): Promise<Cart> {
+    const res = await apiClient.get(`${API_ENDPOINTS.commerce.carts}/current`, cartRequestConfig());
+    return normalizeCart(unwrapResponse<Cart>(res.data));
+  },
+  async addItem(productId: string, quantity = 1): Promise<Cart> {
+    const res = await apiClient.post(
+      `${API_ENDPOINTS.commerce.carts}/items`,
+      { productId, quantity },
+      cartRequestConfig(),
+    );
+    return normalizeCart(unwrapResponse<Cart>(res.data));
+  },
+  async updateItem(itemId: string, quantity: number): Promise<Cart> {
+    const res = await apiClient.patch(
+      `${API_ENDPOINTS.commerce.carts}/items/${itemId}`,
+      { quantity },
+      cartRequestConfig(),
+    );
+    return normalizeCart(unwrapResponse<Cart>(res.data));
+  },
+  async removeItem(itemId: string): Promise<Cart> {
+    const res = await apiClient.delete(`${API_ENDPOINTS.commerce.carts}/items/${itemId}`, cartRequestConfig());
+    return normalizeCart(unwrapResponse<Cart>(res.data));
+  },
+  async clear(): Promise<void> {
+    await apiClient.delete(`${API_ENDPOINTS.commerce.carts}/current`, cartRequestConfig());
+  },
+};
+
+export const checkoutApi = {
+  async submit(payload: CheckoutPayload): Promise<{ orderId?: string; paymentUrl?: string; status?: string }> {
+    const res = await apiClient.post(
+      API_ENDPOINTS.commerce.checkout,
+      {
+        sessionId: getCartSessionId(),
+        customerName: payload.customerName ?? 'Demo Customer',
+        customerPhone: payload.customerPhone ?? '0900000000',
+        shippingAddress: payload.shippingAddress ?? 'Demo shipping address',
+        note: payload.note,
+        paymentMethod: payload.paymentMethod,
+      },
+      { headers: { 'x-session-id': getCartSessionId() } },
+    );
+    const result = unwrapResponse<any>(res.data);
+    return {
+      ...result,
+      orderId: result.orderId ?? result.order?.id,
+      status: result.status ?? result.order?.status,
+    };
+  },
+};
+
+export const orderApi = {
+  async list(query: OrderQuery): Promise<PaginatedOrders> {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.orders, { params: query });
+    const payload = unwrapPaginatedResponse<any>(res.data);
+    return { ...payload, items: payload.items.map(normalizeOrder) };
+  },
+  async detail(id: string): Promise<Order> {
+    const res = await apiClient.get(`${API_ENDPOINTS.commerce.orders}/${id}`);
+    return normalizeOrder(unwrapResponse<any>(res.data));
+  },
+};
+
+export const paymentApi = {
+  async list(params: { page?: number; limit?: number; status?: string; method?: string; provider?: string }): Promise<PaginatedPayments> {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.payments, { params });
+    const payload = unwrapPaginatedResponse<any>(res.data);
+    return { ...payload, items: payload.items.map(normalizePayment) };
+  },
+};
+
+export const reviewApi = {
+  async list(params: { page?: number; limit?: number; productId?: string }): Promise<PaginatedReviews> {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.reviews, { params });
+    return unwrapPaginatedResponse<Review>(res.data);
+  },
+};
+
+export const couponApi = {
+  async list(params: { page?: number; limit?: number; q?: string }): Promise<PaginatedCoupons> {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.coupons, { params });
+    return unwrapPaginatedResponse<Coupon>(res.data);
+  },
+  async validate(code: string): Promise<{ valid: boolean; message?: string; discountAmount?: number }> {
+    const res = await apiClient.post(`${API_ENDPOINTS.commerce.coupons}/validate`, { code });
+    return unwrapResponse(res.data);
+  },
+};

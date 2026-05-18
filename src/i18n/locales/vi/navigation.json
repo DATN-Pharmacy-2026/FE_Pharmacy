@@ -1,0 +1,21 @@
+{
+  "dashboard": "Tổng quan",
+  "users": "Người dùng",
+  "roles": "Vai trò",
+  "products": "Sản phẩm",
+  "categories": "Danh mục",
+  "brands": "Thương hiệu",
+  "cart": "Giỏ hàng",
+  "orders": "Đơn hàng",
+  "payments": "Thanh toán",
+  "branches": "Chi nhánh",
+  "warehouses": "Kho",
+  "inventory": "Tồn kho",
+  "pos": "Bán hàng POS",
+  "reports": "Báo cáo",
+  "notifications": "Thông báo",
+  "auditLogs": "Nhật ký hoạt động",
+  "settings": "Cài đặt",
+  "systemTitle": "Hệ thống nhà thuốc",
+  "mobileMenu": "Menu điều hướng"
+}

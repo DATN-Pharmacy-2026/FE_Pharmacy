@@ -1,0 +1,109 @@
+.public-site .badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+}
+
+.public-site .badge--success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.public-site .badge--warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.public-site .badge--danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.public-site .badge--info {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.public-site .alert {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.public-site .alert--success {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.public-site .alert--warning {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.public-site .alert--danger {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.public-site .alert--info {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.public-site .stock-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.public-site .stock-status--in-stock {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.public-site .stock-status--out-of-stock {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.public-site .stock-status--low-stock,
+.public-site .stock-status--prescription-required {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.public-site .order-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.public-site .order-status--waiting-confirmation {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.public-site .order-status--payment-failed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.public-site .order-status--completed {
+  background: #dcfce7;
+  color: #166534;
+}

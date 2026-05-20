@@ -1,0 +1,57 @@
+.public-site .skeleton-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-3);
+}
+
+.public-site .skeleton-block {
+  border-radius: var(--radius-md);
+  background: linear-gradient(110deg, #eef3f8 20%, #f8fbff 40%, #eef3f8 60%);
+  background-size: 200% 100%;
+  animation: asyncSkeleton 1.15s linear infinite;
+}
+
+.public-site .skeleton-text {
+  height: 12px;
+}
+
+.public-site .loading-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  border-top-color: var(--color-primary);
+  border-radius: 999px;
+  animation: spin 0.8s linear infinite;
+}
+
+.public-site .empty-state-block {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, white 90%, #eef6ff);
+  padding: var(--space-6);
+}
+
+.public-site .error-state-block {
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-lg);
+  background: #fff1f2;
+  padding: var(--space-4);
+}
+
+.public-site .retry-button {
+  min-height: 40px;
+}
+
+@keyframes asyncSkeleton {
+  to {
+    background-position-x: -200%;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

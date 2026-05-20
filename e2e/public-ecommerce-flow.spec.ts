@@ -10,6 +10,18 @@ async function login(page: any, username: string, password: string) {
 }
 
 test.describe('Public ecommerce flow R6', () => {
+  test('public UI is mobile responsive and hides admin actions', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/products');
+    await expect(page.getByTestId('public-layout')).toBeVisible();
+    await expect(page.getByTestId('public-header')).toBeVisible();
+    await expect(page.getByTestId('product-edit-button')).toHaveCount(0);
+    await expect(page.getByTestId('product-delete-button')).toHaveCount(0);
+    await expect(page.getByTestId('admin-sidebar')).toHaveCount(0);
+    const overflowX = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflowX).toBeFalsy();
+  });
+
   test('public browsing and product detail', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('public-home-page')).toBeVisible();

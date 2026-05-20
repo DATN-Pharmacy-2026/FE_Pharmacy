@@ -14,6 +14,11 @@ const apiClient: AxiosInstance = axios.create({
   },
 });
 
+const isPublicPath = () => {
+  const path = window.location.pathname || '/';
+  return !path.startsWith('/admin') && !path.startsWith('/pos');
+};
+
 let isRefreshing = false;
 let failedQueue: any[] = [];
 
@@ -46,7 +51,7 @@ apiClient.interceptors.request.use(
     if (branchId) {
       config.headers['x-branch-id'] = branchId;
     }
-    if (warehouseId) {
+    if (warehouseId && !isPublicPath()) {
       config.headers['x-warehouse-id'] = warehouseId;
     }
 

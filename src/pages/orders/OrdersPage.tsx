@@ -18,6 +18,9 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 import { orderApi } from '@services/commerce/commerce.api';
 import type { Order } from '@services/commerce/commerce.types';
 import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
+import { prescriptionService } from '@services/public/prescription.service';
+import { accountService } from '@services/public/account.service';
+import AccountNav from '@components/public/AccountNav';
 
 const OrdersPage: React.FC = () => {
   const location = useLocation();
@@ -43,12 +46,19 @@ const OrdersPage: React.FC = () => {
         status: status || undefined,
         paymentStatus: paymentStatus || undefined,
       });
-      setItems(res.items);
+      setItems(
+        res.items.map((item) => ({
+          ...item,
+          status: accountService.getOrderStatusOverride(item.id) || item.status,
+          prescriptionReviewStatus:
+            item.prescriptionReviewStatus || prescriptionService.getOrderReviewStatus(item.id),
+        })),
+      );
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
       setError(null);
     } catch {
-      setError('Không tải được danh sách đơn hàng.');
+      setError('Khong tai duoc danh sach don hang.');
     } finally {
       setIsLoading(false);
     }
@@ -60,11 +70,11 @@ const OrdersPage: React.FC = () => {
 
   const cols: AppTableColumn<Order>[] = [
     {
-      header: 'Mã đơn',
+      header: 'Ma don',
       cell: (o) => <span data-testid={isPublicOrders ? 'public-order-code' : undefined}>{o.code || o.id}</span>,
     },
     {
-      header: 'Trạng thái',
+      header: 'Trang thai',
       cell: (o) => (
         <span data-testid={isPublicOrders ? 'public-order-status' : undefined}>
           <StatusBadge status={o.status || 'pending'} />
@@ -72,40 +82,48 @@ const OrdersPage: React.FC = () => {
       ),
     },
     {
-      header: 'Thanh toán',
+      header: 'Thanh toan',
       cell: (o) => (
         <span data-testid={isPublicOrders ? 'public-payment-status' : undefined}>
           <StatusBadge status={o.paymentStatus || 'pending'} />
         </span>
       ),
     },
-    { header: 'Tổng tiền', cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
-    { header: 'Ngày tạo', cell: (o) => formatDateTime(o.createdAt) },
+    {
+      header: 'Duyet toa',
+      cell: (o) => (
+        <span data-testid={isPublicOrders ? 'public-prescription-review-status' : undefined}>
+          {o.prescriptionReviewStatus || 'NO_PRESCRIPTION_REQUIRED'}
+        </span>
+      ),
+    },
+    { header: 'Tong tien', cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
+    { header: 'Ngay tao', cell: (o) => formatDateTime(o.createdAt) },
     {
       id: 'actions',
-      header: 'Thao tác',
+      header: 'Thao tac',
       className: 'text-right',
       cell: (o) => (
-        <div className="flex justify-end gap-2">
+        <div className='flex justify-end gap-2'>
           <Link to={detailPath.replace(':id', o.id)}>
-            <RowActionButton data-testid="order-detail-button" icon={<Eye size={16} />} label="Xem chi tiết" />
+            <RowActionButton data-testid='order-detail-button' icon={<Eye size={16} />} label='Xem chi tiet' />
           </Link>
         </div>
       ),
     },
   ];
 
-  if (isLoading) return <LoadingState variant="table" />;
-  if (error) return <ErrorState title="Lỗi đơn hàng" message={error} retry={load} />;
+  if (isLoading) return <LoadingState variant='table' />;
+  if (error) return <ErrorState title='Loi don hang' message={error} retry={load} />;
 
-  return (
-    <div data-testid={isPublicOrders ? 'public-my-orders-page' : 'admin-orders-page'} className="space-y-4">
+  const content = (
+    <div className='space-y-4'>
       <AppPageHeader
-        title={isPublicOrders ? 'Đơn hàng của tôi' : 'Đơn hàng online'}
+        title={isPublicOrders ? 'Don hang cua toi' : 'Don hang online'}
         description={
           isPublicOrders
-            ? 'Theo dõi trạng thái đơn hàng và thanh toán của bạn.'
-            : 'Theo dõi đơn hàng, trạng thái xử lý và thanh toán.'
+            ? 'Theo doi trang thai don hang va thanh toan cua ban.'
+            : 'Theo doi don hang, trang thai xu ly va thanh toan.'
         }
       />
       <AppFilterPanel
@@ -116,64 +134,69 @@ const OrdersPage: React.FC = () => {
         }}
       >
         <select
-          data-testid="order-status-filter"
-          className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          data-testid='order-status-filter'
+          className='h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900'
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
             setPage(1);
           }}
         >
-          <option value="">Tất cả trạng thái</option>
-          <option value="PENDING">Chờ xử lý</option>
-          <option value="CONFIRMED">Đã xác nhận</option>
-          <option value="COMPLETED">Hoàn tất</option>
-          <option value="CANCELED">Đã hủy</option>
+          <option value=''>Tat ca trang thai</option>
+          <option value='PENDING'>Cho xu ly</option>
+          <option value='CONFIRMED'>Da xac nhan</option>
+          <option value='COMPLETED'>Hoan tat</option>
+          <option value='CANCELED'>Da huy</option>
         </select>
         <select
-          data-testid="order-payment-status-filter"
-          className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          data-testid='order-payment-status-filter'
+          className='h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900'
           value={paymentStatus}
           onChange={(e) => {
             setPaymentStatus(e.target.value);
             setPage(1);
           }}
         >
-          <option value="">Tất cả thanh toán</option>
-          <option value="PENDING">Đang chờ</option>
-          <option value="PAID">Đã thanh toán</option>
-          <option value="FAILED">Thất bại</option>
+          <option value=''>Tat ca thanh toan</option>
+          <option value='PENDING'>Dang cho</option>
+          <option value='PAID'>Da thanh toan</option>
+          <option value='FAILED'>That bai</option>
         </select>
       </AppFilterPanel>
 
       <AppCard noPadding>
         {items.length === 0 ? (
-          <EmptyState
-            title="Không có đơn hàng"
-            description="Chưa có dữ liệu đơn hàng theo bộ lọc hiện tại."
-            className="m-4"
-          />
+          <EmptyState title='Khong co don hang' description='Chua co du lieu don hang theo bo loc hien tai.' className='m-4' />
         ) : (
           <>
             <div data-testid={isPublicOrders ? 'public-order-list' : undefined}>
               <AppTable<Order>
-                tableTestId="order-table"
+                tableTestId='order-table'
                 columns={cols}
                 data={items}
                 rowKey={(o) => o.id}
                 rowTestId={isPublicOrders ? (() => 'public-order-item') : undefined}
               />
             </div>
-            <AppPagination
-              page={page}
-              limit={limit}
-              total={total}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
+            <AppPagination page={page} limit={limit} total={total} totalPages={totalPages} onPageChange={setPage} />
           </>
         )}
       </AppCard>
+    </div>
+  );
+
+  if (isPublicOrders) {
+    return (
+      <div data-testid='public-my-orders-page' className='public-account-layout'>
+        <AccountNav />
+        <div className='public-account-content'>{content}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid='admin-orders-page' className='space-y-4'>
+      {content}
     </div>
   );
 };

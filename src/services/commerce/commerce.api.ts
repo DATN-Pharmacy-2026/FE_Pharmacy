@@ -1,6 +1,7 @@
 import apiClient from '@services/api/api-client';
 import { API_ENDPOINTS } from '@services/api/api-endpoints';
 import { unwrapPaginatedResponse, unwrapResponse } from '@services/api/response-normalizer';
+import { storage } from '@utils/storage';
 import type { Product, PaginatedResponse } from '@services/catalog/catalog.types';
 import type {
   Cart,
@@ -20,7 +21,7 @@ import type {
 const FALLBACK_PAGE_LIMIT = 20;
 const CART_SESSION_KEY = 'pharmacy_cart_session_id';
 
-const getCartSessionId = () => {
+export const getCartSessionId = () => {
   let sessionId = localStorage.getItem(CART_SESSION_KEY);
   if (!sessionId) {
     sessionId = `web-${crypto.randomUUID()}`;
@@ -31,7 +32,10 @@ const getCartSessionId = () => {
 
 const cartRequestConfig = () => ({
   params: { sessionId: getCartSessionId() },
-  headers: { 'x-session-id': getCartSessionId() },
+  headers: {
+    'x-session-id': getCartSessionId(),
+    'x-cart-mode': storage.getAccessToken() ? 'customer' : 'guest',
+  },
 });
 
 const asPaginated = <T>(items: T[]): PaginatedResponse<T> => ({
@@ -65,6 +69,7 @@ const normalizeCart = (cart: Cart): Cart => ({
 const normalizeOrder = (order: any): Order => ({
   ...order,
   code: order.code ?? order.orderNo,
+  prescriptionReviewStatus: order.prescriptionReviewStatus ?? order.prescriptionStatus,
   totalAmount: Number(order.totalAmount ?? order.grandTotal ?? 0),
   paymentMethod: order.paymentMethod ?? order.paymentSummary?.method ?? order.payments?.[0]?.method,
   items: (order.items ?? []).map((item: any) => ({
@@ -143,6 +148,7 @@ export const checkoutApi = {
         customerName: payload.customerName ?? 'Demo Customer',
         customerPhone: payload.customerPhone ?? '0900000000',
         shippingAddress: payload.shippingAddress ?? 'Demo shipping address',
+        couponCode: payload.couponCode,
         note: payload.note,
         paymentMethod: payload.paymentMethod,
       },

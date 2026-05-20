@@ -42,6 +42,7 @@ export interface Order {
   id: string;
   code?: string;
   status: string;
+  prescriptionReviewStatus?: string;
   paymentStatus?: string;
   paymentMethod?: string;
   totalAmount?: number;

@@ -80,6 +80,32 @@ function filterMockProducts(params?: QueryProductsParams): Product[] {
       (p) => p.requiresPrescription === params.requiresPrescription
     );
   }
+  if (params?.minPrice !== undefined) {
+    results = results.filter((p) => p.basePrice >= params.minPrice!);
+  }
+  if (params?.maxPrice !== undefined) {
+    results = results.filter((p) => p.basePrice <= params.maxPrice!);
+  }
+  if (params?.availability === 'in_stock') {
+    results = results.filter((p) => p.status === 'ACTIVE');
+  }
+  if (params?.availability === 'out_of_stock') {
+    results = results.filter((p) => p.status !== 'ACTIVE');
+  }
+  if (params?.availability === 'consult') {
+    results = results.filter((p) => p.requiresPrescription);
+  }
+
+  if (params?.sortBy) {
+    const multiplier = params.sortOrder === 'desc' ? -1 : 1;
+    results.sort((a, b) => {
+      if (params.sortBy === 'price') return (a.basePrice - b.basePrice) * multiplier;
+      if (params.sortBy === 'name') return a.name.localeCompare(b.name) * multiplier;
+      const aDate = new Date(a.createdAt).getTime();
+      const bDate = new Date(b.createdAt).getTime();
+      return (aDate - bDate) * multiplier;
+    });
+  }
 
   return results;
 }

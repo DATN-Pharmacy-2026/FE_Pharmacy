@@ -8,13 +8,7 @@ import { AppCard } from '@components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 
 interface ProductFiltersProps {
@@ -23,7 +17,6 @@ interface ProductFiltersProps {
 }
 
 const PRODUCT_STATUSES = ['ACTIVE', 'INACTIVE', 'DRAFT', 'DISCONTINUED'] as const;
-
 const ALL_VALUE = '__ALL__';
 
 const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) => {
@@ -41,40 +34,46 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
   const [categoryId, setCategoryId] = useState('');
   const [brandId, setBrandId] = useState('');
   const [requiresPrescription, setRequiresPrescription] = useState<boolean>(false);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [availability, setAvailability] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'price' | 'createdAt'>('createdAt');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const isPublicPage = !isAdminPage;
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [cats, brs] = await Promise.all([
-          catalogService.getCategories(),
-          catalogService.getBrands(),
-        ]);
+        const [cats, brs] = await Promise.all([catalogService.getCategories(), catalogService.getBrands()]);
         setCategories(cats);
         setBrands(brs);
       } catch (err) {
         console.error('Failed to fetch filter data', err);
       }
     };
-    fetchData();
+    void fetchData();
   }, []);
 
   const buildParams = useCallback((): QueryProductsParams => {
     return {
       page: 1,
       search: search.trim() || undefined,
-      sku: sku.trim() || undefined,
-      barcode: barcode.trim() || undefined,
-      activeIngredient: activeIngredient.trim() || undefined,
-      status: status || undefined,
+      sku: isAdminPage ? (sku.trim() || undefined) : undefined,
+      barcode: isAdminPage ? (barcode.trim() || undefined) : undefined,
+      activeIngredient: isAdminPage ? (activeIngredient.trim() || undefined) : undefined,
+      status: isAdminPage ? (status || undefined) : undefined,
       categoryId: categoryId || undefined,
       brandId: brandId || undefined,
       requiresPrescription: requiresPrescription || undefined,
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      availability: availability ? (availability as 'in_stock' | 'out_of_stock' | 'consult') : undefined,
+      sortBy,
+      sortOrder,
     };
-  }, [search, sku, barcode, activeIngredient, status, categoryId, brandId, requiresPrescription]);
+  }, [search, sku, barcode, activeIngredient, status, categoryId, brandId, requiresPrescription, isAdminPage, minPrice, maxPrice, availability, sortBy, sortOrder]);
 
-  const handleApply = () => {
-    onFilter(buildParams());
-  };
+  const handleApply = () => onFilter(buildParams());
 
   const handleReset = () => {
     setSearch('');
@@ -85,162 +84,120 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
     setCategoryId('');
     setBrandId('');
     setRequiresPrescription(false);
-    onFilter({ page: 1 });
+    setMinPrice('');
+    setMaxPrice('');
+    setAvailability('');
+    setSortBy('createdAt');
+    setSortOrder('desc');
+    onFilter({ page: 1, sortBy: 'createdAt', sortOrder: 'desc' });
   };
 
   return (
     <AppCard noPadding>
       <div className="p-4">
-        <div className="flex items-center gap-2 mb-4">
+        <div className="mb-4 flex items-center gap-2">
           <SlidersHorizontal size={16} className="text-muted-foreground" />
-          <span className="text-sm font-semibold text-foreground">
-            {t('products.filters.title')}
-          </span>
+          <span className="text-sm font-semibold text-foreground">{t('products.filters.title')}</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {/* Search */}
-          <div className="relative sm:col-span-2 lg:col-span-1">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-            />
-            <Input
-              id="products-filter-search"
-              data-testid={isAdminPage ? 'product-search-input' : 'public-product-search-input'}
-              placeholder={t('products.filters.search')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
+        <div className={isPublicPage ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'}>
+          <div className={isPublicPage ? 'relative' : 'relative sm:col-span-2 lg:col-span-1'}>
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input data-testid={isAdminPage ? 'product-search-input' : 'public-product-search-input'} placeholder={t('products.filters.search')} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
           </div>
 
-          {/* SKU */}
-          <div>
-            <Input
-              id="products-filter-sku"
-              placeholder={t('products.filters.sku')}
-              value={sku}
-              onChange={(e) => setSku(e.target.value)}
-            />
-          </div>
+          {isAdminPage && (
+            <>
+              <Input placeholder={t('products.filters.sku')} value={sku} onChange={(e) => setSku(e.target.value)} />
+              <Input placeholder={t('products.filters.barcode')} value={barcode} onChange={(e) => setBarcode(e.target.value)} />
+              <Input placeholder={t('products.filters.activeIngredient')} value={activeIngredient} onChange={(e) => setActiveIngredient(e.target.value)} />
+            </>
+          )}
 
-          {/* Barcode */}
           <div>
-            <Input
-              id="products-filter-barcode"
-              placeholder={t('products.filters.barcode')}
-              value={barcode}
-              onChange={(e) => setBarcode(e.target.value)}
-            />
-          </div>
-
-          {/* Active Ingredient */}
-          <div>
-            <Input
-              id="products-filter-activeIngredient"
-              placeholder={t('products.filters.activeIngredient')}
-              value={activeIngredient}
-              onChange={(e) => setActiveIngredient(e.target.value)}
-            />
-          </div>
-
-          {/* Status */}
-          <div>
-            <Select
-              value={status || ALL_VALUE}
-              onValueChange={(val) => setStatus(val === ALL_VALUE ? '' : val)}
-            >
-              <SelectTrigger id="products-filter-status">
-                <SelectValue placeholder={t('products.filters.allStatuses')} />
-              </SelectTrigger>
+            <Select value={categoryId || ALL_VALUE} onValueChange={(val) => setCategoryId(val === ALL_VALUE ? '' : val)}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="Tat ca danh muc" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_VALUE}>{t('products.filters.allStatuses')}</SelectItem>
-                {PRODUCT_STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {t(`products.status.${s}`)}
-                  </SelectItem>
-                ))}
+                <SelectItem value={ALL_VALUE}>Tat ca danh muc</SelectItem>
+                {categories.map((cat) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Category */}
-          {categories.length > 0 && (
-            <div>
-              <Select
-                value={categoryId || ALL_VALUE}
-                onValueChange={(val) => setCategoryId(val === ALL_VALUE ? '' : val)}
-              >
-                <SelectTrigger id="products-filter-category">
-                  <SelectValue placeholder={t('products.filters.allCategories')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL_VALUE}>{t('products.filters.allCategories')}</SelectItem>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div>
+            <Select value={brandId || ALL_VALUE} onValueChange={(val) => setBrandId(val === ALL_VALUE ? '' : val)}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="Tat ca thuong hieu" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>Tat ca thuong hieu</SelectItem>
+                {brands.map((brand) => <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {!isAdminPage && (
+            <>
+              <Input type="number" min={0} placeholder="Gia tu" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
+              <Input type="number" min={0} placeholder="Gia den" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+              <div>
+                <Select value={availability || ALL_VALUE} onValueChange={(val) => setAvailability(val === ALL_VALUE ? '' : val)}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Tinh trang" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_VALUE}>Tat ca tinh trang</SelectItem>
+                    <SelectItem value="in_stock">Con hang</SelectItem>
+                    <SelectItem value="out_of_stock">Het hang</SelectItem>
+                    <SelectItem value="consult">Can tu van</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Select value={sortBy} onValueChange={(val) => setSortBy(val as 'name' | 'price' | 'createdAt')}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Sap xep theo" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="createdAt">Moi nhat</SelectItem>
+                    <SelectItem value="price">Gia</SelectItem>
+                    <SelectItem value="name">Ten</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Select value={sortOrder} onValueChange={(val) => setSortOrder(val as 'asc' | 'desc')}>
+                  <SelectTrigger className="w-full"><SelectValue placeholder="Thu tu" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="desc">Giam dan</SelectItem>
+                    <SelectItem value="asc">Tang dan</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
           )}
 
-          {/* Brand */}
-          {brands.length > 0 && (
+          {isAdminPage && (
             <div>
-              <Select
-                value={brandId || ALL_VALUE}
-                onValueChange={(val) => setBrandId(val === ALL_VALUE ? '' : val)}
-              >
-                <SelectTrigger id="products-filter-brand">
-                  <SelectValue placeholder={t('products.filters.allBrands')} />
-                </SelectTrigger>
+              <Select value={status || ALL_VALUE} onValueChange={(val) => setStatus(val === ALL_VALUE ? '' : val)}>
+                <SelectTrigger className="w-full"><SelectValue placeholder={t('products.filters.allStatuses')} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL_VALUE}>{t('products.filters.allBrands')}</SelectItem>
-                  {brands.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value={ALL_VALUE}>{t('products.filters.allStatuses')}</SelectItem>
+                  {PRODUCT_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`products.status.${s}`)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
           )}
         </div>
 
-        {/* Bottom row: prescription toggle + action buttons */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-4 pt-4 border-t border-border">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="products-filter-prescription"
-              checked={requiresPrescription}
-              onCheckedChange={(checked) => setRequiresPrescription(!!checked)}
-            />
-            <Label htmlFor="products-filter-prescription" className="text-sm cursor-pointer select-none">
-              {t('products.filters.requiresPrescription')}
+        <div className={isPublicPage ? 'mt-4 space-y-3 border-t border-border pt-4' : 'mt-4 flex flex-col justify-between gap-4 border-t border-border pt-4 sm:flex-row sm:items-center'}>
+          <div className="flex items-start gap-2">
+            <Checkbox id="products-filter-prescription" checked={requiresPrescription} onCheckedChange={(checked) => setRequiresPrescription(!!checked)} />
+            <Label htmlFor="products-filter-prescription" className="cursor-pointer select-none text-sm leading-5">
+              Thuoc ke don
             </Label>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              id="products-filter-reset-btn"
-              variant="ghost"
-              size="sm"
-              onClick={handleReset}
-            >
+          <div className={isPublicPage ? 'grid grid-cols-2 gap-2' : 'flex items-center gap-2'}>
+            <Button variant="ghost" size="sm" onClick={handleReset}>
               <X size={14} />
               {t('products.filters.reset')}
             </Button>
-            <Button
-              id="products-filter-apply-btn"
-              size="sm"
-              onClick={handleApply}
-              disabled={isLoading}
-            >
-              {t('products.filters.apply')}
-            </Button>
+            <Button size="sm" onClick={handleApply} disabled={isLoading}>{t('products.filters.apply')}</Button>
           </div>
         </div>
       </div>
@@ -249,4 +206,3 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
 };
 
 export default ProductFilters;
-

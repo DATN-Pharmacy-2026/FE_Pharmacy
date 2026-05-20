@@ -13,14 +13,22 @@ import { ROUTE_PATHS } from './route-paths';
 import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
 
 const LoginPage = lazy(() => import('@pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('@pages/auth/RegisterPage'));
 const PublicHomePage = lazy(() => import('@pages/public/PublicHomePage'));
 const StoresPage = lazy(() => import('@pages/stores/StoresPage'));
 const ProductsPage = lazy(() => import('@pages/products/ProductsPage'));
 const ProductDetailPage = lazy(() => import('@pages/products/ProductDetailPage'));
+const PublicCategoriesPage = lazy(() => import('@pages/categories/PublicCategoriesPage'));
+const PublicPromotionsPage = lazy(() => import('@pages/promotions/PublicPromotionsPage'));
 const CartPage = lazy(() => import('@pages/cart/CartPage'));
 const CheckoutPage = lazy(() => import('@pages/checkout/CheckoutPage'));
 const OrdersPage = lazy(() => import('@pages/orders/OrdersPage'));
 const OrderDetailPage = lazy(() => import('@pages/orders/OrderDetailPage'));
+const AccountPage = lazy(() => import('@pages/account/AccountPage'));
+const WishlistPage = lazy(() => import('@pages/wishlist/WishlistPage'));
+const UserNotificationsPage = lazy(() => import('@pages/notifications/UserNotificationsPage'));
+const PaymentSuccessPage = lazy(() => import('@pages/payments/PaymentSuccessPage'));
+const PaymentFailedPage = lazy(() => import('@pages/payments/PaymentFailedPage'));
 
 const DashboardPage = lazy(() => import('@pages/dashboard/DashboardPage'));
 const UsersPage = lazy(() => import('@pages/users/UsersPage'));
@@ -67,18 +75,26 @@ const AppRoutes: React.FC = () => {
       <Routes>
         <Route element={<GuestRoute><AuthLayout /></GuestRoute>}>
           <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTE_PATHS.REGISTER} element={<RegisterPage />} />
           <Route path={ROUTE_PATHS.POS_LOGIN} element={<PosLoginPage />} />
         </Route>
 
         <Route element={<PublicLayout />}>
           <Route path={ROUTE_PATHS.HOME} element={<PublicHomePage />} />
           <Route path={ROUTE_PATHS.PRODUCTS} element={<ProductsPage />} />
+          <Route path={ROUTE_PATHS.PUBLIC_CATEGORIES} element={<PublicCategoriesPage />} />
+          <Route path={ROUTE_PATHS.PROMOTIONS} element={<PublicPromotionsPage />} />
           <Route path={ROUTE_PATHS.PRODUCT_DETAIL} element={<ProductDetailPage />} />
           <Route path={ROUTE_PATHS.STORES} element={<StoresPage />} />
           <Route path={ROUTE_PATHS.CART} element={<CartPage />} />
           <Route path={ROUTE_PATHS.CHECKOUT} element={<CheckoutPage />} />
+          <Route path={ROUTE_PATHS.PAYMENT_SUCCESS} element={<PaymentSuccessPage />} />
+          <Route path={ROUTE_PATHS.PAYMENT_FAILED} element={<PaymentFailedPage />} />
           <Route path={ROUTE_PATHS.MY_ORDERS} element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
           <Route path={ROUTE_PATHS.MY_ORDER_DETAIL} element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.MY_ACCOUNT} element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.WISHLIST} element={<ProtectedRoute><WishlistPage /></ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.MY_NOTIFICATIONS} element={<ProtectedRoute><UserNotificationsPage /></ProtectedRoute>} />
         </Route>
 
         <Route path={ROUTE_PATHS.ADMIN} element={<ProtectedRoute><AdminRoute><Navigate to={ROUTE_PATHS.ADMIN_DASHBOARD} replace /></AdminRoute></ProtectedRoute>} />

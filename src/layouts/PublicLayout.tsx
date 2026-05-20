@@ -1,26 +1,169 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { ROUTE_PATHS } from '@routes/route-paths';
-import { AppInput } from '@components/common';
+import { usePublicSession } from '@stores/public-session.store';
+import GlobalSearch from '@components/public/GlobalSearch';
+import CartDrawer from '@components/public/CartDrawer';
+import { availabilityService } from '@services/public/availability.service';
+import type { Branch } from '@services/operation/operation.types';
+import { useAuth } from '@hooks/useAuth';
+
+const REGION_OPTIONS = [
+  { value: 'all', label: 'Tat ca khu vuc' },
+  { value: 'hcm', label: 'TP.HCM' },
+  { value: 'hn', label: 'Ha Noi' },
+  { value: 'dn', label: 'Da Nang' },
+  { value: 'other', label: 'Khu vuc khac' },
+];
 
 const PublicLayout: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  const { selectedRegion, selectedBranchId, setSelectedRegion, setSelectedBranchId } = usePublicSession();
+  const [branches, setBranches] = useState<Branch[]>([]);
+
+  useEffect(() => {
+    const run = async () => {
+      try {
+        const region = selectedRegion || 'all';
+        const items = await availabilityService.listBranches(region);
+        setBranches(items);
+      } catch {
+        setBranches([]);
+      }
+    };
+    void run();
+  }, [selectedRegion]);
+
+  useEffect(() => {
+    if (selectedBranchId && !branches.find((item) => item.id === selectedBranchId)) {
+      setSelectedBranchId('');
+    }
+  }, [branches, selectedBranchId, setSelectedBranchId]);
+
+  const branchOptions = useMemo(() => branches.slice(0, 50), [branches]);
+
   return (
-    <div className="min-h-screen bg-slate-50" data-testid="public-layout">
-      <header data-testid="public-header" className="border-b bg-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
-          <Link to={ROUTE_PATHS.HOME} className="text-lg font-bold">PharmPlus</Link>
-          <div className="flex-1">
-            <AppInput data-testid="public-product-search" placeholder="Tìm thuốc..." />
+    <div className="public-site public-bg min-h-screen" data-testid="public-layout">
+      <header data-testid="public-header" className="public-header">
+        <div className="public-notice">
+          <div className="public-container flex items-center justify-between py-1">
+            <span>Duoc si tu van mien phi • Giao nhanh trong ngay</span>
+            <span className="font-semibold">Hotline: 1800 6868</span>
           </div>
-          <Link data-testid="public-nav-products" to={ROUTE_PATHS.PRODUCTS} className="text-sm font-medium hover:text-primary">Sản phẩm</Link>
-          <Link data-testid="public-nav-stores" to={ROUTE_PATHS.STORES} className="text-sm font-medium hover:text-primary">Nhà thuốc</Link>
-          <Link to={ROUTE_PATHS.CART} data-testid="public-cart-link" className="text-sm font-medium hover:text-primary">Giỏ hàng</Link>
-          <Link to={ROUTE_PATHS.LOGIN} className="text-sm font-medium hover:text-primary">Đăng nhập</Link>
+        </div>
+
+        <div className="public-container">
+          <div className="public-header-main">
+            <Link to={ROUTE_PATHS.HOME} className="public-logo">PharmPlus</Link>
+            <div className="public-search-desktop public-search-prominent">
+              <GlobalSearch />
+            </div>
+            <div className="public-head-actions">
+              <div className="public-head-desktop-only public-head-chip">
+                <select
+                  data-testid="public-region-select"
+                  value={selectedRegion || 'all'}
+                  onChange={(event) => setSelectedRegion(event.target.value === 'all' ? '' : event.target.value)}
+                >
+                  {REGION_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="public-head-desktop-only public-head-chip">
+                <select
+                  data-testid="public-branch-select"
+                  value={selectedBranchId}
+                  onChange={(event) => setSelectedBranchId(event.target.value)}
+                >
+                  <option value="">Chi nhanh gan ban</option>
+                  {branchOptions.map((branch) => (
+                    <option key={branch.id} value={branch.id}>{branch.name}</option>
+                  ))}
+                </select>
+              </div>
+              <CartDrawer />
+              <Link data-testid="public-nav-account" to={ROUTE_PATHS.MY_ACCOUNT} className="public-head-chip">Tai khoan</Link>
+            </div>
+          </div>
+
+          <div className="public-mobile-search public-search-prominent">
+            <GlobalSearch />
+          </div>
+
+          <div className="public-inline pb-2 text-xs text-slate-600">
+            <span data-testid="public-cart-mode">{isAuthenticated ? 'Customer cart' : 'Guest cart'}</span>
+            <Link to={ROUTE_PATHS.LOGIN}>Dang nhap</Link>
+            <Link to={ROUTE_PATHS.REGISTER}>Dang ky</Link>
+            <Link data-testid="public-nav-notifications" to={ROUTE_PATHS.MY_NOTIFICATIONS}>Thong bao</Link>
+          </div>
+
+          <nav className="public-category-nav">
+            <Link data-testid="public-nav-products" to={ROUTE_PATHS.PRODUCTS} className="public-category-link">San pham</Link>
+            <Link data-testid="public-nav-categories" to={ROUTE_PATHS.PUBLIC_CATEGORIES} className="public-category-link">Danh muc</Link>
+            <Link data-testid="public-nav-promotions" to={ROUTE_PATHS.PROMOTIONS} className="public-category-link">Khuyen mai</Link>
+            <Link data-testid="public-nav-stores" to={ROUTE_PATHS.STORES} className="public-category-link">Nha thuoc</Link>
+            <Link data-testid="public-nav-wishlist" to={ROUTE_PATHS.WISHLIST} className="public-category-link">Yeu thich</Link>
+          </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="mx-auto max-w-7xl px-4 py-6 fade-up">
         <Outlet />
       </main>
+      <footer data-testid="public-footer" className="public-footer">
+        <div className="public-container public-footer-main">
+          <div className="public-footer-grid">
+            <section>
+              <h3 className="public-footer-title">PharmPlus Pharmacy</h3>
+              <div className="public-footer-list">
+                <span>He thong nha thuoc chinh hang, tu van duoc si va giao thuoc nhanh.</span>
+                <span>Hotline: 1800 6868</span>
+                <span>Email: support@pharmplus.vn</span>
+              </div>
+            </section>
+
+            <section>
+              <h3 className="public-footer-title">Ho tro khach hang</h3>
+              <div className="public-footer-list">
+                <Link to={ROUTE_PATHS.MY_ACCOUNT}>Tai khoan cua toi</Link>
+                <Link to={ROUTE_PATHS.MY_ORDERS}>Tra cuu don hang</Link>
+                <Link to={ROUTE_PATHS.STORES}>He thong nha thuoc</Link>
+              </div>
+            </section>
+
+            <section>
+              <h3 className="public-footer-title">Chinh sach</h3>
+              <div className="public-footer-list">
+                <Link to={ROUTE_PATHS.PROMOTIONS}>Khuyen mai va voucher</Link>
+                <Link to={ROUTE_PATHS.CHECKOUT}>Chinh sach giao nhan</Link>
+                <Link to={ROUTE_PATHS.PAYMENT_FAILED}>Doi tra va hoan tien</Link>
+              </div>
+            </section>
+
+            <section>
+              <h3 className="public-footer-title">Chi nhanh & thanh toan</h3>
+              <div className="public-footer-list">
+                <span>TP.HCM • Ha Noi • Da Nang</span>
+                <div className="public-footer-payments">
+                  <span className="public-footer-chip">COD</span>
+                  <span className="public-footer-chip">VNPay</span>
+                  <span className="public-footer-chip">MoMo</span>
+                  <span className="public-footer-chip">ZaloPay</span>
+                </div>
+                <div className="public-footer-social">
+                  <a href="#" aria-label="Facebook" className="public-footer-chip">Facebook</a>
+                  <a href="#" aria-label="Zalo" className="public-footer-chip">Zalo</a>
+                  <a href="#" aria-label="YouTube" className="public-footer-chip">YouTube</a>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div className="public-footer-bottom">
+            © 2026 PharmPlus. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };

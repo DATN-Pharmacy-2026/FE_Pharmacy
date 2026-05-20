@@ -1,14 +1,22 @@
 export const ROUTE_PATHS = {
   LOGIN: '/login',
+  REGISTER: '/register',
 
   HOME: '/',
   STORES: '/stores',
   PRODUCTS: '/products',
+  PUBLIC_CATEGORIES: '/categories',
   PRODUCT_DETAIL: '/products/:id',
   CART: '/cart',
   CHECKOUT: '/checkout',
+  PAYMENT_SUCCESS: '/payment/success',
+  PAYMENT_FAILED: '/payment/failed',
+  PROMOTIONS: '/promotions',
+  MY_NOTIFICATIONS: '/my-notifications',
   MY_ORDERS: '/my-orders',
   MY_ORDER_DETAIL: '/my-orders/:id',
+  MY_ACCOUNT: '/my-account',
+  WISHLIST: '/wishlist',
 
   ADMIN: '/admin',
   ADMIN_DASHBOARD: '/admin/dashboard',

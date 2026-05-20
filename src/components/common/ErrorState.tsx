@@ -20,7 +20,7 @@ const ErrorState: React.FC<ErrorStateProps> = ({
 }) => {
   const { t } = useTranslation('common');
   return (
-    <div className={cn("rounded-xl border border-red-200 bg-red-50/70 p-5 dark:border-red-900/60 dark:bg-red-950/20", className)}>
+    <div className={cn("error-state-block rounded-xl border border-red-200 bg-red-50/70 p-5 dark:border-red-900/60 dark:bg-red-950/20", className)}>
       <Alert variant="destructive" className="border-none bg-transparent p-0">
         <AlertCircle className="h-4 w-4" />
         <AlertTitle>{title ?? t('states.error')}</AlertTitle>
@@ -28,13 +28,13 @@ const ErrorState: React.FC<ErrorStateProps> = ({
           {message}
           {retry && (
             <div className="mt-4">
-              <AppButton 
-                variant="outline" 
-                size="sm" 
-                onClick={retry}
-                className="bg-white hover:bg-destructive/10"
-                leftIcon={<RotateCcw size={14} />}
-              >
+                <AppButton 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={retry}
+                  className="retry-button bg-white hover:bg-destructive/10"
+                  leftIcon={<RotateCcw size={14} />}
+                >
                 {t('states.tryAgain')}
               </AppButton>
             </div>

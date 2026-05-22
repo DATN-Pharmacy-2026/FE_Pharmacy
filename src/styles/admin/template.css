@@ -1,0 +1,40 @@
+.admin-template {
+  background: #f4f9ff;
+}
+
+.admin-template [data-testid="admin-sidebar"] {
+  background: #f8fbff;
+  border-right: 1px solid #d8e8ff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.admin-template [data-testid="admin-header"] {
+  background: #ffffff;
+  border-bottom: 1px solid #d8e8ff;
+}
+
+.admin-template main {
+  background: #f4f9ff;
+}
+
+.admin-template .admin-content-wrap {
+  max-width: none;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.admin-template .admin-content-wrap h1,
+.admin-template .admin-content-wrap h2 {
+  color: #0f172a;
+}
+
+.admin-template .admin-content-wrap p {
+  color: #64748b;
+}
+
+.admin-template .admin-content-wrap .rounded-xl,
+.admin-template .admin-content-wrap .rounded-2xl {
+  border-color: #d8e8ff;
+}

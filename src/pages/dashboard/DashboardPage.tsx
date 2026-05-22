@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { dashboardApi } from '@services/reporting/reporting.api';
 import { AppButton, AppCard, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
+import { useTranslation } from 'react-i18next';
 
 const DashboardPage: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const { selectedBranchId, selectedWarehouseId } = useBranchContext();
   const [kpis, setKpis] = useState<Array<{ key: string; label?: string; value?: number | string }>>([]);
   const [loading, setLoading] = useState(true);
@@ -18,7 +20,7 @@ const DashboardPage: React.FC = () => {
       setError(null);
     } catch {
       setKpis([]);
-      setError('Khong tai duoc du lieu KPI.');
+      setError(t('admin:common.errors.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -36,7 +38,7 @@ const DashboardPage: React.FC = () => {
   if (error && kpis.length === 0) {
     return (
       <div data-testid='dashboard-page'>
-        <ErrorState title='Dashboard KPI' message={error} retry={load} />
+        <ErrorState title={t('admin:dashboard.title')} message={error} retry={load} />
       </div>
     );
   }
@@ -44,15 +46,15 @@ const DashboardPage: React.FC = () => {
   return (
     <div data-testid='dashboard-page' className='space-y-4'>
       <div className='flex items-center justify-between'>
-        <h1 className='text-2xl font-bold'>Dashboard KPI</h1>
-        <AppButton data-testid='dashboard-refresh-button' onClick={load}>Refresh</AppButton>
+        <h1 className='text-2xl font-bold'>{t('admin:dashboard.title')}</h1>
+        <AppButton data-testid='dashboard-refresh-button' onClick={load}>{t('common:actions.refresh')}</AppButton>
       </div>
       <div className='grid grid-cols-1 md:grid-cols-3 gap-2'>
         <input data-testid='dashboard-date-filter' className='border rounded px-3 py-2' type='date' />
-        <input data-testid='dashboard-branch-filter' className='border rounded px-3 py-2' value={selectedBranchId || ''} readOnly placeholder='Branch context' />
-        <input data-testid='dashboard-warehouse-filter' className='border rounded px-3 py-2' value={selectedWarehouseId || ''} readOnly placeholder='Warehouse context' />
+        <input data-testid='dashboard-branch-filter' className='border rounded px-3 py-2' value={selectedBranchId || ''} readOnly placeholder={t('admin:warehouses.branchContext')} />
+        <input data-testid='dashboard-warehouse-filter' className='border rounded px-3 py-2' value={selectedWarehouseId || ''} readOnly placeholder={t('admin:warehouses.warehouseContext')} />
       </div>
-      {kpis.length === 0 ? <EmptyState title='Chua co du lieu KPI' description='Dashboard chua co snapshot KPI.' /> : (
+      {kpis.length === 0 ? <EmptyState title={t('admin:dashboard.empty')} description={t('admin:dashboard.emptyDescription')} /> : (
         <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
           {kpis.map((k) => (
             <AppCard key={k.key}>

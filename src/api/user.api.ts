@@ -47,7 +47,7 @@ export const userApi = {
     return unwrapResponse<AdminUser>(res.data);
   },
   async update(id: string, payload: UserMutationPayload) {
-    const res = await apiClient.put(`${API_ENDPOINTS.identity.users}/${id}`, payload);
+    const res = await apiClient.patch(`${API_ENDPOINTS.identity.users}/${id}`, payload);
     return unwrapResponse<AdminUser>(res.data);
   },
   async remove(id: string) {

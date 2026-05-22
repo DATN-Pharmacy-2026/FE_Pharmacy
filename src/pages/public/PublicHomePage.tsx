@@ -1,20 +1,68 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { useSeo } from '@hooks/useSeo';
+import { catalogService } from '@services/catalog/catalog.service';
+import type { Brand, Category, Product } from '@services/catalog/catalog.types';
+import { cartApi } from '@services/commerce/commerce.api';
+import { useToast } from '@stores/toast.store';
+import { useCartState } from '@stores/cart.store';
+import { formatCurrencyVnd } from '@utils/formatters';
 
-const categories = ['Thuoc cam cum', 'Vitamin', 'Tieu hoa', 'Cham soc me be', 'Da lieu', 'Thiet bi y te'];
 const concerns = ['Cam sot', 'Xuong khop', 'Mat ngu', 'Tieu duong', 'Huyet ap', 'Da nhay cam'];
-const brands = ['DHG Pharma', 'Traphaco', 'Doppelherz', 'Blackmores', 'Nature Made', 'Rohto'];
-const products = [
-  { name: 'Paracetamol 500mg', price: '35.000d', meta: 'Ho tro ha sot, giam dau' },
-  { name: 'Vitamin C 1000mg', price: '120.000d', meta: 'Tang de khang' },
-  { name: 'Men vi sinh Probiotic', price: '180.000d', meta: 'Ho tro tieu hoa' },
-  { name: 'Dau gio xanh', price: '28.000d', meta: 'Lam am, giam nhuc dau' },
-];
 
 const PublicHomePage: React.FC = () => {
+  const toast = useToast();
+  const { refreshCart } = useCartState();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [bestSelling, setBestSelling] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [addingId, setAddingId] = useState<string | null>(null);
+
   useSeo('Nha thuoc truc tuyen | PharmPlus', 'Tim kiem thuoc, kiem tra chi nhanh gan ban va dat mua nhanh.');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        setLoadError(false);
+        const [categoryRes, brandRes, productRes] = await Promise.all([
+          catalogService.getCategories(),
+          catalogService.getBrands(),
+          catalogService.getProducts({ page: 1, limit: 8, status: 'ACTIVE', sortBy: 'createdAt', sortOrder: 'desc' }),
+        ]);
+        setCategories(categoryRes.filter((item) => item.isActive !== false).slice(0, 6));
+        setBrands(brandRes.filter((item) => item.isActive !== false).slice(0, 6));
+        setBestSelling(productRes.items.slice(0, 4));
+      } catch {
+        setCategories([]);
+        setBrands([]);
+        setBestSelling([]);
+        setLoadError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void load();
+  }, []);
+
+  const visibleCategories = useMemo(() => categories, [categories]);
+  const visibleBrands = useMemo(() => brands, [brands]);
+
+  const onAddToCart = async (product: Product) => {
+    try {
+      setAddingId(product.id);
+      await cartApi.addItem(product.id, 1);
+      await refreshCart();
+      toast.push('Da them san pham vao gio.', 'success');
+    } catch {
+      toast.push('Khong the them vao gio hang.', 'error');
+    } finally {
+      setAddingId(null);
+    }
+  };
 
   return (
     <div data-testid="public-home-page" className="public-home">
@@ -41,12 +89,23 @@ const PublicHomePage: React.FC = () => {
           <h2>Danh muc nhanh</h2>
         </div>
         <div className="public-grid-3">
-          {categories.map((item) => (
-            <article key={item} data-testid="home-featured-categories" className="public-shortcut-card">
-              <h3 className="text-base">{item}</h3>
+          {visibleCategories.map((item) => (
+            <Link
+              key={item.id}
+              data-testid="home-featured-categories"
+              to={`${ROUTE_PATHS.PRODUCTS}?categoryId=${encodeURIComponent(item.id)}`}
+              className="public-shortcut-card"
+            >
+              <h3 className="text-base">{item.name}</h3>
               <p className="mt-1 text-sm">San pham chinh hang, tu van dung thuoc dung cach.</p>
-            </article>
+            </Link>
           ))}
+          {!loading && visibleCategories.length === 0 && (
+            <article className="public-shortcut-card">
+              <h3 className="text-base">{loadError ? 'Khong tai duoc danh muc' : 'Chua co danh muc'}</h3>
+              <p className="mt-1 text-sm">Vui long thu lai sau.</p>
+            </article>
+          )}
         </div>
       </section>
 
@@ -63,13 +122,21 @@ const PublicHomePage: React.FC = () => {
           <h2>San pham noi bat</h2>
         </div>
         <div className="public-grid-4">
-          {products.map((item) => (
-            <article key={`${item.name}-featured`} data-testid="home-promotion-products" className="public-product-card">
-              <p className="public-product-card-title">{item.name}</p>
-              <p className="mt-2 public-product-card-price">{item.price}</p>
-              <p className="mt-1 public-product-card-meta">{item.meta}</p>
+          {bestSelling.map((item) => (
+            <article key={`${item.id}-featured`} data-testid="home-promotion-products" className="public-product-card">
+              <Link to={ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', item.id)}>
+                <p className="public-product-card-title">{item.name}</p>
+              </Link>
+              <p className="mt-2 public-product-card-price">{item.basePrice ? formatCurrencyVnd(item.basePrice) : 'Lien he'}</p>
+              <p className="mt-1 public-product-card-meta">{item.activeIngredient || 'San pham noi bat tu nha thuoc'}</p>
             </article>
           ))}
+          {!loading && bestSelling.length === 0 && (
+            <article className="public-product-card">
+              <p className="public-product-card-title">{loadError ? 'Khong tai duoc san pham' : 'Chua co san pham'}</p>
+              <p className="mt-1 public-product-card-meta">Vui long thu lai sau.</p>
+            </article>
+          )}
         </div>
       </section>
 
@@ -79,10 +146,15 @@ const PublicHomePage: React.FC = () => {
         </div>
         <div className="public-grid-3">
           {concerns.map((item) => (
-            <article key={item} data-testid="home-needs-suggestions" className="public-concern-card">
+            <Link
+              key={item}
+              data-testid="home-needs-suggestions"
+              className="public-concern-card"
+              to={`${ROUTE_PATHS.PRODUCTS}?q=${encodeURIComponent(item)}`}
+            >
               <h3 className="text-base">{item}</h3>
               <p className="mt-1 text-sm">Goi y san pham phu hop theo nhu cau cham soc.</p>
-            </article>
+            </Link>
           ))}
         </div>
       </section>
@@ -92,13 +164,30 @@ const PublicHomePage: React.FC = () => {
           <h2>Ban chay tai PharmPlus</h2>
         </div>
         <div className="public-grid-4">
-          {products.map((item) => (
-            <article key={`${item.name}-best`} data-testid="home-best-selling-products" className="public-product-card">
-              <p className="public-product-card-title">{item.name}</p>
-              <p className="mt-2 public-product-card-price">{item.price}</p>
+          {bestSelling.map((item) => (
+            <article key={`${item.id}-best`} data-testid="home-best-selling-products" className="public-product-card">
+              <Link to={ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', item.id)}>
+                <p className="public-product-card-title">{item.name}</p>
+              </Link>
+              <p className="mt-2 public-product-card-price">{item.basePrice ? formatCurrencyVnd(item.basePrice) : 'Lien he'}</p>
               <p className="mt-1 public-product-card-meta">Dat mua nhieu trong tuan</p>
+              <button
+                type="button"
+                data-testid="home-best-selling-add-to-cart"
+                className="mt-3 rounded border border-slate-300 bg-white px-3 py-1 text-sm font-semibold hover:bg-slate-50"
+                onClick={() => void onAddToCart(item)}
+                disabled={addingId === item.id}
+              >
+                {addingId === item.id ? 'Dang them...' : 'Them vao gio'}
+              </button>
             </article>
           ))}
+          {!loading && bestSelling.length === 0 && (
+            <article className="public-product-card">
+              <p className="public-product-card-title">{loadError ? 'Khong tai duoc san pham ban chay' : 'Chua co san pham ban chay'}</p>
+              <p className="mt-1 public-product-card-meta">Vui long thu lai sau.</p>
+            </article>
+          )}
         </div>
       </section>
 
@@ -107,11 +196,14 @@ const PublicHomePage: React.FC = () => {
           <h2>Thuong hieu duoc pham</h2>
         </div>
         <div className="public-grid-3">
-          {brands.map((item) => (
-            <article key={item} className="public-brand-item">
-              {item}
-            </article>
+          {visibleBrands.map((item) => (
+            <Link key={item.id} className="public-brand-item" to={`${ROUTE_PATHS.PRODUCTS}?brandId=${encodeURIComponent(item.id)}`}>
+              {item.name}
+            </Link>
           ))}
+          {!loading && visibleBrands.length === 0 && (
+            <article className="public-brand-item">{loadError ? 'Khong tai duoc thuong hieu' : 'Chua co thuong hieu'}</article>
+          )}
         </div>
       </section>
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton, AppCard, ConfirmDialog, EmptyState } from '@components/common';
 import { catalogService } from '@services/catalog/catalog.service';
 import { posApi } from '@services/operation/operation.api';
@@ -7,6 +7,7 @@ import { useToast } from '@stores/toast.store';
 import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 type PosCartItem = {
   productId: string;
@@ -19,7 +20,11 @@ type PosCartItem = {
   subtotal: number;
 };
 
+const inputClass =
+  'w-full rounded-xl border border-[#D8E8FF] bg-white px-3 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0068FF]';
+
 const POSPage: React.FC = () => {
+  const { t } = useTranslation('pos');
   const { push } = useToast();
   const { selectedBranchId, selectedWarehouseId } = useBranchContext();
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -41,15 +46,8 @@ const POSPage: React.FC = () => {
     searchRef.current?.focus();
   }, []);
 
-  const total = useMemo(
-    () => cartItems.reduce((sum, item) => sum + item.subtotal, 0),
-    [cartItems],
-  );
-
-  const totalQuantity = useMemo(
-    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
-    [cartItems],
-  );
+  const total = useMemo(() => cartItems.reduce((sum, item) => sum + item.subtotal, 0), [cartItems]);
+  const totalQuantity = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems]);
 
   const changeAmount = useMemo(() => {
     if (paymentMethod !== 'CASH') return 0;
@@ -104,9 +102,7 @@ const POSPage: React.FC = () => {
     const validQty = Math.max(1, quantity);
     setCartItems((prev) =>
       prev.map((item) =>
-        item.productId === productId
-          ? { ...item, quantity: validQty, subtotal: validQty * item.unitPrice }
-          : item,
+        item.productId === productId ? { ...item, quantity: validQty, subtotal: validQty * item.unitPrice } : item,
       ),
     );
   };
@@ -122,15 +118,15 @@ const POSPage: React.FC = () => {
     setSaleSuccess(null);
 
     if (!selectedBranchId || !selectedWarehouseId) {
-      setSaleError('Chưa chọn chi nhánh/kho.');
+      setSaleError(t('sale.validationMissingContext'));
       return;
     }
     if (cartItems.length === 0) {
-      setSaleError('Giỏ hàng đang trống.');
+      setSaleError(t('sale.validationEmptyCart'));
       return;
     }
     if (paymentMethod === 'CASH' && Number(cashReceived || 0) < total) {
-      setSaleError('Khách đưa chưa đủ tiền.');
+      setSaleError(t('sale.validationNotEnoughCash'));
       return;
     }
 
@@ -150,7 +146,7 @@ const POSPage: React.FC = () => {
       setSaleSuccess({ receiptId: result.receiptId, orderId: result.id });
       setCartItems([]);
       setCashReceived('');
-      push('Hoàn tất bán hàng thành công.', 'success');
+      push(t('sale.submitSuccessToast'), 'success');
     } catch (error) {
       const message = getErrorMessage(error);
       setSaleError(message);
@@ -162,145 +158,150 @@ const POSPage: React.FC = () => {
 
   if (!selectedBranchId || !selectedWarehouseId) {
     return (
-      <div data-testid="pos-sale-page" className="space-y-4">
-        <EmptyState title="Chưa chọn chi nhánh/kho" description="Vui lòng chọn chi nhánh và kho trước khi bán hàng." />
+      <div data-testid='pos-sale-page' className='space-y-4'>
+        <EmptyState title={t('sale.emptyBranchWarehouse')} description={t('sale.emptyBranchWarehouseDesc')} />
       </div>
     );
   }
 
   return (
-    <div data-testid="pos-sale-page" className="space-y-4">
-      <h1 className="text-2xl font-bold">Bán hàng POS</h1>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <AppCard className="space-y-3">
-          <h2 className="font-semibold">Tìm thuốc theo tên, SKU hoặc mã vạch</h2>
-          <input
-            ref={searchRef}
-            data-testid="pos-product-search-input"
-            className="w-full rounded border px-3 py-2"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-            placeholder="Tên thuốc..."
-          />
-          <input
-            data-testid="pos-barcode-input"
-            className="w-full rounded border px-3 py-2"
-            value={barcode}
-            onChange={(e) => setBarcode(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-            placeholder="SKU / mã vạch"
-          />
-          <AppButton data-testid="pos-product-search-button" onClick={() => void searchProducts()} loading={isSearching}>
-            Tìm
-          </AppButton>
+    <div data-testid='pos-sale-page' className='space-y-5'>
+      <h1 className='text-3xl font-bold text-[#0F172A]'>{t('sale.title')}</h1>
+      <div className='grid grid-cols-1 gap-5 lg:grid-cols-2'>
+        <AppCard className='space-y-4 p-5'>
+          <h2 className='text-lg font-semibold text-[#0F172A]'>{t('sale.searchTitle')}</h2>
+          <div className='space-y-3'>
+            <input
+              ref={searchRef}
+              data-testid='pos-product-search-input'
+              className={inputClass}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
+              placeholder={t('sale.searchByName')}
+            />
+            <input
+              data-testid='pos-barcode-input'
+              className={inputClass}
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
+              placeholder={t('sale.searchByBarcode')}
+            />
+          </div>
+          <div className='pt-1'>
+            <AppButton data-testid='pos-product-search-button' onClick={() => void searchProducts()} loading={isSearching} className='min-w-[110px]'>
+              {t('sale.search')}
+            </AppButton>
+          </div>
 
-          <div data-testid="pos-product-result-list" className="space-y-2">
+          <div data-testid='pos-product-result-list' className='space-y-2.5 pt-1'>
             {results.map((product) => (
-              <div key={product.id} data-testid="pos-product-result-item" className="flex items-center justify-between rounded border p-2">
+              <div key={product.id} data-testid='pos-product-result-item' className='flex items-center justify-between rounded-xl border border-[#D8E8FF] bg-white p-3'>
                 <div>
-                  <div className="font-medium">{product.name}</div>
-                  <div className="text-xs text-muted-foreground">{product.sku || '-'}</div>
-                  <div data-testid="pos-stock-status" className="text-xs text-muted-foreground">Tồn kho kiểm tra khi tạo đơn.</div>
+                  <div className='font-medium'>{product.name}</div>
+                  <div className='text-xs text-muted-foreground'>{product.sku || '-'}</div>
+                  <div data-testid='pos-stock-status' className='text-xs text-muted-foreground'>
+                    {t('sale.stockHint')}
+                  </div>
                 </div>
-                <AppButton data-testid="pos-add-product-button" size="sm" onClick={() => addProduct(product)}>
-                  Thêm
+                <AppButton data-testid='pos-add-product-button' size='sm' onClick={() => addProduct(product)}>
+                  {t('sale.add')}
                 </AppButton>
               </div>
             ))}
           </div>
         </AppCard>
 
-        <AppCard className="space-y-3">
-          <h2 className="font-semibold">Giỏ hàng</h2>
-          <div data-testid="pos-cart" className="space-y-2">
+        <AppCard className='space-y-4 p-5'>
+          <h2 className='text-lg font-semibold text-[#0F172A]'>{t('sale.cart')}</h2>
+          <div data-testid='pos-cart' className='space-y-2'>
             {cartItems.map((item) => (
-              <div key={item.productId} data-testid="pos-cart-item" className="grid grid-cols-12 items-center gap-2 border-b pb-2">
-                <div className="col-span-5 text-sm">{item.name}</div>
+              <div key={item.productId} data-testid='pos-cart-item' className='grid grid-cols-12 items-center gap-2 border-b border-[#EAF4FF] pb-2.5'>
+                <div className='col-span-5 text-sm'>{item.name}</div>
                 <input
-                  data-testid="pos-cart-quantity-input"
-                  className="col-span-2 rounded border px-2 py-1"
-                  type="number"
+                  data-testid='pos-cart-quantity-input'
+                  className='col-span-2 rounded-lg border border-[#D8E8FF] px-2 py-1.5 text-sm'
+                  type='number'
                   min={1}
                   value={item.quantity}
                   onChange={(e) => updateQuantity(item.productId, Number(e.target.value || 1))}
                 />
-                <div className="col-span-3 text-sm">{formatCurrencyVnd(item.subtotal)}</div>
-                <button data-testid="pos-cart-remove-button" className="col-span-2 text-sm text-red-600" onClick={() => removeItem(item.productId)}>
-                  Xóa
+                <div className='col-span-3 text-sm'>{formatCurrencyVnd(item.subtotal)}</div>
+                <button data-testid='pos-cart-remove-button' className='col-span-2 text-sm font-medium text-red-600 hover:text-red-700' onClick={() => removeItem(item.productId)}>
+                  {t('actions.delete', { ns: 'common' })}
                 </button>
               </div>
             ))}
           </div>
-          <div data-testid="pos-cart-subtotal" className="text-sm">Số lượng: {totalQuantity}</div>
-          <div data-testid="pos-cart-total" className="font-bold">Tổng cộng: {formatCurrencyVnd(total)}</div>
-
-          <input
-            data-testid="pos-customer-name-input"
-            className="w-full rounded border px-3 py-2"
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="Khách hàng (tùy chọn)"
-          />
-          <input
-            data-testid="pos-customer-phone-input"
-            className="w-full rounded border px-3 py-2"
-            value={customerPhone}
-            onChange={(e) => setCustomerPhone(e.target.value)}
-            placeholder="Số điện thoại (tùy chọn)"
-          />
-
-          <select
-            data-testid="pos-payment-method-select"
-            className="w-full rounded border px-3 py-2"
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-          >
-            <option value="CASH">Tiền mặt</option>
-            <option value="COD">COD</option>
-            <option value="MOCK">MOCK</option>
-          </select>
-
-          {paymentMethod === 'CASH' && (
-            <>
-              <input
-                data-testid="pos-cash-received-input"
-                className="w-full rounded border px-3 py-2"
-                type="number"
-                min={0}
-                value={cashReceived}
-                onChange={(e) => setCashReceived(e.target.value)}
-                placeholder="Khách đưa"
-              />
-              <div data-testid="pos-change-amount" className="text-sm">Tiền thừa: {formatCurrencyVnd(changeAmount)}</div>
-            </>
-          )}
-
-          <div data-testid="pos-payment-status" className="text-xs text-muted-foreground">
-            Trạng thái thanh toán sẽ do backend xác nhận.
+          <div className='space-y-1.5 pt-1'>
+            <div data-testid='pos-cart-subtotal' className='text-sm text-[#475569]'>
+              {t('sale.quantity')}: {totalQuantity}
+            </div>
+            <div data-testid='pos-cart-total' className='text-2xl font-bold text-[#0052CC]'>
+              {t('sale.total')}: {formatCurrencyVnd(total)}
+            </div>
           </div>
 
-          <div className="flex gap-2">
-            <AppButton data-testid="pos-cart-clear-button" variant="outline" onClick={() => setConfirmClear(true)}>
-              Xóa giỏ
+          <div className='space-y-3'>
+            <input
+              data-testid='pos-customer-name-input'
+              className={inputClass}
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder={t('sale.customerName')}
+            />
+            <input
+              data-testid='pos-customer-phone-input'
+              className={inputClass}
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              placeholder={t('sale.customerPhone')}
+            />
+            <select data-testid='pos-payment-method-select' className={inputClass} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+              <option value='CASH'>{t('payment.cash')}</option>
+              <option value='COD'>{t('payment.cod')}</option>
+              <option value='MOCK'>{t('payment.mock')}</option>
+            </select>
+
+            {paymentMethod === 'CASH' && (
+              <>
+                <input
+                  data-testid='pos-cash-received-input'
+                  className={inputClass}
+                  type='number'
+                  min={0}
+                  value={cashReceived}
+                  onChange={(e) => setCashReceived(e.target.value)}
+                  placeholder={t('sale.cashReceived')}
+                />
+                <div data-testid='pos-change-amount' className='text-sm'>
+                  {t('sale.changeAmount')}: {formatCurrencyVnd(changeAmount)}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div data-testid='pos-payment-status' className='text-xs text-muted-foreground'>
+            {t('sale.paymentStatusHint')}
+          </div>
+
+          <div className='flex flex-wrap gap-3 pt-1'>
+            <AppButton data-testid='pos-cart-clear-button' variant='outline' className='min-w-[120px]' onClick={() => setConfirmClear(true)}>
+              {t('sale.clearCart')}
             </AppButton>
-            <AppButton
-              data-testid="pos-submit-sale-button"
-              onClick={() => void submitSale()}
-              disabled={cartItems.length === 0}
-              loading={isSubmitting}
-            >
-              Hoàn tất bán hàng
+            <AppButton data-testid='pos-submit-sale-button' className='min-w-[170px]' onClick={() => void submitSale()} loading={isSubmitting}>
+              {t('sale.submitSale')}
             </AppButton>
           </div>
-          {saleError && <div data-testid="pos-sale-error-message" className="text-sm text-red-600">{saleError}</div>}
+          {saleError && <div data-testid='pos-sale-error-message' className='text-sm text-red-600'>{saleError}</div>}
           {saleSuccess && (
-            <div data-testid="pos-sale-success-message" className="rounded border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-              Tạo đơn POS thành công.
-              <div data-testid="pos-created-order-code">Mã đơn: {saleSuccess.orderId || '-'}</div>
+            <div data-testid='pos-sale-success-message' className='rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-700'>
+              {t('sale.saleSuccess')}
+              <div data-testid='pos-created-order-code'>{t('sale.orderCode')}: {saleSuccess.orderId || '-'}</div>
               {saleSuccess.receiptId && (
-                <Link data-testid="pos-view-receipt-button" className="underline" to={`/pos/receipts/${saleSuccess.receiptId}`}>
-                  Xem hóa đơn
+                <Link data-testid='pos-view-receipt-button' className='underline' to={`/pos/receipts/${saleSuccess.receiptId}`}>
+                  {t('sale.viewReceipt')}
                 </Link>
               )}
             </div>
@@ -315,10 +316,10 @@ const POSPage: React.FC = () => {
           clearCart();
           setConfirmClear(false);
         }}
-        title="Xác nhận xóa giỏ hàng?"
-        description="Thao tác này sẽ xóa toàn bộ mặt hàng trong giỏ."
-        cancelText="Hủy"
-        confirmText="Xác nhận"
+        title={t('sale.confirmClearTitle')}
+        description={t('sale.confirmClearDescription')}
+        cancelText={t('sale.confirmClearCancel')}
+        confirmText={t('sale.confirmClearConfirm')}
       />
     </div>
   );

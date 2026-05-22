@@ -26,9 +26,9 @@
 }
 
 .public-checkout-form {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
   box-shadow: var(--shadow-sm);
   padding: var(--space-4);
 }
@@ -47,9 +47,9 @@
 }
 
 .public-choice-card {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 12px;
+  background: #f8fbff;
   padding: var(--space-3);
   text-align: left;
 }
@@ -70,15 +70,22 @@
 }
 
 .public-checkout-summary {
-  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, var(--color-border));
-  border-radius: var(--radius-xl);
-  background: #f4fbff;
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #eaf4ff;
   box-shadow: var(--shadow-sm);
   padding: var(--space-4);
 }
 
 .public-checkout-final-cta {
   width: 100%;
+  border-radius: 12px;
+  background: #0068ff;
+  color: #ffffff;
+}
+
+.public-checkout-final-cta:hover {
+  background: #0052cc;
 }
 
 @media (min-width: 768px) {

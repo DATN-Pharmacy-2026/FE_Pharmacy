@@ -137,12 +137,12 @@ const MainLayout: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-100 flex" data-testid="admin-layout">
+    <div className="admin-template min-h-screen flex" data-testid="admin-layout">
       {/* Desktop Sidebar */}
       <aside
         data-testid="admin-sidebar"
         className={cn(
-          "hidden md:block border-r border-slate-200 bg-white shadow-sm transition-all duration-300 ease-in-out",
+          "hidden md:block border-r border-[#D8E8FF] bg-[#F8FBFF] shadow-sm transition-all duration-300 ease-in-out",
           isDesktopSidebarOpen ? "w-64" : "w-20"
         )}
       >
@@ -172,8 +172,8 @@ const MainLayout: React.FC = () => {
                   cn(
                     "flex cursor-pointer items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-150",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+                      ? "bg-[#EAF4FF] text-[#0068FF] shadow-sm"
+                      : "text-slate-600 hover:bg-[#EAF4FF] hover:text-[#0068FF]",
                     !isDesktopSidebarOpen && "justify-center px-0"
                   )
                 }
@@ -204,7 +204,7 @@ const MainLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header data-testid="admin-header" className="h-16 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur flex items-center justify-between px-4 md:px-8 sticky top-0 z-40">
+        <header data-testid="admin-header" className="h-16 border-b border-[#D8E8FF] bg-white shadow-sm backdrop-blur flex items-center justify-between px-4 md:px-8 sticky top-0 z-40">
           <div className="flex items-center gap-4">
             {/* Mobile Sidebar Toggle */}
             <Sheet>
@@ -284,8 +284,8 @@ const MainLayout: React.FC = () => {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto bg-slate-50 p-4 md:p-6 dark:bg-slate-950">
-          <div className="mx-auto w-full max-w-none">
+        <main className="flex-1 overflow-auto bg-[#F4F9FF] p-4 md:p-6">
+          <div className="admin-content-wrap mx-auto w-full max-w-none">
             <Outlet />
           </div>
         </main>

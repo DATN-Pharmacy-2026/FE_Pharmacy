@@ -2,16 +2,32 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { useCartState } from '@stores/cart.store';
+import { cartApi } from '@services/commerce/commerce.api';
+import { useToast } from '@stores/toast.store';
 import { formatCurrencyVnd } from '@utils/formatters';
 
 const CartDrawer: React.FC = () => {
   const [open, setOpen] = useState(false);
-  const { itemCount, cart } = useCartState();
+  const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const { itemCount, cart, refreshCart } = useCartState();
+  const toast = useToast();
   const items = cart?.items || [];
   const total = useMemo(
     () => items.reduce((sum, item) => sum + (item.lineTotal ?? item.unitPrice * item.quantity), 0),
     [items],
   );
+
+  const onUpdateQuantity = async (itemId: string, nextQuantity: number) => {
+    try {
+      setBusyItemId(itemId);
+      await cartApi.updateItem(itemId, Math.max(1, nextQuantity));
+      await refreshCart();
+    } catch {
+      toast.push('Khong the cap nhat so luong.', 'error');
+    } finally {
+      setBusyItemId(null);
+    }
+  };
 
   return (
     <div className="relative">
@@ -27,6 +43,27 @@ const CartDrawer: React.FC = () => {
               <div key={item.id} className="rounded border border-slate-200 p-2">
                 <p className="text-sm font-medium">{item.productName || item.product?.name || 'San pham'}</p>
                 <p className="text-xs text-slate-500">SL {item.quantity} x {formatCurrencyVnd(item.unitPrice)}</p>
+                <div className="mt-2 inline-flex items-center gap-1 rounded border border-slate-200">
+                  <button
+                    type="button"
+                    data-testid="public-cart-drawer-qty-minus"
+                    className="px-2 py-1 text-sm"
+                    onClick={() => void onUpdateQuantity(item.id, item.quantity - 1)}
+                    disabled={busyItemId === item.id || item.quantity <= 1}
+                  >
+                    -
+                  </button>
+                  <span className="min-w-8 text-center text-xs">{item.quantity}</span>
+                  <button
+                    type="button"
+                    data-testid="public-cart-drawer-qty-plus"
+                    className="px-2 py-1 text-sm"
+                    onClick={() => void onUpdateQuantity(item.id, item.quantity + 1)}
+                    disabled={busyItemId === item.id}
+                  >
+                    +
+                  </button>
+                </div>
               </div>
             ))}
           </div>

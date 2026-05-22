@@ -2,16 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import {
+  AppBadge,
   AppCard,
   AppFilterPanel,
+  AppIconButton,
   AppPageHeader,
   AppPagination,
+  RowActions,
   AppTable,
   EmptyState,
   ErrorState,
   LoadingState,
-  RowActionButton,
-  StatusBadge,
   type AppTableColumn,
 } from '@components/common';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -21,8 +22,10 @@ import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
 import { prescriptionService } from '@services/public/prescription.service';
 import { accountService } from '@services/public/account.service';
 import AccountNav from '@components/public/AccountNav';
+import { useTranslation } from 'react-i18next';
 
 const OrdersPage: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const location = useLocation();
   const isPublicOrders = location.pathname.startsWith('/my-orders');
   const [items, setItems] = useState<Order[]>([]);
@@ -36,6 +39,21 @@ const OrdersPage: React.FC = () => {
   const [paymentStatus, setPaymentStatus] = useState('');
 
   const detailPath = isPublicOrders ? ROUTE_PATHS.MY_ORDER_DETAIL : ROUTE_PATHS.ADMIN_ORDER_DETAIL;
+
+  const renderOrderStatusBadge = (statusValue?: string) => {
+    const value = (statusValue || 'PENDING').toUpperCase();
+    if (value === 'COMPLETED') return <AppBadge className='bg-green-100 text-green-700 border-green-200'>COMPLETED</AppBadge>;
+    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-100 text-blue-700 border-blue-200'>CONFIRMED</AppBadge>;
+    if (value === 'CANCELED') return <AppBadge className='bg-red-100 text-red-700 border-red-200'>CANCELED</AppBadge>;
+    return <AppBadge className='bg-amber-100 text-amber-700 border-amber-200'>PENDING</AppBadge>;
+  };
+
+  const renderPaymentStatusBadge = (statusValue?: string) => {
+    const value = (statusValue || 'PENDING').toUpperCase();
+    if (value === 'PAID') return <AppBadge className='bg-green-100 text-green-700 border-green-200'>PAID</AppBadge>;
+    if (value === 'FAILED') return <AppBadge className='bg-red-100 text-red-700 border-red-200'>FAILED</AppBadge>;
+    return <AppBadge className='bg-amber-100 text-amber-700 border-amber-200'>PENDING</AppBadge>;
+  };
 
   const load = async () => {
     try {
@@ -58,7 +76,7 @@ const OrdersPage: React.FC = () => {
       setTotalPages(res.meta.totalPages);
       setError(null);
     } catch {
-      setError('Khong tai duoc danh sach don hang.');
+      setError(t('admin:orders.loadFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -70,14 +88,14 @@ const OrdersPage: React.FC = () => {
 
   const cols: AppTableColumn<Order>[] = [
     {
-      header: 'Ma don',
+      header: t('common:labels.code'),
       cell: (o) => <span data-testid={isPublicOrders ? 'public-order-code' : undefined}>{o.code || o.id}</span>,
     },
     {
-      header: 'Trang thai',
+      header: t('common:labels.status'),
       cell: (o) => (
         <span data-testid={isPublicOrders ? 'public-order-status' : undefined}>
-          <StatusBadge status={o.status || 'pending'} />
+          {renderOrderStatusBadge(o.status)}
         </span>
       ),
     },
@@ -85,7 +103,7 @@ const OrdersPage: React.FC = () => {
       header: 'Thanh toan',
       cell: (o) => (
         <span data-testid={isPublicOrders ? 'public-payment-status' : undefined}>
-          <StatusBadge status={o.paymentStatus || 'pending'} />
+          {renderPaymentStatusBadge(o.paymentStatus)}
         </span>
       ),
     },
@@ -97,29 +115,38 @@ const OrdersPage: React.FC = () => {
         </span>
       ),
     },
-    { header: 'Tong tien', cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
-    { header: 'Ngay tao', cell: (o) => formatDateTime(o.createdAt) },
+    {
+      header: t('common:labels.amount'),
+      cell: (o) => <span className='font-bold text-[#0052CC]'>{formatCurrencyVnd(o.totalAmount || 0)}</span>,
+    },
+    { header: t('common:labels.created'), cell: (o) => formatDateTime(o.createdAt) },
     {
       id: 'actions',
-      header: 'Thao tac',
+      header: t('common:labels.actions'),
       className: 'text-right',
       cell: (o) => (
-        <div className='flex justify-end gap-2'>
+        <RowActions>
           <Link to={detailPath.replace(':id', o.id)}>
-            <RowActionButton data-testid='order-detail-button' icon={<Eye size={16} />} label='Xem chi tiet' />
+            <AppIconButton
+              data-testid='order-detail-button'
+              variant='view'
+              icon={<Eye size={16} />}
+              aria-label={t('common:actions.view')}
+              title={t('common:actions.view')}
+            />
           </Link>
-        </div>
+        </RowActions>
       ),
     },
   ];
 
   if (isLoading) return <LoadingState variant='table' />;
-  if (error) return <ErrorState title='Loi don hang' message={error} retry={load} />;
+  if (error) return <ErrorState title={t('admin:orders.title')} message={error} retry={load} />;
 
   const content = (
     <div className='space-y-4'>
       <AppPageHeader
-        title={isPublicOrders ? 'Don hang cua toi' : 'Don hang online'}
+        title={isPublicOrders ? 'Don hang cua toi' : t('admin:orders.title')}
         description={
           isPublicOrders
             ? 'Theo doi trang thai don hang va thanh toan cua ban.'
@@ -142,7 +169,7 @@ const OrdersPage: React.FC = () => {
             setPage(1);
           }}
         >
-          <option value=''>Tat ca trang thai</option>
+          <option value=''>{t('common:labels.status')}</option>
           <option value='PENDING'>Cho xu ly</option>
           <option value='CONFIRMED'>Da xac nhan</option>
           <option value='COMPLETED'>Hoan tat</option>
@@ -157,7 +184,7 @@ const OrdersPage: React.FC = () => {
             setPage(1);
           }}
         >
-          <option value=''>Tat ca thanh toan</option>
+          <option value=''>{t('common:labels.method')}</option>
           <option value='PENDING'>Dang cho</option>
           <option value='PAID'>Da thanh toan</option>
           <option value='FAILED'>That bai</option>
@@ -166,7 +193,7 @@ const OrdersPage: React.FC = () => {
 
       <AppCard noPadding>
         {items.length === 0 ? (
-          <EmptyState title='Khong co don hang' description='Chua co du lieu don hang theo bo loc hien tai.' className='m-4' />
+          <EmptyState title={t('admin:orders.empty')} description={t('admin:orders.emptyFiltered')} className='m-4' />
         ) : (
           <>
             <div data-testid={isPublicOrders ? 'public-order-list' : undefined}>

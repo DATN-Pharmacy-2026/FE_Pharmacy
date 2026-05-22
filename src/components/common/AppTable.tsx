@@ -64,14 +64,20 @@ export function AppTable<T>({
     String(column.header).toLowerCase().includes('tac vu');
 
   return (
-    <div data-testid={tableTestId} className={cn("overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900", className)}>
+    <div
+      data-testid={tableTestId}
+      className={cn(
+        "app-table-scroll overflow-hidden rounded-2xl border border-[#D8E8FF] bg-white shadow-sm [&_[data-slot=table-container]]:overflow-x-scroll [&_[data-slot=table-container]]:overflow-y-hidden [&_[data-slot=table]]:min-w-[960px]",
+        className
+      )}
+    >
       <Table>
-        <TableHeader className="bg-slate-50/90 dark:bg-slate-800/70">
-          <TableRow className="hover:bg-slate-50/90 dark:hover:bg-slate-800/70">
+        <TableHeader className="bg-[#EAF4FF]">
+          <TableRow className="hover:bg-[#EAF4FF]">
             {columns.map((column, idx) => (
               <TableHead
                 key={column.id || idx.toString()}
-                className={cn("h-11 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400", isActionColumn(column) && 'w-44 whitespace-nowrap text-right', column.className)}
+                className={cn("h-11 text-xs font-semibold uppercase tracking-wide text-[#0F172A]", isActionColumn(column) && 'w-44 whitespace-nowrap text-right', column.className)}
               >
                 {column.header}
               </TableHead>
@@ -80,11 +86,11 @@ export function AppTable<T>({
         </TableHeader>
         <TableBody>
           {data.map((item) => (
-            <TableRow key={rowKey(item)} data-testid={rowTestId ? rowTestId(item) : undefined} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <TableRow key={rowKey(item)} data-testid={rowTestId ? rowTestId(item) : undefined} className="border-[#D8E8FF] hover:bg-[#F4F9FF]">
               {columns.map((column, idx) => (
                 <TableCell
                   key={column.id || idx.toString()}
-                  className={cn("py-3.5 text-sm text-slate-800 dark:text-slate-100", isActionColumn(column) && 'w-44 whitespace-nowrap text-right', column.className)}
+                  className={cn("py-3.5 text-sm text-[#334155]", isActionColumn(column) && 'w-44 whitespace-nowrap text-right', column.className)}
                 >
                   {column.cell ? column.cell(item) : (column.accessorKey ? (item[column.accessorKey] as React.ReactNode) : null)}
                 </TableCell>

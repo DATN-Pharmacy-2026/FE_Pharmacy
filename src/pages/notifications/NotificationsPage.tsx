@@ -8,7 +8,7 @@ import { getErrorMessage } from '@utils/formatters';
 import { getStatusBadgeClassName, getStatusLabel } from '@utils/statusLabels';
 
 const NotificationsPage: React.FC = () => {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['common', 'admin']);
   const { push } = useToast();
   const [confirmMarkAll, setConfirmMarkAll] = useState(false);
   const [rows, setRows] = useState<any[]>([]);
@@ -86,12 +86,12 @@ const NotificationsPage: React.FC = () => {
   ];
 
   if (loading) return <LoadingState />;
-  if (error && rows.length === 0) return <ErrorState title={t('pages.notifications')} message={error} retry={load} />;
+  if (error && rows.length === 0) return <ErrorState title={t('admin:notifications.title')} message={error} retry={load} />;
 
   return (
     <div data-testid="notification-page" className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t('pages.notifications')}</h1>
+        <h1 className="text-2xl font-bold">{t('admin:notifications.title')}</h1>
         <div className="flex items-center gap-2">
           <span data-testid="notification-unread-count" className="text-sm">{getStatusLabel('UNREAD')}: {unread}</span>
           <button data-testid="notification-mark-all-read-button" className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-slate-50" onClick={() => setConfirmMarkAll(true)}>{t('actions.markAllRead')}</button>

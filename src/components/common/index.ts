@@ -3,6 +3,8 @@ export * from './AppInput';
 export * from './AppSelect';
 export * from './ActionIconButton';
 export * from './RowActionButton';
+export * from './AppIconButton';
+export * from './RowActions';
 export * from './AppBadge';
 export * from './AppCard';
 export * from './AppTable';

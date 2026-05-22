@@ -1,16 +1,28 @@
 .public-home {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: 24px;
 }
 
 .public-hero {
-  border-radius: var(--radius-2xl);
+  border-radius: 20px;
+  overflow: hidden;
   padding: var(--space-6);
   color: white;
   background:
-    radial-gradient(1000px 280px at 100% 0%, rgba(255, 255, 255, 0.18), transparent 45%),
-    linear-gradient(120deg, #0369a1 0%, #0891b2 52%, #0f766e 100%);
+    radial-gradient(1000px 280px at 100% 0%, rgba(255, 255, 255, 0.3), transparent 45%),
+    linear-gradient(120deg, #7dd3fc 0%, #67e8f9 45%, #38bdf8 100%);
+  border: 1px solid #bde8ff;
+  box-shadow: 0 12px 28px rgba(14, 116, 220, 0.18);
+}
+
+.public-hero h1 {
+  font-size: clamp(1.8rem, 2.4vw, 2.5rem);
+  line-height: 1.1;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: #045a9e;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.55);
 }
 
 .public-hero-carousel {
@@ -21,52 +33,76 @@
 }
 
 .public-hero-slide {
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: var(--radius-xl);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.45);
+  color: #0c4a8a;
+  font-weight: 600;
   padding: var(--space-3);
 }
 
 .public-shortcut-card {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, white 90%, #ecfeff);
+  border: 1px solid #cfe1ff;
+  border-radius: 16px;
+  background: #ffffff;
   padding: var(--space-4);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
+}
+
+.public-shortcut-card h3 {
+  color: #1e3a8a;
+  font-weight: 700;
 }
 
 .public-promo-banner {
-  border-radius: var(--radius-2xl);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  border-radius: 20px;
+  border: 1px solid #8bb8ff;
   background:
-    radial-gradient(700px 200px at 100% 0%, rgba(2, 132, 199, 0.13), transparent 50%),
-    linear-gradient(180deg, #eff9ff 0%, #f8fbff 100%);
+    radial-gradient(700px 200px at 100% 0%, rgba(29, 78, 216, 0.18), transparent 50%),
+    linear-gradient(180deg, #1d4ed8 0%, #2563eb 100%);
   padding: var(--space-5);
+  color: #eff6ff;
+}
+
+.public-promo-banner a {
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: #ffffff;
+  color: #1d4ed8;
 }
 
 .public-concern-card {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  border: 1px solid #dbeafe;
+  border-radius: 16px;
+  background: #ffffff;
   padding: var(--space-4);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
 }
 
 .public-brand-item {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border: 1px solid #cfe1ff;
+  border-radius: 16px;
   background: white;
   padding: var(--space-3);
   text-align: center;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text);
+  color: #1e40af;
 }
 
 .public-branch-finder {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #c7dcff;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
   padding: var(--space-5);
+}
+
+.public-section-header h2,
+.public-home h2 {
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 700;
 }
 
 @media (min-width: 768px) {

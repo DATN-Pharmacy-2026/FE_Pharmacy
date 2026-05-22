@@ -39,7 +39,7 @@ export const branchApi = {
     return unwrapResponse<Branch>(res.data);
   },
   async update(id: string, payload: Partial<BranchMutationPayload>): Promise<Branch> {
-    const res = await apiClient.put(`${API_ENDPOINTS.operation.branches}/${id}`, payload);
+    const res = await apiClient.patch(`${API_ENDPOINTS.operation.branches}/${id}`, payload);
     return unwrapResponse<Branch>(res.data);
   },
 };
@@ -58,7 +58,7 @@ export const warehouseApi = {
     return unwrapResponse<Warehouse>(res.data);
   },
   async update(id: string, payload: Partial<WarehouseMutationPayload>): Promise<Warehouse> {
-    const res = await apiClient.put(`${API_ENDPOINTS.operation.warehouses}/${id}`, payload);
+    const res = await apiClient.patch(`${API_ENDPOINTS.operation.warehouses}/${id}`, payload);
     return unwrapResponse<Warehouse>(res.data);
   },
 };

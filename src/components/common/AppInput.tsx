@@ -25,7 +25,10 @@ export const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
         <Input
           ref={ref}
           id={inputId}
-          className={cn(error && "border-destructive focus-visible:ring-destructive")}
+          className={cn(
+            "h-10 rounded-xl border-[#D8E8FF] bg-white placeholder:text-[#94A3B8] focus-visible:ring-[#0068FF] focus-visible:border-[#0068FF]",
+            error && "border-destructive focus-visible:ring-destructive"
+          )}
           {...props}
         />
         {error && <p className="text-xs font-medium text-destructive">{error}</p>}

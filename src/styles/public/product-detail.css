@@ -12,23 +12,23 @@
 .public-product-layout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-5);
+  gap: 16px;
 }
 
 .public-product-info-card,
 .public-product-buybox,
 .public-product-section-card {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
   box-shadow: var(--shadow-sm);
   padding: var(--space-4);
 }
 
 .public-product-price-block {
-  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
-  border-radius: var(--radius-lg);
-  background: #f3f9ff;
+  border: 1px solid #d8e8ff;
+  border-radius: 12px;
+  background: #f8fbff;
   padding: var(--space-3);
 }
 
@@ -48,13 +48,17 @@
 }
 
 .public-buy-now-btn {
-  border: 1px solid color-mix(in srgb, var(--color-primary-dark) 20%, var(--color-border));
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, white 80%, #dff4ff);
-  color: var(--color-primary-dark);
+  border: 1px solid #b8d7ff;
+  border-radius: 12px;
+  background: #0068ff;
+  color: #ffffff;
   padding: 10px 12px;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+}
+
+.public-buy-now-btn:hover {
+  background: #0052cc;
 }
 
 .public-mobile-sticky-cta {

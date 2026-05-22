@@ -57,13 +57,27 @@ const ProductsPage: React.FC = () => {
 
   useEffect(() => {
     const categoryId = searchParams.get('categoryId');
+    const brandId = searchParams.get('brandId');
     const q = searchParams.get('q');
+    const minPrice = searchParams.get('minPrice');
+    const maxPrice = searchParams.get('maxPrice');
+    const availability = searchParams.get('availability');
+    const sortBy = searchParams.get('sortBy');
+    const sortOrder = searchParams.get('sortOrder');
+    const requiresPrescription = searchParams.get('requiresPrescription');
     if (!isAdminPage) {
       setFilterParams((prev) => ({
         ...prev,
         page: 1,
         categoryId: categoryId || undefined,
+        brandId: brandId || undefined,
         search: q || undefined,
+        minPrice: minPrice ? Number(minPrice) : undefined,
+        maxPrice: maxPrice ? Number(maxPrice) : undefined,
+        availability: (availability as QueryProductsParams['availability']) || undefined,
+        sortBy: (sortBy as QueryProductsParams['sortBy']) || prev.sortBy,
+        sortOrder: (sortOrder as QueryProductsParams['sortOrder']) || prev.sortOrder,
+        requiresPrescription: requiresPrescription === 'true' ? true : undefined,
       }));
     }
   }, [searchParams, isAdminPage]);

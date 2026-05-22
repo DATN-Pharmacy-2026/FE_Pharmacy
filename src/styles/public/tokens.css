@@ -1,17 +1,23 @@
 .public-site {
   /* Colors */
-  --color-primary: #0ea5e9;
-  --color-primary-dark: #0369a1;
-  --color-secondary: #14b8a6;
-  --color-bg: #f4f8fb;
+  --color-primary: #0068ff;
+  --color-primary-dark: #0052cc;
+  --color-primary-light: #eaf4ff;
+  --color-secondary: #00b7ff;
+  --color-accent: #ffb020;
+  --color-promo-red: #ef4444;
+  --color-bg: #f4f9ff;
   --color-surface: #ffffff;
+  --color-surface-blue: #eaf4ff;
   --color-text: #0f172a;
   --color-muted: #64748b;
-  --color-border: #dbe4ee;
+  --color-muted-soft: #94a3b8;
+  --color-border: #d8e8ff;
+  --color-border-strong: #b8d7ff;
   --color-success: #16a34a;
-  --color-warning: #d97706;
+  --color-warning: #f59e0b;
   --color-danger: #dc2626;
-  --color-info: #0284c7;
+  --color-info: #0068ff;
 
   /* Typography */
   --font-size-xs: 0.75rem;

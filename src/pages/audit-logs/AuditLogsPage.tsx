@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { auditLogApi } from '@services/reporting/reporting.api';
 import { AppCard, AppPagination, AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
+import { useTranslation } from 'react-i18next';
 
 const SENSITIVE_KEYS = ['password','passwordHash','accessToken','refreshToken','token','secret','authorization','cookie','smtpPass','databaseUrl'];
 
@@ -11,6 +12,7 @@ const maskSensitive = (value: any): any => {
 };
 
 const AuditLogsPage: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [rows, setRows] = useState<any[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -30,7 +32,7 @@ const AuditLogsPage: React.FC = () => {
       setTotalPages(res.meta.totalPages);
       setError(null);
     } catch {
-      setError('Audit log chua ho tro trong demo.');
+      setError(t('common:states.unavailable'));
     } finally {
       setLoading(false);
     }
@@ -48,16 +50,16 @@ const AuditLogsPage: React.FC = () => {
   ];
 
   if (loading) return <LoadingState />;
-  if (error && rows.length === 0) return <ErrorState title='Audit Logs' message={error} retry={load} />;
+  if (error && rows.length === 0) return <ErrorState title={t('admin:auditLogs.title')} message={error} retry={load} />;
 
   return (
     <div data-testid='audit-log-page' className='space-y-4'>
-      <h1 className='text-2xl font-bold'>Audit Logs</h1>
+      <h1 className='text-2xl font-bold'>{t('admin:auditLogs.title')}</h1>
       <div data-testid='table-filter-bar' className='grid grid-cols-1 md:grid-cols-2 gap-2'>
         <input data-testid='table-search-input' className='border rounded px-3 py-2' placeholder='serviceName' value={serviceFilter} onChange={(e) => setServiceFilter(e.target.value)} />
         <input data-testid='audit-log-filter-module' className='border rounded px-3 py-2' placeholder='module' value={moduleFilter} onChange={(e) => setModuleFilter(e.target.value)} />
       </div>
-      {rows.length === 0 ? <EmptyState title='Khong co audit logs' /> : (
+      {rows.length === 0 ? <EmptyState title={t('admin:auditLogs.empty')} /> : (
         <>
           <AppTable<any> tableTestId='audit-log-table' columns={cols} data={rows} rowKey={(r) => r.id} />
           <AppCard noPadding><AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} /></AppCard>

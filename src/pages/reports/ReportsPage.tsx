@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { Eye, FileDown, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { reportApi } from '@services/reporting/reporting.api';
-import { ActionIconButton, AppButton, AppPagination, AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
+import { AppButton, AppIconButton, AppPagination, AppTable, RowActions, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { getStatusBadgeClassName, getStatusLabel } from '@utils/statusLabels';
 
 interface ReportRow { id: string; reportType?: string; status?: string; branchId?: string; warehouseId?: string; createdAt?: string; }
 
 const ReportsPage: React.FC = () => {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['common', 'admin']);
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -19,6 +19,8 @@ const ReportsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [reportType, setReportType] = useState('');
+  const reportTypeOptions = ['SALES_SUMMARY', 'INVENTORY_STATUS', 'ORDER_PERFORMANCE', 'CUSTOMER_ACTIVITY'];
+  const statusOptions = ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'];
 
   const load = async () => {
     try {
@@ -71,29 +73,64 @@ const ReportsPage: React.FC = () => {
       header: t('labels.actions'),
       className: 'text-right',
       cell: (r) => (
-        <div className="flex justify-end gap-2">
-          <ActionIconButton data-testid="row-action-process" label={t('actions.process')} icon={<Play size={16} />} onClick={() => processReport(r.id)} />
-          <Link data-testid="row-action-view" aria-label={t('actions.view')} title={t('actions.view')} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-blue-50 hover:text-blue-700" to={`/reports/${r.id}`}><Eye size={16} /></Link>
-        </div>
+        <RowActions>
+          <AppIconButton
+            data-testid="row-action-process"
+            variant="success"
+            icon={<Play size={16} />}
+            onClick={() => processReport(r.id)}
+            aria-label={t('actions.process')}
+            title={t('actions.process')}
+          />
+          <Link to={`/reports/${r.id}`}>
+            <AppIconButton
+              data-testid="row-action-view"
+              variant="view"
+              icon={<Eye size={16} />}
+              aria-label={t('actions.view')}
+              title={t('actions.view')}
+            />
+          </Link>
+        </RowActions>
       ),
     },
   ];
 
   if (loading) return <LoadingState />;
-  if (error && rows.length === 0) return <ErrorState title={t('pages.reports')} message={error} retry={load} />;
+  if (error && rows.length === 0) return <ErrorState title={t('admin:reports.title')} message={error} retry={load} />;
 
   return (
     <div data-testid="reports-page" className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t('pages.reports')}</h1>
+        <h1 className="text-2xl font-bold">{t('admin:reports.title')}</h1>
         <div className="flex gap-2">
           <AppButton data-testid="report-create-button" onClick={createReport}>{t('actions.createReport')}</AppButton>
           <Link to={ROUTE_PATHS.REPORT_EXPORTS}><AppButton data-testid="report-export-download-button" variant="outline" leftIcon={<FileDown size={16} />}>{t('actions.goExports')}</AppButton></Link>
         </div>
       </div>
       <div data-testid="table-filter-bar" className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        <input data-testid="table-search-input" className="rounded border border-slate-300 bg-white px-3 py-2" placeholder={t('labels.type')} value={reportType} onChange={(e) => setReportType(e.target.value)} />
-        <input data-testid="report-status-filter" className="rounded border border-slate-300 bg-white px-3 py-2" placeholder={t('labels.status')} value={status} onChange={(e) => setStatus(e.target.value)} />
+        <select
+          data-testid="table-search-input"
+          className="rounded border border-slate-300 bg-white px-3 py-2"
+          value={reportType}
+          onChange={(e) => setReportType(e.target.value)}
+        >
+          <option value="">{t('labels.type')}</option>
+          {reportTypeOptions.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
+        </select>
+        <select
+          data-testid="report-status-filter"
+          className="rounded border border-slate-300 bg-white px-3 py-2"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">{t('labels.status')}</option>
+          {statusOptions.map((option) => (
+            <option key={option} value={option}>{getStatusLabel(option)}</option>
+          ))}
+        </select>
       </div>
       {rows.length === 0 ? <EmptyState title={t('states.empty')} /> : (
         <>

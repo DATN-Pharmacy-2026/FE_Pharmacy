@@ -4,7 +4,7 @@ import { storage } from '@utils/storage';
 import { API_ENDPOINTS } from './api-endpoints';
 import { unwrapResponse } from './response-normalizer';
 
-const RAW_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const API_BASE_URL = RAW_API_BASE_URL.endsWith('/api') ? RAW_API_BASE_URL : `${RAW_API_BASE_URL}/api`;
 
 const apiClient: AxiosInstance = axios.create({
@@ -18,6 +18,10 @@ const isPublicPath = () => {
   const path = window.location.pathname || '/';
   return !path.startsWith('/admin') && !path.startsWith('/pos');
 };
+
+const getPublicBranchId = () =>
+  localStorage.getItem('pharmacy_public_pickup_branch_id') ||
+  localStorage.getItem('pharmacy_public_branch_id');
 
 let isRefreshing = false;
 let failedQueue: any[] = [];
@@ -46,7 +50,7 @@ apiClient.interceptors.request.use(
     }
 
     // Attach Branch/Warehouse Context headers
-    const branchId = storage.getSelectedBranchId();
+    const branchId = storage.getSelectedBranchId() || getPublicBranchId();
     const warehouseId = storage.getSelectedWarehouseId();
     if (branchId) {
       config.headers['x-branch-id'] = branchId;

@@ -3,9 +3,10 @@ import { Briefcase, Edit2, Globe, Plus, Search, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { catalogService } from '@services/catalog/catalog.service';
 import type { Brand } from '@services/catalog/catalog.types';
-import { ActionIconButton, ConfirmDialog, EmptyState, ErrorState, LoadingState } from '@components/common';
+import { ActionIconButton, ConfirmDialog, EmptyState, ErrorState, LoadingState, AppButton, AppInput } from '@components/common';
 import { getStatusBadgeClassName, getStatusLabel } from '@utils/statusLabels';
 import { useToast } from '@stores/toast.store';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const BrandsPage: React.FC = () => {
   const { t } = useTranslation(['catalog', 'common']);
@@ -15,6 +16,10 @@ const BrandsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Brand | null>(null);
+  const [editing, setEditing] = useState<Brand | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const fetchBrands = async () => {
     try {
@@ -42,6 +47,22 @@ const BrandsPage: React.FC = () => {
     await fetchBrands();
   };
 
+  const save = async () => {
+    if (!editing || !name.trim()) return;
+    try {
+      setSubmitting(true);
+      await catalogService.updateBrand(editing.id, { name: name.trim() });
+      setDialogOpen(false);
+      setEditing(null);
+      await fetchBrands();
+      toast.push('Cap nhat thuong hieu thanh cong.', 'success');
+    } catch {
+      toast.push('Cap nhat thuong hieu that bai.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div data-testid="brand-page" className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -49,7 +70,7 @@ const BrandsPage: React.FC = () => {
           <h1 className="flex items-center text-2xl font-bold text-slate-900"><Briefcase size={24} className="mr-2 text-blue-600" />{t('brands.title')}</h1>
           <p className="text-slate-600">{t('brands.description')}</p>
         </div>
-        <button data-testid="brand-create-button" className="flex items-center rounded-md bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700 cursor-pointer" onClick={() => toast.push('Chức năng chưa hỗ trợ trong demo.', 'info')}><Plus size={18} className="mr-2" />{t('brands.create')}</button>
+        <button data-testid="brand-create-button" className="flex items-center rounded-md bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700 cursor-pointer" onClick={() => toast.push('Chuc nang tao moi chua ho tro trong scope nay.', 'info')}><Plus size={18} className="mr-2" />{t('brands.create')}</button>
       </div>
 
       <div className="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
@@ -73,7 +94,7 @@ const BrandsPage: React.FC = () => {
                     <td className="px-6 py-4"><div className="font-semibold text-slate-900">{brand.name}</div><div className="font-mono text-[10px] uppercase text-slate-500">{brand.slug}</div></td>
                     <td className="px-6 py-4"><div className="flex items-center text-sm text-slate-600"><Globe size={14} className="mr-2 text-slate-400" />{brand.country || t('brands.notSpecified')}</div></td>
                     <td className="px-6 py-4"><span className={`rounded-full px-2 py-1 text-xs font-medium ${getStatusBadgeClassName(status)}`}>{getStatusLabel(status)}</span></td>
-                    <td className="px-6 py-4 text-right"><div className="flex justify-end gap-2"><ActionIconButton data-testid="row-action-edit" label={t('common:actions.edit')} icon={<Edit2 size={16} />} onClick={() => toast.push('Chức năng chưa hỗ trợ trong demo.', 'info')} /><ActionIconButton data-testid="row-action-delete" label={t('common:actions.delete')} icon={<Trash2 size={16} />} variant="danger" onClick={() => setDeleteTarget(brand)} /></div></td>
+                    <td className="px-6 py-4 text-right"><div className="flex justify-end gap-2"><ActionIconButton data-testid="row-action-edit" label={t('common:actions.edit')} icon={<Edit2 size={16} />} onClick={() => { setEditing(brand); setName(brand.name); setDialogOpen(true); }} /><ActionIconButton data-testid="row-action-delete" label={t('common:actions.delete')} icon={<Trash2 size={16} />} variant="danger" onClick={() => setDeleteTarget(brand)} /></div></td>
                   </tr>
                 );
               })}
@@ -82,6 +103,18 @@ const BrandsPage: React.FC = () => {
         </div>
       )}
       <ConfirmDialog isOpen={Boolean(deleteTarget)} title={t('common:confirm.deleteTitle')} description={t('common:confirm.deleteDescription')} confirmText={t('common:actions.delete')} cancelText={t('common:actions.cancel')} variant="danger" onConfirm={remove} onClose={() => setDeleteTarget(null)} />
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent data-testid="brand-edit-dialog">
+          <DialogHeader><DialogTitle>Cap nhat thuong hieu</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <AppInput label="Ten thuong hieu" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <AppButton variant="ghost" onClick={() => setDialogOpen(false)}>Huy</AppButton>
+            <AppButton loading={submitting} onClick={() => void save()}>Luu</AppButton>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

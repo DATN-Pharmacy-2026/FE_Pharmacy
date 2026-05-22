@@ -3,9 +3,9 @@
   display: flex;
   flex-direction: column;
   min-height: 320px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
@@ -19,9 +19,10 @@
 
 .public-site .product-card__image {
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  background: #f3f8fc;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  background: #f8fbff;
+  border-radius: 12px;
 }
 
 .public-site .product-card__content {
@@ -29,7 +30,7 @@
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: 12px;
 }
 
 .public-site .product-card__badge {
@@ -55,7 +56,7 @@
 }
 
 .public-site .product-card__title {
-  color: var(--color-text);
+  color: #0f172a;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   line-height: 1.35;
@@ -67,8 +68,8 @@
 }
 
 .public-site .product-card__unit {
-  color: var(--color-muted);
-  font-size: var(--font-size-xs);
+  color: #64748b;
+  font-size: 12px;
 }
 
 .public-site .product-card__price-row {
@@ -78,8 +79,8 @@
 }
 
 .public-site .product-card__price {
-  color: var(--color-primary-dark);
-  font-size: var(--font-size-md);
+  color: #0052cc;
+  font-size: 16px;
   font-weight: var(--font-weight-bold);
 }
 
@@ -111,9 +112,9 @@
 }
 
 .public-site .product-card__add-btn {
-  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 80%);
+  border: 1px solid #b8d7ff;
+  border-radius: 12px;
+  background: #0068ff;
   color: white;
   padding: 10px 12px;
   font-size: var(--font-size-sm);
@@ -122,7 +123,7 @@
 }
 
 .public-site .product-card__add-btn:hover {
-  filter: brightness(1.02);
+  background: #0052cc;
 }
 
 /* Backward-compatible aliases used by existing sections */
@@ -130,11 +131,11 @@
   display: flex;
   flex-direction: column;
   min-height: 210px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
   box-shadow: var(--shadow-sm);
-  padding: var(--space-3);
+  padding: 12px;
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
@@ -145,7 +146,7 @@
 }
 
 .public-site .public-product-card-title {
-  color: var(--color-text);
+  color: #0f172a;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   line-height: 1.35;
@@ -157,12 +158,12 @@
 }
 
 .public-site .public-product-card-price {
-  color: var(--color-primary-dark);
-  font-size: var(--font-size-md);
+  color: #0052cc;
+  font-size: 16px;
   font-weight: var(--font-weight-bold);
 }
 
 .public-site .public-product-card-meta {
-  color: var(--color-muted);
-  font-size: var(--font-size-xs);
+  color: #64748b;
+  font-size: 12px;
 }

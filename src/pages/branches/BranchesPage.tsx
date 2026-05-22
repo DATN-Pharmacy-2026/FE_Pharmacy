@@ -2,17 +2,32 @@ import React, { useEffect, useState } from 'react';
 import { Check, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { branchApi } from '@services/operation/operation.api';
-import { AppButton, AppCard, AppInput, AppPageHeader, AppPagination, AppTable, ConfirmDialog, EmptyState, ErrorState, LoadingState, RowActionButton, StatusBadge, type AppTableColumn } from '@components/common';
+import {
+  AppButton,
+  AppCard,
+  AppIconButton,
+  AppInput,
+  AppPageHeader,
+  AppPagination,
+  RowActions,
+  AppTable,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatusBadge,
+  type AppTableColumn,
+} from '@components/common';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Branch, BranchMutationPayload } from '@services/operation/operation.types';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useToast } from '@stores/toast.store';
 
-const unsupportedMessage = 'Chức năng chưa hỗ trợ trong demo.';
-const failedMessage = 'Thao tác thất bại. Vui lòng thử lại.';
+const unsupportedMessage = 'Chuc nang chua ho tro trong demo.';
+const failedMessage = 'Thao tac that bai. Vui long thu lai.';
 
 const BranchesPage: React.FC = () => {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['common', 'admin']);
   const toast = useToast();
   const { setSelectedBranch } = useBranchContext();
   const [items, setItems] = useState<Branch[]>([]);
@@ -25,7 +40,13 @@ const BranchesPage: React.FC = () => {
   const [editing, setEditing] = useState<Branch | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState<BranchMutationPayload>({ name: '', code: '', address: '', phone: '', isActive: true });
+  const [form, setForm] = useState<BranchMutationPayload>({
+    name: '',
+    code: '',
+    address: '',
+    phone: '',
+    isActive: true,
+  });
 
   const load = async () => {
     try {
@@ -42,14 +63,16 @@ const BranchesPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { void load(); }, [page]);
+  useEffect(() => {
+    void load();
+  }, [page]);
 
   const remove = async () => {
     if (!deleteTarget) return;
     try {
       setSubmitting(true);
       await branchApi.remove(deleteTarget.id);
-      toast.push('Xóa thành công.', 'success');
+      toast.push(t('admin:common.success.deleted'), 'success');
       setDeleteTarget(null);
       await load();
     } catch (e: any) {
@@ -62,17 +85,17 @@ const BranchesPage: React.FC = () => {
 
   const save = async () => {
     if (!form.name?.trim()) {
-      toast.push('Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.', 'error');
+      toast.push(t('admin:common.errors.saveFailed'), 'error');
       return;
     }
     try {
       setSubmitting(true);
       if (editing) {
         await branchApi.update(editing.id, form);
-        toast.push('Cập nhật thành công.', 'success');
+        toast.push(t('admin:common.success.updated'), 'success');
       } else {
         await branchApi.create(form);
-        toast.push('Tạo mới thành công.', 'success');
+        toast.push(t('admin:common.success.saved'), 'success');
       }
       setDialogOpen(false);
       setEditing(null);
@@ -94,11 +117,45 @@ const BranchesPage: React.FC = () => {
       header: t('labels.actions'),
       className: 'text-right',
       cell: (b) => (
-        <div className="flex justify-end gap-2">
-          <RowActionButton data-testid="branch-row-action-edit" label={t('actions.edit')} icon={<Pencil size={16} />} onClick={() => { setEditing(b); setForm({ name: b.name, code: b.code || '', address: b.address || '', phone: b.phone || '', isActive: b.isActive !== false }); setDialogOpen(true); }} />
-          <RowActionButton data-testid="branch-row-action-delete" label={t('actions.delete')} icon={<Trash2 size={16} />} variant="danger" onClick={() => setDeleteTarget(b)} />
-          <RowActionButton data-testid="branch-row-action-select" label={t('actions.selectBranch')} icon={<Check size={16} />} variant="success" onClick={() => { setSelectedBranch(b.id); toast.push('Đã chọn chi nhánh.', 'success'); }} />
-        </div>
+        <RowActions>
+          <AppIconButton
+            data-testid="branch-row-action-edit"
+            variant="edit"
+            icon={<Pencil size={16} />}
+            onClick={() => {
+              setEditing(b);
+              setForm({
+                name: b.name,
+                code: b.code || '',
+                address: b.address || '',
+                phone: b.phone || '',
+                isActive: b.isActive !== false,
+              });
+              setDialogOpen(true);
+            }}
+            title={t('actions.edit')}
+            aria-label={t('actions.edit')}
+          />
+          <AppIconButton
+            data-testid="branch-row-action-delete"
+            variant="delete"
+            icon={<Trash2 size={16} />}
+            onClick={() => setDeleteTarget(b)}
+            title={t('actions.delete')}
+            aria-label={t('actions.delete')}
+          />
+          <AppIconButton
+            data-testid="branch-row-action-select"
+            variant="success"
+            icon={<Check size={16} />}
+            onClick={() => {
+              setSelectedBranch(b.id);
+              toast.push(t('common:actions.selectBranch'), 'success');
+            }}
+            title={t('actions.selectBranch')}
+            aria-label={t('actions.selectBranch')}
+          />
+        </RowActions>
       ),
     },
   ];
@@ -108,26 +165,65 @@ const BranchesPage: React.FC = () => {
 
   return (
     <div data-testid="branch-page" className="space-y-4">
-      <AppPageHeader title={t('pages.branches')} description="Quản lý danh sách chi nhánh và chọn chi nhánh làm việc." actions={<AppButton data-testid="branch-create-button" onClick={() => { setEditing(null); setForm({ name: '', code: '', address: '', phone: '', isActive: true }); setDialogOpen(true); }}>{t('actions.createBranch')}</AppButton>} />
-      <AppCard noPadding>
-        {items.length === 0 ? <EmptyState title={t('states.empty')} className="m-4" /> : <>
-          <AppTable<Branch> tableTestId="branch-table" data={items} columns={cols} rowKey={(b) => b.id} />
-          <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
-        </>}
+      <AppPageHeader
+        title={t('pages.branches')}
+        description={t('admin:branches.description')}
+        actions={
+          <AppButton
+            variant="default"
+            data-testid="branch-create-button"
+            onClick={() => {
+              setEditing(null);
+              setForm({ name: '', code: '', address: '', phone: '', isActive: true });
+              setDialogOpen(true);
+            }}
+          >
+            {t('actions.createBranch')}
+          </AppButton>
+        }
+      />
+
+      <AppCard noPadding className="bg-white rounded-2xl">
+        {items.length === 0 ? (
+          <EmptyState title={t('states.empty')} className="m-4" />
+        ) : (
+          <>
+            <AppTable<Branch> tableTestId="branch-table" data={items} columns={cols} rowKey={(b) => b.id} />
+            <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
+          </>
+        )}
       </AppCard>
-      <ConfirmDialog isOpen={Boolean(deleteTarget)} title={t('confirm.deleteTitle')} description={t('confirm.deleteDescription')} confirmText={t('actions.delete')} cancelText={t('actions.cancel')} variant="danger" onConfirm={remove} onClose={() => setDeleteTarget(null)} loading={submitting} />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title={t('confirm.deleteTitle')}
+        description={t('confirm.deleteDescription')}
+        confirmText={t('actions.delete')}
+        cancelText={t('actions.cancel')}
+        variant="danger"
+        onConfirm={remove}
+        onClose={() => setDeleteTarget(null)}
+        loading={submitting}
+      />
+
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent data-testid={editing ? 'branch-edit-dialog' : 'branch-create-dialog'}>
-          <DialogHeader><DialogTitle>{editing ? 'Cập nhật chi nhánh' : 'Tạo chi nhánh'}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Cap nhat chi nhanh' : 'Tao chi nhanh'}</DialogTitle>
+          </DialogHeader>
           <div className="grid grid-cols-1 gap-3">
-            <AppInput label="Tên" required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
-            <AppInput label="Mã" value={form.code || ''} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} />
-            <AppInput label="Địa chỉ" value={form.address || ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
-            <AppInput label="Số điện thoại" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
+            <AppInput label="Ten" required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+            <AppInput label="Ma" value={form.code || ''} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} />
+            <AppInput label="Dia chi" value={form.address || ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
+            <AppInput label="So dien thoai" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <AppButton variant="ghost" onClick={() => setDialogOpen(false)}>Hủy</AppButton>
-            <AppButton loading={submitting} onClick={() => void save()}>{editing ? 'Cập nhật' : 'Tạo mới'}</AppButton>
+            <AppButton variant="ghost" onClick={() => setDialogOpen(false)}>
+              Huy
+            </AppButton>
+            <AppButton variant="default" loading={submitting} onClick={() => void save()}>
+              {editing ? 'Cap nhat' : 'Tao moi'}
+            </AppButton>
           </div>
         </DialogContent>
       </Dialog>

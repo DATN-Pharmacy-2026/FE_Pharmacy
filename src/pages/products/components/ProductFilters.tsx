@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
 import { catalogService } from '@services/catalog/catalog.service';
@@ -22,6 +22,7 @@ const ALL_VALUE = '__ALL__';
 const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) => {
   const { t } = useTranslation('catalog');
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isAdminPage = location.pathname.startsWith('/admin/');
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -54,6 +55,13 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
     void fetchData();
   }, []);
 
+  useEffect(() => {
+    if (isAdminPage) return;
+    setSearch(searchParams.get('q') || '');
+    setCategoryId(searchParams.get('categoryId') || '');
+    setBrandId(searchParams.get('brandId') || '');
+  }, [isAdminPage, searchParams]);
+
   const buildParams = useCallback((): QueryProductsParams => {
     return {
       page: 1,
@@ -73,7 +81,23 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
     };
   }, [search, sku, barcode, activeIngredient, status, categoryId, brandId, requiresPrescription, isAdminPage, minPrice, maxPrice, availability, sortBy, sortOrder]);
 
-  const handleApply = () => onFilter(buildParams());
+  const handleApply = () => {
+    const params = buildParams();
+    if (!isAdminPage) {
+      const next = new URLSearchParams();
+      if (params.search) next.set('q', String(params.search));
+      if (params.categoryId) next.set('categoryId', String(params.categoryId));
+      if (params.brandId) next.set('brandId', String(params.brandId));
+      if (params.minPrice !== undefined) next.set('minPrice', String(params.minPrice));
+      if (params.maxPrice !== undefined) next.set('maxPrice', String(params.maxPrice));
+      if (params.availability) next.set('availability', String(params.availability));
+      if (params.sortBy) next.set('sortBy', String(params.sortBy));
+      if (params.sortOrder) next.set('sortOrder', String(params.sortOrder));
+      if (params.requiresPrescription) next.set('requiresPrescription', 'true');
+      setSearchParams(next, { replace: true });
+    }
+    onFilter(params);
+  };
 
   const handleReset = () => {
     setSearch('');
@@ -89,6 +113,9 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
     setAvailability('');
     setSortBy('createdAt');
     setSortOrder('desc');
+    if (!isAdminPage) {
+      setSearchParams(new URLSearchParams(), { replace: true });
+    }
     onFilter({ page: 1, sortBy: 'createdAt', sortOrder: 'desc' });
   };
 

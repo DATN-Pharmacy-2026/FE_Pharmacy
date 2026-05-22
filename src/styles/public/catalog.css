@@ -1,7 +1,7 @@
 .public-catalog-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 16px;
 }
 
 .public-breadcrumb {
@@ -12,13 +12,14 @@
 .public-catalog-layout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-4);
+  gap: 16px;
 }
 
 .public-filter-mobile details {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
 }
 
 .public-filter-mobile summary {
@@ -36,6 +37,11 @@
 .public-filter-panel {
   position: sticky;
   top: 130px;
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+  padding: 12px;
 }
 
 .public-sortbar {
@@ -44,28 +50,28 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
   padding: var(--space-3);
 }
 
 .public-product-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: 16px;
 }
 
 .public-catalog-pagination {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border: 1px solid #d8e8ff;
+  border-radius: 16px;
+  background: #ffffff;
 }
 
 .public-skeleton-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: 16px;
 }
 
 .public-skeleton-card {

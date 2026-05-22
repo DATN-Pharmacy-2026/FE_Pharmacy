@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { usePublicSession } from '@stores/public-session.store';
 import GlobalSearch from '@components/public/GlobalSearch';
@@ -55,6 +55,9 @@ const PublicLayout: React.FC = () => {
         <div className="public-container">
           <div className="public-header-main">
             <Link to={ROUTE_PATHS.HOME} className="public-logo">PharmPlus</Link>
+            <Link to={ROUTE_PATHS.PUBLIC_CATEGORIES} className="public-category-button public-head-desktop-only">
+              Danh muc
+            </Link>
             <div className="public-search-desktop public-search-prominent">
               <GlobalSearch />
             </div>
@@ -91,7 +94,7 @@ const PublicLayout: React.FC = () => {
             <GlobalSearch />
           </div>
 
-          <div className="public-inline pb-2 text-xs text-slate-600">
+          <div className="public-inline public-subnav pb-2 text-xs">
             <span data-testid="public-cart-mode">{isAuthenticated ? 'Customer cart' : 'Guest cart'}</span>
             <Link to={ROUTE_PATHS.LOGIN}>Dang nhap</Link>
             <Link to={ROUTE_PATHS.REGISTER}>Dang ky</Link>
@@ -99,15 +102,15 @@ const PublicLayout: React.FC = () => {
           </div>
 
           <nav className="public-category-nav">
-            <Link data-testid="public-nav-products" to={ROUTE_PATHS.PRODUCTS} className="public-category-link">San pham</Link>
-            <Link data-testid="public-nav-categories" to={ROUTE_PATHS.PUBLIC_CATEGORIES} className="public-category-link">Danh muc</Link>
-            <Link data-testid="public-nav-promotions" to={ROUTE_PATHS.PROMOTIONS} className="public-category-link">Khuyen mai</Link>
-            <Link data-testid="public-nav-stores" to={ROUTE_PATHS.STORES} className="public-category-link">Nha thuoc</Link>
-            <Link data-testid="public-nav-wishlist" to={ROUTE_PATHS.WISHLIST} className="public-category-link">Yeu thich</Link>
+            <NavLink data-testid="public-nav-products" to={ROUTE_PATHS.PRODUCTS} className={({ isActive }) => `public-category-link${isActive ? ' is-active' : ''}`}>San pham</NavLink>
+            <NavLink data-testid="public-nav-categories" to={ROUTE_PATHS.PUBLIC_CATEGORIES} className={({ isActive }) => `public-category-link${isActive ? ' is-active' : ''}`}>Danh muc</NavLink>
+            <NavLink data-testid="public-nav-promotions" to={ROUTE_PATHS.PROMOTIONS} className={({ isActive }) => `public-category-link${isActive ? ' is-active' : ''}`}>Khuyen mai</NavLink>
+            <NavLink data-testid="public-nav-stores" to={ROUTE_PATHS.STORES} className={({ isActive }) => `public-category-link${isActive ? ' is-active' : ''}`}>Nha thuoc</NavLink>
+            <NavLink data-testid="public-nav-wishlist" to={ROUTE_PATHS.WISHLIST} className={({ isActive }) => `public-category-link${isActive ? ' is-active' : ''}`}>Yeu thich</NavLink>
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-6 fade-up">
+      <main className="public-main public-container fade-up">
         <Outlet />
       </main>
       <footer data-testid="public-footer" className="public-footer">

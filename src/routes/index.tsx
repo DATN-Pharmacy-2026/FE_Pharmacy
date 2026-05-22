@@ -32,6 +32,8 @@ const PaymentFailedPage = lazy(() => import('@pages/payments/PaymentFailedPage')
 
 const DashboardPage = lazy(() => import('@pages/dashboard/DashboardPage'));
 const UsersPage = lazy(() => import('@pages/users/UsersPage'));
+const RolesPage = lazy(() => import('@pages/roles/RolesPage'));
+const PermissionsPage = lazy(() => import('@pages/permissions/PermissionsPage'));
 const CategoriesPage = lazy(() => import('@pages/categories/CategoriesPage'));
 const BrandsPage = lazy(() => import('@pages/brands/BrandsPage'));
 const PaymentsPage = lazy(() => import('@pages/payments/PaymentsPage'));
@@ -47,7 +49,6 @@ const NotificationPreferencesPage = lazy(() => import('@pages/notifications/Noti
 const NotificationTemplatesPage = lazy(() => import('@pages/notifications/NotificationTemplatesPage'));
 const SettingsPage = lazy(() => import('@pages/settings/SettingsPage'));
 const AuditLogsPage = lazy(() => import('@pages/audit-logs/AuditLogsPage'));
-const DemoPlaceholderPage = lazy(() => import('@pages/shared/DemoPlaceholderPage'));
 
 const PosEntryPage = lazy(() => import('@pages/pos/PosEntryPage'));
 const PosLoginPage = lazy(() => import('@pages/pos/PosLoginPage'));
@@ -102,8 +103,8 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.ADMIN_DASHBOARD} element={withPermissions(ROUTE_PATHS.ADMIN_DASHBOARD, <DashboardPage />)} />
           <Route path={ROUTE_PATHS.USERS} element={withPermissions(ROUTE_PATHS.USERS, <UsersPage />)} />
           <Route path={ROUTE_PATHS.USER_DETAIL} element={withPermissions(ROUTE_PATHS.USER_DETAIL, <UsersPage />)} />
-          <Route path={ROUTE_PATHS.ROLES} element={withPermissions(ROUTE_PATHS.ROLES, <DemoPlaceholderPage testId="roles-page" title="Vai trò" description="Chức năng chưa hỗ trợ trong demo." />)} />
-          <Route path={ROUTE_PATHS.PERMISSIONS} element={withPermissions(ROUTE_PATHS.PERMISSIONS, <DemoPlaceholderPage testId="permissions-page" title="Quyền" description="Chức năng chưa hỗ trợ trong demo." />)} />
+          <Route path={ROUTE_PATHS.ROLES} element={withPermissions(ROUTE_PATHS.ROLES, <RolesPage />)} />
+          <Route path={ROUTE_PATHS.PERMISSIONS} element={withPermissions(ROUTE_PATHS.PERMISSIONS, <PermissionsPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_PRODUCTS} element={withPermissions(ROUTE_PATHS.ADMIN_PRODUCTS, <ProductsPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_CATEGORIES} element={withPermissions(ROUTE_PATHS.ADMIN_CATEGORIES, <CategoriesPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_BRANDS} element={withPermissions(ROUTE_PATHS.ADMIN_BRANDS, <BrandsPage />)} />

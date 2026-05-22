@@ -2,7 +2,22 @@
 
 export async function waitForAppReady(page: Page) {
   await expect(page.getByTestId('app-header')).toBeVisible();
-  await expect(page.getByTestId('app-sidebar')).toBeVisible();
+}
+
+export async function expectForbidden(page: Page) {
+  await expect(page.getByTestId('forbidden-page')).toBeVisible();
+}
+
+export async function expectPublicLayout(page: Page) {
+  await expect(page.getByTestId('public-layout')).toBeVisible();
+}
+
+export async function expectAdminLayout(page: Page) {
+  await expect(page.getByTestId('admin-layout')).toBeVisible();
+}
+
+export async function expectPosLayout(page: Page) {
+  await expect(page.getByTestId('pos-layout')).toBeVisible();
 }
 
 export async function goNav(page: Page, navTestId: string, expectedPageTestId: string) {
@@ -10,40 +25,12 @@ export async function goNav(page: Page, navTestId: string, expectedPageTestId: s
   await expect(page.getByTestId(expectedPageTestId)).toBeVisible();
 }
 
-export async function selectBranch(page: Page, index = 0) {
-  const branch = page.getByTestId('branch-selector');
-  if (await branch.count()) {
-    await branch.first().click();
-    const options = page.getByRole('option');
-    if (await options.count()) {
-      await options.nth(index).click();
-    }
+export async function safeClickIfVisible(locator: Locator): Promise<boolean> {
+  if (await locator.count()) {
+    await locator.first().click();
+    return true;
   }
-}
-
-export async function selectWarehouse(page: Page, index = 0) {
-  const wh = page.getByTestId('warehouse-selector');
-  if (await wh.count()) {
-    await wh.first().click();
-    const options = page.getByRole('option');
-    if (await options.count()) {
-      await options.nth(index).click();
-    }
-  }
-}
-
-export async function searchInTable(page: Page, query: string) {
-  const input = page.getByTestId('table-search-input');
-  if (await input.count()) {
-    await input.first().fill(query);
-  }
-}
-
-export async function resetFilters(page: Page) {
-  const reset = page.getByTestId('table-reset-filters-button');
-  if (await reset.count()) {
-    await reset.first().click();
-  }
+  return false;
 }
 
 export async function expectAnyVisible(candidates: Locator[]) {

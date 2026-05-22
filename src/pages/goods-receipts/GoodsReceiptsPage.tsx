@@ -1,12 +1,66 @@
-import React from 'react';
-import DemoPlaceholderPage from '@pages/shared/DemoPlaceholderPage';
+import React, { useEffect, useState } from 'react';
+import { AppCard, AppPageHeader, AppPagination, AppTable, EmptyState, ErrorState, LoadingState, type AppTableColumn } from '@components/common';
+import { goodsReceiptApi } from '@services/operation/operation.api';
+import type { GoodsReceipt } from '@services/operation/operation.types';
+import { toVietnameseApiError } from '@utils/api-error';
 
-const GoodsReceiptsPage: React.FC = () => (
-  <div data-testid='goods-receipt-page' className='space-y-3'>
-    <button data-testid='goods-receipt-create-button' className='hidden' />
-    <DemoPlaceholderPage testId='goods-receipt-table' title='Phieu nhap chua ho tro trong demo' />
-  </div>
-);
+const GoodsReceiptsPage: React.FC = () => {
+  const [items, setItems] = useState<GoodsReceipt[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const limit = 20;
+
+  const load = async () => {
+    try {
+      setLoading(true);
+      const res = await goodsReceiptApi.list({ page, limit });
+      setItems(res.items);
+      setTotal(res.meta.total);
+      setTotalPages(res.meta.totalPages);
+      setError(null);
+    } catch (e: any) {
+      if (e?.response?.status === 404 || e?.response?.status === 405) setError('Chức năng phiếu nhập chưa có API trong bản demo.');
+      else setError(toVietnameseApiError(e, 'Không tải được danh sách phiếu nhập.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, [page]);
+
+  const columns: AppTableColumn<GoodsReceipt>[] = [
+    { header: 'Ma phieu', cell: (item) => item.code || item.id },
+    { header: 'Trang thai', cell: (item) => item.status || '-' },
+    { header: 'Ngay tao', cell: (item) => item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : '-' },
+  ];
+
+  if (loading) return <LoadingState />;
+  if (error && items.length === 0) return <ErrorState title='Phiếu nhập kho' message={error} retry={load} />;
+
+  return (
+    <div data-testid='admin-goods-receipts-page' className='space-y-4'>
+      <AppPageHeader
+        title='Phiếu nhập kho'
+        description='Theo dõi danh sách phiếu nhập kho.'
+      />
+      <AppCard noPadding>
+        {items.length === 0 ? (
+          <EmptyState title='Không có phiếu nhập' description='Chưa có dữ liệu theo bộ lọc hiện tại.' className='m-4' />
+        ) : (
+          <>
+            <AppTable<GoodsReceipt> tableTestId='admin-goods-receipt-table' columns={columns} data={items} rowKey={(item) => item.id} />
+            <AppPagination page={page} limit={limit} total={total} totalPages={totalPages} onPageChange={setPage} />
+          </>
+        )}
+      </AppCard>
+    </div>
+  );
+};
 
 export default GoodsReceiptsPage;
 

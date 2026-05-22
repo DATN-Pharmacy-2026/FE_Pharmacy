@@ -38,6 +38,14 @@ export const reportExportApi = {
     const res = await apiClient.get(API_ENDPOINTS.reporting.reportExports, { params });
     return unwrapPaginatedResponse<ReportExport>(res.data);
   },
+  async detail(id: string) {
+    const res = await apiClient.get(`${API_ENDPOINTS.reporting.reportExports}/${id}`);
+    return unwrapResponse<ReportExport>(res.data);
+  },
+  async byReportJob(reportJobId: string, params: any = {}) {
+    const res = await apiClient.get(`${API_ENDPOINTS.reporting.reportExports}/report/${reportJobId}`, { params });
+    return unwrapPaginatedResponse<ReportExport>(res.data);
+  },
   async download(id: string) {
     const res = await apiClient.get(`${API_ENDPOINTS.reporting.reportExports}/${id}/download`);
     return unwrapResponse<any>(res.data);

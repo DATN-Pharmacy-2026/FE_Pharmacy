@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppButton, AppCard } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { ROUTE_PATHS } from '@routes/route-paths';
+import { formatBranchLabel, formatWarehouseLabel } from '@utils/display-labels';
 
 const PosSelectBranchPage: React.FC = () => {
   const {
@@ -15,14 +16,31 @@ const PosSelectBranchPage: React.FC = () => {
   } = useBranchContext();
   const navigate = useNavigate();
   const [branchId, setBranchId] = useState(selectedBranchId || branches[0]?.id || '');
-  const [warehouseId, setWarehouseId] = useState(selectedWarehouseId || warehouses[0]?.id || '');
+  const [warehouseId, setWarehouseId] = useState(selectedWarehouseId || '');
 
-  const warehouseOptions = useMemo(() => warehouses, [warehouses]);
+  useEffect(() => {
+    if (!selectedBranchId && branches.length > 0) {
+      setBranchId(branches[0].id);
+    }
+  }, [branches, selectedBranchId]);
+
+  const branchMap = useMemo(() => new Map(branches.map((b) => [b.id, b.name || b.code || ''])), [branches]);
+
+  const warehouseOptions = useMemo(() => {
+    const scoped = warehouses.filter((warehouse) => !warehouse.branchId || warehouse.branchId === branchId);
+    return scoped;
+  }, [warehouses, branchId]);
+
+  useEffect(() => {
+    if (!warehouseOptions.find((w) => w.id === warehouseId)) {
+      setWarehouseId(warehouseOptions[0]?.id || '');
+    }
+  }, [warehouseOptions, warehouseId]);
 
   if (branches.length === 0) {
     return (
-      <div data-testid="pos-select-branch-page" className="rounded border bg-white p-4">
-        <p data-testid="pos-no-branch-message">Tài khoản chưa được gán chi nhánh/kho. Vui lòng liên hệ quản trị viên.</p>
+      <div data-testid='pos-select-branch-page' className='rounded border bg-white p-4'>
+        <p data-testid='pos-no-branch-message'>Không có chi nhánh được phân quyền.</p>
       </div>
     );
   }
@@ -35,39 +53,50 @@ const PosSelectBranchPage: React.FC = () => {
   };
 
   return (
-    <div data-testid="pos-select-branch-page" className="space-y-4">
-      <h1 className="text-2xl font-bold">Chọn chi nhánh và kho</h1>
-      <AppCard className="space-y-3">
-        <label className="text-sm font-medium">Chi nhánh</label>
-        <select
-          data-testid="pos-branch-select"
-          className="w-full rounded border px-3 py-2"
-          value={branchId}
-          onChange={(e) => setBranchId(e.target.value)}
-        >
-          {branches.map((branch) => (
-            <option key={branch.id} value={branch.id}>
-              {branch.name || branch.code || branch.id}
-            </option>
-          ))}
-        </select>
+    <div data-testid='pos-select-branch-page' className='space-y-4'>
+      <h1 className='text-2xl font-bold'>Chọn chi nhánh và kho</h1>
+      <AppCard className='space-y-4'>
+        <div className='space-y-2'>
+          <label className='text-sm font-medium'>Chi nhánh</label>
+          <select
+            data-testid='pos-branch-select'
+            className='w-full rounded border px-3 py-2'
+            value={branchId}
+            onChange={(e) => {
+              setBranchId(e.target.value);
+              setWarehouseId('');
+            }}
+          >
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {formatBranchLabel(branch)}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <label className="text-sm font-medium">Kho</label>
-        <select
-          data-testid="pos-warehouse-select"
-          className="w-full rounded border px-3 py-2"
-          value={warehouseId}
-          onChange={(e) => setWarehouseId(e.target.value)}
-        >
-          {warehouseOptions.map((warehouse) => (
-            <option key={warehouse.id} value={warehouse.id}>
-              {warehouse.name || warehouse.code || warehouse.id}
-            </option>
-          ))}
-        </select>
+        <div className='space-y-2'>
+          <label className='text-sm font-medium'>Kho</label>
+          <select
+            data-testid='pos-warehouse-select'
+            className='w-full rounded border px-3 py-2'
+            value={warehouseId}
+            onChange={(e) => setWarehouseId(e.target.value)}
+            disabled={warehouseOptions.length === 0}
+          >
+            {warehouseOptions.map((warehouse) => (
+              <option key={warehouse.id} value={warehouse.id}>
+                {formatWarehouseLabel(warehouse, branchMap.get(warehouse.branchId || ''))}
+              </option>
+            ))}
+          </select>
+          {warehouseOptions.length === 0 && (
+            <p className='text-xs text-amber-700'>Không có kho phù hợp với chi nhánh đã chọn.</p>
+          )}
+        </div>
 
         <AppButton
-          data-testid="pos-branch-confirm-button"
+          data-testid='pos-branch-confirm-button'
           disabled={!branchId || !warehouseId}
           onClick={confirm}
         >

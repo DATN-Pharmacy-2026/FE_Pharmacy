@@ -69,6 +69,10 @@ export interface Payment {
   createdAt?: string;
 }
 
+export interface CancelOrderPayload {
+  reason?: string;
+}
+
 export interface Coupon {
   id: string;
   code: string;

@@ -7,8 +7,7 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 import { useToast } from '@stores/toast.store';
 import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
 import { useCartState } from '@stores/cart.store';
-import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, toAvailabilityLabel } from '@services/public/availability.service';
+import { PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
 import { prescriptionService } from '@services/public/prescription.service';
 import { useSeo } from '@hooks/useSeo';
 
@@ -23,7 +22,6 @@ const CartPage: React.FC = () => {
   const [confirmClear, setConfirmClear] = useState(false);
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const [voucherCode, setVoucherCode] = useState('');
-  const { selectedBranchId } = usePublicSession();
 
   const loadCart = async () => {
     try {
@@ -86,12 +84,7 @@ const CartPage: React.FC = () => {
     return cart.items.reduce((sum, item) => sum + (item.lineTotal ?? item.unitPrice * item.quantity), 0);
   }, [cart]);
 
-  const validations = useMemo(
-    () => availabilityService.validateCartItems(cart?.items ?? [], selectedBranchId || undefined),
-    [cart, selectedBranchId],
-  );
   const items = cart?.items ?? [];
-  const hasOutOfStock = validations.some((item) => !item.valid);
   const requiresPrescription = items.some((item) => Boolean(item.product?.requiresPrescription));
   const missingPrescription = requiresPrescription && prescriptionDraft.length === 0;
 
@@ -133,9 +126,7 @@ const CartPage: React.FC = () => {
                       <div className='public-cart-item-title'>{item.productName || item.product?.name || 'San pham'}</div>
                       <div className='public-cart-item-meta'>{item.sku || item.product?.sku || ''}</div>
                       <div className='mt-1 flex flex-wrap gap-2'>
-                        <span className='stock-status stock-status--low-stock'>
-                          {toAvailabilityLabel(validations.find((x) => x.itemId === item.id)?.status || 'IN_STOCK')}
-                        </span>
+                        <span className='stock-status stock-status--low-stock'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</span>
                         {item.product?.requiresPrescription && (
                           <span className='stock-status stock-status--prescription-required'>Can toa thuoc</span>
                         )}
@@ -171,7 +162,7 @@ const CartPage: React.FC = () => {
             </div>
             <div className='mt-3'>
               <Link to={ROUTE_PATHS.CHECKOUT}>
-                <button className='public-cart-checkout-btn' data-testid='checkout-button' disabled={items.length === 0 || hasOutOfStock || missingPrescription}>
+                <button className='public-cart-checkout-btn' data-testid='checkout-button' disabled={items.length === 0 || missingPrescription}>
                   Thanh toan
                 </button>
               </Link>
@@ -207,11 +198,7 @@ const CartPage: React.FC = () => {
                 )}
               </div>
             )}
-            {hasOutOfStock && (
-              <div data-testid='cart-inventory-warning' className='alert alert--warning mt-2'>
-                Co san pham het hang tai chi nhanh da chon. Vui long doi chi nhanh hoac cap nhat gio hang.
-              </div>
-            )}
+            <div data-testid='cart-inventory-warning' className='alert alert--warning mt-2'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</div>
           </aside>
         </div>
       )}

@@ -1,0 +1,34 @@
+{
+  "title": "System Overview",
+  "subtitle": "Hello, here is today's business summary.",
+  "context": {
+    "currentBranch": "Current branch:",
+    "currentWarehouse": "Current warehouse:",
+    "noBranch": "No branch selected",
+    "noBranchDescription": "Please select a branch to view branch-scoped data and POS status.",
+    "noWarehouse": "No warehouse selected",
+    "noWarehouseDescription": "Please select a warehouse to view inventory data and stock levels."
+  },
+  "kpi": {
+    "todayRevenue": "Today's Revenue",
+    "onlineOrders": "Online Orders",
+    "posOrders": "POS Orders",
+    "lowStockItems": "Low Stock Items",
+    "expiringSoonBatches": "Expiring Soon Batches",
+    "pendingTransfers": "Pending Transfers",
+    "inventoryValue": "Inventory Value",
+    "activeBranches": "Active Branches"
+  },
+  "quickActions": {
+    "products": "Add Product",
+    "openPOS": "Open POS",
+    "viewInventory": "View Inventory",
+    "createStockTransfer": "Create Stock Transfer",
+    "viewReports": "View Reports",
+    "manageSettings": "Manage Settings"
+  },
+  "recentActivity": {
+    "title": "Recent Activity",
+    "empty": "No recent activity."
+  }
+}

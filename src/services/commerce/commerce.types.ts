@@ -1,0 +1,94 @@
+import type { PaginatedResponse, Product } from '@services/catalog/catalog.types';
+
+export interface CartItem {
+  id: string;
+  productId: string;
+  sku?: string;
+  productName?: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal?: number;
+  product?: Product;
+}
+
+export interface Cart {
+  id: string;
+  userId?: string;
+  status?: string;
+  items: CartItem[];
+  totalAmount?: number;
+}
+
+export interface CheckoutPayload {
+  paymentMethod: string;
+  couponCode?: string;
+  customerName?: string;
+  customerPhone?: string;
+  shippingAddress?: string;
+  note?: string;
+}
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productName?: string;
+  sku?: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal?: number;
+}
+
+export interface Order {
+  id: string;
+  code?: string;
+  status: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  totalAmount?: number;
+  createdAt?: string;
+  items?: OrderItem[];
+}
+
+export interface OrderQuery {
+  page?: number;
+  limit?: number;
+  status?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  q?: string;
+}
+
+export interface Payment {
+  id: string;
+  orderId?: string;
+  status?: string;
+  method?: string;
+  provider?: string;
+  amount?: number;
+  createdAt?: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  isActive?: boolean;
+  discountType?: string;
+  discountValue?: number;
+  startsAt?: string;
+  endsAt?: string;
+}
+
+export interface Review {
+  id: string;
+  productId: string;
+  rating: number;
+  title?: string;
+  content?: string;
+  status?: string;
+  createdAt?: string;
+}
+
+export type PaginatedOrders = PaginatedResponse<Order>;
+export type PaginatedPayments = PaginatedResponse<Payment>;
+export type PaginatedCoupons = PaginatedResponse<Coupon>;
+export type PaginatedReviews = PaginatedResponse<Review>;

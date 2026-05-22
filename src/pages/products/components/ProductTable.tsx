@@ -5,14 +5,16 @@ import { Eye, Edit, ShoppingCart, Trash2 } from 'lucide-react';
 import { Product } from '@services/catalog/catalog.types';
 import ProductStatusBadge from './ProductStatusBadge';
 import ProductPrescriptionBadge from './ProductPrescriptionBadge';
+import ProductAvailabilityBadge from './ProductAvailabilityBadge';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import Can from '@components/auth/Can';
 import { PERMISSIONS } from '@constants/permissions';
-import { AppTable, AppTableColumn, EmptyState } from '@components/common';
+import { AppTable, AppTableColumn } from '@components/common';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cartApi } from '@services/commerce/commerce.api';
 import { useToast } from '@stores/toast.store';
+import { useCartState } from '@stores/cart.store';
 
 interface ProductTableProps {
   products: Product[];
@@ -24,18 +26,25 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
   const location = useLocation();
   const isAdminPage = location.pathname.startsWith('/admin/');
   const toast = useToast();
-  const handleAddToCart = async (productId: string) => {
+  const { refreshCart } = useCartState();
+  const handleAddToCart = async (product: Product) => {
     try {
-      await cartApi.addItem(productId, 1);
+      await cartApi.addItem(product.id, 1);
+      await refreshCart();
+      if (product.requiresPrescription) {
+        toast.push('San pham can toa thuoc. Vui long cung cap toa khi checkout.', 'info');
+      } else {
+        toast.push('Da them san pham vao gio.', 'success');
+      }
     } catch {
-      // Ignore here, cart page/checkout will present final state.
+      toast.push('Khong the them vao gio hang.', 'error');
     }
   };
 
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
 
-  const columns: AppTableColumn<Product>[] = [
+  const adminColumns: AppTableColumn<Product>[] = [
     {
       id: 'sku',
       header: t('products.fields.sku'),
@@ -126,6 +135,16 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
       cell: (item) => <ProductStatusBadge status={item.status} />,
     },
     {
+      id: 'availability',
+      header: 'Ton kho',
+      cell: (item) => (
+        <ProductAvailabilityBadge
+          status={item.status}
+          requiresPrescription={item.requiresPrescription}
+        />
+      ),
+    },
+    {
       id: 'actions',
       header: <span className="sr-only">{t('products.fields.actions')}</span>,
       className: 'text-right w-[120px]',
@@ -187,7 +206,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
                   aria-label={t('products.actions.addToCart')}
                   title={t('products.actions.addToCart')}
                   className="h-8 w-8 text-muted-foreground hover:text-emerald-600"
-                  onClick={() => handleAddToCart(item.id)}
+                  onClick={() => handleAddToCart(item)}
                 >
                   <ShoppingCart size={16} />
                   <span className="sr-only">{t('products.actions.addToCart')}</span>
@@ -223,8 +242,11 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
     },
   ];
 
+  const publicColumns = adminColumns.filter((column) => !['sku'].includes(String(column.id)));
+  const columns = isAdminPage ? adminColumns : publicColumns;
+
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card">
+    <div className="glass-card overflow-x-auto rounded-2xl">
       <AppTable<Product>
         columns={columns}
         data={products}

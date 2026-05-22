@@ -42,6 +42,7 @@ export interface Order {
   id: string;
   code?: string;
   status: string;
+  prescriptionReviewStatus?: string;
   paymentStatus?: string;
   paymentMethod?: string;
   totalAmount?: number;
@@ -66,6 +67,10 @@ export interface Payment {
   provider?: string;
   amount?: number;
   createdAt?: string;
+}
+
+export interface CancelOrderPayload {
+  reason?: string;
 }
 
 export interface Coupon {

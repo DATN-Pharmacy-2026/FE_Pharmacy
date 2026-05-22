@@ -1,0 +1,99 @@
+.public-site {
+  overflow-x: clip;
+}
+
+.public-site .public-main,
+.public-site .public-container,
+.public-site .public-account-content,
+.public-site .public-checkout-form,
+.public-site .public-checkout-summary,
+.public-site .public-cart-summary,
+.public-site .public-product-info-card,
+.public-site .public-product-buybox {
+  min-width: 0;
+}
+
+.public-site button,
+.public-site a.btn,
+.public-site .btn,
+.public-site .public-head-chip,
+.public-site .public-search-tag,
+.public-site .public-account-nav-link,
+.public-site .public-location-trigger {
+  min-height: 42px;
+}
+
+.public-site .public-search .public-search-input input {
+  min-height: 48px;
+  font-size: var(--font-size-md);
+}
+
+.public-site .public-head-actions {
+  gap: var(--space-2);
+}
+
+.public-site .public-category-nav {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding-bottom: var(--space-2);
+  scrollbar-width: none;
+}
+
+.public-site .public-category-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.public-site .public-category-link {
+  white-space: nowrap;
+}
+
+.public-site .public-cart-item-controls {
+  align-items: stretch;
+}
+
+.public-site .public-qty-control {
+  width: 100%;
+  min-width: 72px;
+  max-width: 120px;
+}
+
+.public-site .public-cart-voucher {
+  flex-direction: column;
+}
+
+.public-site .public-cart-voucher .btn,
+.public-site .public-cart-voucher button {
+  width: 100%;
+}
+
+.public-site .public-choice-card {
+  min-height: 62px;
+}
+
+@media (max-width: 639px) {
+  .public-site .public-main {
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-8);
+  }
+
+  .public-site .public-checkout-steps {
+    gap: var(--space-1);
+  }
+
+  .public-site .public-checkout-step {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .public-site .public-product-layout {
+    gap: var(--space-3);
+  }
+
+  .public-site .public-buy-actions {
+    gap: var(--space-2);
+  }
+
+  .public-site .public-footer-main {
+    padding-block: var(--space-6);
+  }
+}

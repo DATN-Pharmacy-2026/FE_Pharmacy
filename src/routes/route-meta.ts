@@ -1,5 +1,5 @@
 import { ROUTE_PATHS } from './route-paths';
-import { LayoutDashboard, Users, Shield, Package, Tags, Briefcase, ClipboardList, CreditCard, Building2, Warehouse, MonitorSmartphone, BarChart3, Bell, ScrollText, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, Shield, Package, Tags, Briefcase, ClipboardList, CreditCard, Building2, Warehouse, MonitorSmartphone, BarChart3, Bell, ScrollText, Settings, FilePlus2, ArrowRightLeft } from 'lucide-react';
 import React from 'react';
 import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
 
@@ -22,9 +22,16 @@ export const ROUTE_METADATA: Record<string, RouteMetadata> = {
   branches: { path: ROUTE_PATHS.ADMIN_BRANCHES, labelKey: 'branches', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_BRANCHES] ?? [], icon: Building2 },
   warehouses: { path: ROUTE_PATHS.ADMIN_WAREHOUSES, labelKey: 'warehouses', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_WAREHOUSES] ?? [], icon: Warehouse },
   inventory: { path: ROUTE_PATHS.ADMIN_INVENTORY, labelKey: 'inventory', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_INVENTORY] ?? [], icon: ClipboardList },
+  batches: { path: ROUTE_PATHS.ADMIN_BATCHES, labelKey: 'batches', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_BATCHES] ?? [], icon: ClipboardList },
+  purchaseRequests: { path: ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS, labelKey: 'purchaseRequests', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS] ?? [], icon: FilePlus2 },
+  goodsReceipts: { path: ROUTE_PATHS.ADMIN_GOODS_RECEIPTS, labelKey: 'goodsReceipts', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_GOODS_RECEIPTS] ?? [], icon: FilePlus2 },
+  stockTransfers: { path: ROUTE_PATHS.ADMIN_STOCK_TRANSFERS, labelKey: 'stockTransfers', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_STOCK_TRANSFERS] ?? [], icon: ArrowRightLeft },
   pos: { path: ROUTE_PATHS.POS, labelKey: 'pos', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.POS] ?? [], icon: MonitorSmartphone },
   reports: { path: ROUTE_PATHS.ADMIN_REPORTS, labelKey: 'reports', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_REPORTS] ?? [], icon: BarChart3 },
+  reportExports: { path: ROUTE_PATHS.ADMIN_REPORT_EXPORTS, labelKey: 'reportExports', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_REPORT_EXPORTS] ?? [], icon: BarChart3 },
   notifications: { path: ROUTE_PATHS.ADMIN_NOTIFICATIONS, labelKey: 'notifications', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATIONS] ?? [], icon: Bell },
+  notificationPreferences: { path: ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES, labelKey: 'notificationPreferences', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES] ?? [], icon: Bell },
+  notificationTemplates: { path: ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES, labelKey: 'notificationTemplates', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES] ?? [], icon: Bell },
   auditLogs: { path: ROUTE_PATHS.ADMIN_AUDIT_LOGS, labelKey: 'auditLogs', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_AUDIT_LOGS] ?? [], icon: ScrollText },
   settings: { path: ROUTE_PATHS.ADMIN_SETTINGS, labelKey: 'settings', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_SETTINGS] ?? [], icon: Settings },
 };

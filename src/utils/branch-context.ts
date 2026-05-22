@@ -1,5 +1,6 @@
-import { UserBranchAccess, UserWarehouseAccess } from '@services/auth/auth.types';
+﻿import { UserBranchAccess, UserWarehouseAccess } from '@services/auth/auth.types';
 import { BranchOption, WarehouseOption } from '@types/branch-context.types';
+import { shortId } from './display-labels';
 
 export const mapBranchAccessToOptions = (branchAccess: UserBranchAccess[]): BranchOption[] => {
   return branchAccess.map((access) => ({
@@ -9,7 +10,6 @@ export const mapBranchAccessToOptions = (branchAccess: UserBranchAccess[]): Bran
     canManageInventory: access.canManageInventory,
     canApproveTransfer: access.canApproveTransfer,
     status: access.status,
-    // Names/codes can be enriched later from Operation Service
   }));
 };
 
@@ -34,17 +34,17 @@ export const mapWarehouseAccessToOptions = (warehouseAccess: UserWarehouseAccess
     canTransferStock: access.canTransferStock,
     canAdjustStock: access.canAdjustStock,
     status: access.status,
-    // Names/codes can be enriched later from Operation Service
   }));
 };
 
 export const mapScopeWarehousesToOptions = (
-  warehouses: Array<{ id: string; code?: string | null; name?: string | null }>,
+  warehouses: Array<{ id: string; code?: string | null; name?: string | null; branchId?: string | null }>,
 ): WarehouseOption[] =>
   warehouses.map((warehouse) => ({
     id: warehouse.id,
     code: warehouse.code ?? undefined,
     name: warehouse.name ?? undefined,
+    branchId: warehouse.branchId ?? undefined,
     canReceiveStock: true,
     canTransferStock: false,
     canAdjustStock: false,
@@ -70,11 +70,13 @@ export const getFirstWarehouse = (warehouses: WarehouseOption[]): WarehouseOptio
 };
 
 export const getBranchDisplayName = (branch: BranchOption | null): string => {
-  if (!branch) return 'No Branch Selected';
-  return branch.name || branch.code || `Branch ${branch.id.substring(0, 6)}`;
+  if (!branch) return 'Chưa xác định chi nhánh';
+  if (branch.code && branch.name) return `${branch.code} - ${branch.name}`;
+  return branch.name || branch.code || (branch.id ? shortId(branch.id) : 'Chưa xác định chi nhánh');
 };
 
 export const getWarehouseDisplayName = (warehouse: WarehouseOption | null): string => {
-  if (!warehouse) return 'No Warehouse Selected';
-  return warehouse.name || warehouse.code || `WH ${warehouse.id.substring(0, 6)}`;
+  if (!warehouse) return 'Chưa xác định kho';
+  if (warehouse.code && warehouse.name) return `${warehouse.code} - ${warehouse.name}`;
+  return warehouse.name || warehouse.code || (warehouse.id ? shortId(warehouse.id) : 'Chưa xác định kho');
 };

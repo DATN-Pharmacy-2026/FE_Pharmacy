@@ -1,4 +1,22 @@
 @import "tailwindcss";
+@import "./public/tokens.css";
+@import "./public/base.css";
+@import "./public/layout.css";
+@import "./public/header.css";
+@import "./public/footer.css";
+@import "./public/product-card.css";
+@import "./public/homepage.css";
+@import "./public/catalog.css";
+@import "./public/product-detail.css";
+@import "./public/search.css";
+@import "./public/cart.css";
+@import "./public/checkout.css";
+@import "./public/account.css";
+@import "./public/branch.css";
+@import "./public/status.css";
+@import "./public/form-button.css";
+@import "./public/responsive.css";
+@import "./public/async-states.css";
 
 @plugin "tailwindcss-animate";
 
@@ -111,6 +129,59 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .public-bg {
+    background:
+      radial-gradient(1200px 500px at -10% -10%, rgba(14, 165, 233, 0.18), transparent 50%),
+      radial-gradient(900px 400px at 110% 10%, rgba(34, 197, 94, 0.14), transparent 50%),
+      linear-gradient(180deg, #f7fbff 0%, #f8fafc 100%);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+  }
+
+  .lift-card {
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  }
+
+  .lift-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px rgba(15, 23, 42, 0.12);
+    border-color: rgba(14, 165, 233, 0.4);
+  }
+
+  .brand-btn {
+    background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 60%, #22d3ee 100%);
+    color: white;
+    box-shadow: 0 10px 24px rgba(14, 165, 233, 0.3);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .brand-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px rgba(14, 165, 233, 0.36);
+  }
+
+  .fade-up {
+    animation: fadeUp 420ms ease-out both;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

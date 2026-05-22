@@ -6,6 +6,8 @@ import { BranchProvider } from '@stores/branch-context.store';
 import BranchContextSync from '@components/context/BranchContextSync';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { ToastProvider } from '@stores/toast.store';
+import { PublicSessionProvider } from '@stores/public-session.store';
+import { CartProvider } from '@stores/cart.store';
 
 const App: React.FC = () => {
   return (
@@ -13,11 +15,15 @@ const App: React.FC = () => {
       <BrowserRouter>
         <AuthProvider>
           <BranchProvider>
-            <ToastProvider>
-              <BranchContextSync>
-                <AppRoutes />
-              </BranchContextSync>
-            </ToastProvider>
+            <PublicSessionProvider>
+              <CartProvider>
+                <ToastProvider>
+                  <BranchContextSync>
+                    <AppRoutes />
+                  </BranchContextSync>
+                </ToastProvider>
+              </CartProvider>
+            </PublicSessionProvider>
           </BranchProvider>
         </AuthProvider>
       </BrowserRouter>

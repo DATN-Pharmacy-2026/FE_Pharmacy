@@ -1,0 +1,60 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AppButton, AppCard, EmptyState } from '@components/common';
+import { wishlistService } from '@services/public/wishlist.service';
+import { catalogService } from '@services/catalog/catalog.service';
+import type { Product } from '@services/catalog/catalog.types';
+import { ROUTE_PATHS } from '@routes/route-paths';
+import { cartApi } from '@services/commerce/commerce.api';
+import { formatCurrencyVnd } from '@utils/formatters';
+import { useCartState } from '@stores/cart.store';
+import { useSeo } from '@hooks/useSeo';
+import AccountNav from '@components/public/AccountNav';
+
+const WishlistPage: React.FC = () => {
+  useSeo('San pham yeu thich | PharmPlus', 'Luu va quan ly danh sach san pham quan tam.');
+  const [items, setItems] = useState<Product[]>([]);
+  const { refreshCart } = useCartState();
+
+  const load = async () => {
+    const ids = wishlistService.list();
+    if (!ids.length) {
+      setItems([]);
+      return;
+    }
+    const all = await catalogService.getProducts({ page: 1, limit: 100 });
+    setItems(all.items.filter((item) => ids.includes(item.id)));
+  };
+
+  useEffect(() => { void load(); }, []);
+
+  return (
+    <div data-testid="wishlist-page" className="public-account-layout">
+      <AccountNav />
+      <div className="public-account-content space-y-4">
+      <h1 className="text-2xl font-bold">San pham yeu thich</h1>
+      {items.length === 0 ? (
+        <EmptyState title="Chua co san pham yeu thich" description="Hay them tu trang chi tiet san pham." />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item) => (
+            <AppCard key={item.id}>
+              <p className="font-semibold">{item.name}</p>
+              <p className="text-sm text-slate-600">{formatCurrencyVnd(item.basePrice)}</p>
+              <div className="mt-3 flex gap-2">
+                <Link to={ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', item.id)}><AppButton variant="outline">Xem</AppButton></Link>
+                <AppButton onClick={async () => { await cartApi.addItem(item.id, 1); await refreshCart(); }}>
+                  Them vao gio
+                </AppButton>
+                <button className="text-sm text-red-600" onClick={() => { wishlistService.remove(item.id); void load(); }}>Xoa</button>
+              </div>
+            </AppCard>
+          ))}
+        </div>
+      )}
+      </div>
+    </div>
+  );
+};
+
+export default WishlistPage;

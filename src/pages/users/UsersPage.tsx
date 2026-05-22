@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Ban, CheckCircle, Eye, KeyRound, Pencil, Shield, Trash2 } from 'lucide-react';
 import { userApi, type AdminUser, type UserMutationPayload } from '../../api/user.api';
+import { roleApi } from '../../api/role.api';
+import { branchApi, warehouseApi } from '@services/operation/operation.api';
 import { AppButton, AppCard, AppInput, AppPageHeader, AppPagination, AppSelect, AppTable, ConfirmDialog, RowActionButton, StatusBadge, type AppTableColumn } from '@components/common';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@stores/toast.store';
 import { formatDateTime } from '@utils/formatters';
+import { formatBranchLabel, formatRoleLabel, formatWarehouseLabel } from '@utils/display-labels';
 
 const unsupported = 'Chức năng chưa hỗ trợ trong demo.';
 const failed = 'Thao tác thất bại. Vui lòng thử lại.';
@@ -24,6 +27,9 @@ const UsersPage: React.FC = () => {
   const [confirmDisable, setConfirmDisable] = useState<AdminUser | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<UserMutationPayload>({ fullName: '', email: '', password: '', status: 'ACTIVE' });
+  const [roleOptions, setRoleOptions] = useState<Array<{ label: string; value: string }>>([]);
+  const [branchOptions, setBranchOptions] = useState<Array<{ label: string; value: string }>>([]);
+  const [warehouseOptions, setWarehouseOptions] = useState<Array<{ label: string; value: string }>>([]);
 
   const load = async () => {
     try {
@@ -41,6 +47,26 @@ const UsersPage: React.FC = () => {
   };
 
   useEffect(() => { void load(); }, [page]);
+  useEffect(() => {
+    const loadOptions = async () => {
+      try {
+        const [roles, branches, warehouses] = await Promise.all([
+          roleApi.list({ page: 1, limit: 100 }),
+          branchApi.list({ page: 1, limit: 100 }),
+          warehouseApi.list({ page: 1, limit: 100 }),
+        ]);
+        const branchMap = Object.fromEntries(branches.items.map((b) => [b.id, b]));
+        setRoleOptions(roles.items.map((r) => ({ value: r.code || r.id, label: formatRoleLabel(r) })));
+        setBranchOptions(branches.items.map((b) => ({ value: b.id, label: formatBranchLabel(b) })));
+        setWarehouseOptions(warehouses.items.map((w) => ({ value: w.id, label: formatWarehouseLabel(w, branchMap) })));
+      } catch {
+        setRoleOptions([]);
+        setBranchOptions([]);
+        setWarehouseOptions([]);
+      }
+    };
+    void loadOptions();
+  }, []);
 
   const submit = async () => {
     if (!form.email || !String(form.email).includes('@') || !(form.fullName || form.name)) {
@@ -122,7 +148,7 @@ const UsersPage: React.FC = () => {
         }
       />
       <AppCard noPadding>
-        <AppTable tableTestId="user-table" columns={cols} data={items} rowKey={(u) => u.id} loading={loading} />
+        <AppTable tableTestId="admin-user-table" columns={cols} data={items} rowKey={(u) => u.id} loading={loading} />
         <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
       </AppCard>
 
@@ -134,9 +160,27 @@ const UsersPage: React.FC = () => {
             <AppInput label="Email" value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} disabled={Boolean(editing)} required />
             <AppInput label="Điện thoại" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
             {!editing && <AppInput label="Password" type="password" value={form.password || ''} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />}
-            <AppInput label="Role code" value={form.roleCode || ''} onChange={(e) => setForm((p) => ({ ...p, roleCode: e.target.value }))} />
-            <AppInput label="Branch ID" value={form.branchId || ''} onChange={(e) => setForm((p) => ({ ...p, branchId: e.target.value }))} />
-            <AppInput label="Warehouse ID" value={form.warehouseId || ''} onChange={(e) => setForm((p) => ({ ...p, warehouseId: e.target.value }))} />
+            <AppSelect
+              label="Vai tro"
+              value={form.roleCode || ''}
+              onValueChange={(value) => setForm((p) => ({ ...p, roleCode: value }))}
+              options={roleOptions}
+              placeholder="Chon vai tro"
+            />
+            <AppSelect
+              label="Chi nhanh"
+              value={form.branchId || ''}
+              onValueChange={(value) => setForm((p) => ({ ...p, branchId: value }))}
+              options={branchOptions}
+              placeholder="Chon chi nhanh"
+            />
+            <AppSelect
+              label="Kho"
+              value={form.warehouseId || ''}
+              onValueChange={(value) => setForm((p) => ({ ...p, warehouseId: value }))}
+              options={warehouseOptions}
+              placeholder="Chon kho"
+            />
             <AppSelect label="Trạng thái" value={form.status || 'ACTIVE'} onValueChange={(value) => setForm((p) => ({ ...p, status: value, isActive: value === 'ACTIVE' }))} options={[{ label: 'ACTIVE', value: 'ACTIVE' }, { label: 'INACTIVE', value: 'INACTIVE' }]} />
           </div>
           <div className="mt-4 flex justify-end gap-2">

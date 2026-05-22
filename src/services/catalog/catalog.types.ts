@@ -111,6 +111,11 @@ export interface QueryProductsParams {
   activeIngredient?: string;
   barcode?: string;
   sku?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy?: 'name' | 'price' | 'createdAt';
+  sortOrder?: 'asc' | 'desc';
+  availability?: 'in_stock' | 'out_of_stock' | 'consult';
 }
 
 // ── Payload types (for create/edit — Phase 2B Task 2+) ──────────────────────

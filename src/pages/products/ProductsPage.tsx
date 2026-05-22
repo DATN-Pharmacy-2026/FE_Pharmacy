@@ -1,19 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Package } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { catalogService } from '@services/catalog/catalog.service';
 import { Product, PaginationMeta, QueryProductsParams } from '@services/catalog/catalog.types';
-import { AppPageHeader, AppCard, AppPagination, ErrorState, LoadingState } from '@components/common';
+import { AppPageHeader, AppCard, AppPagination, ErrorState, EmptyState, AppButton, LoadingState } from '@components/common';
+import { POPULAR_KEYWORDS } from '@constants/search';
+import { ROUTE_PATHS } from '@routes/route-paths';
 import ProductTable from './components/ProductTable';
 import ProductFilters from './components/ProductFilters';
 import ProductListToolbar from './components/ProductListToolbar';
+import { useSeo } from '@hooks/useSeo';
+import PublicProductGrid from './components/PublicProductGrid';
 
 const DEFAULT_LIMIT = 10;
 
 const ProductsPage: React.FC = () => {
   const { t } = useTranslation('catalog');
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const isAdminPage = location.pathname.startsWith('/admin/');
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -23,7 +27,12 @@ const ProductsPage: React.FC = () => {
     total: 0,
     totalPages: 1,
   });
-  const [filterParams, setFilterParams] = useState<QueryProductsParams>({ page: 1, limit: DEFAULT_LIMIT });
+  const [filterParams, setFilterParams] = useState<QueryProductsParams>({
+    page: 1,
+    limit: DEFAULT_LIMIT,
+    sortBy: 'createdAt',
+    sortOrder: 'desc',
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +55,19 @@ const ProductsPage: React.FC = () => {
     fetchProducts(filterParams);
   }, [fetchProducts, filterParams]);
 
+  useEffect(() => {
+    const categoryId = searchParams.get('categoryId');
+    const q = searchParams.get('q');
+    if (!isAdminPage) {
+      setFilterParams((prev) => ({
+        ...prev,
+        page: 1,
+        categoryId: categoryId || undefined,
+        search: q || undefined,
+      }));
+    }
+  }, [searchParams, isAdminPage]);
+
   const handleFilter = (params: QueryProductsParams) => {
     const next = { ...params, page: 1, limit: DEFAULT_LIMIT };
     setFilterParams(next);
@@ -60,12 +82,19 @@ const ProductsPage: React.FC = () => {
     fetchProducts(filterParams);
   };
 
+  const queryKeyword = searchParams.get('q')?.trim() || '';
+  const isSearchMode = !isAdminPage && queryKeyword.length > 0;
+  useSeo(
+    isSearchMode ? `Tim kiem: ${queryKeyword} | PharmPlus` : 'Danh sach san pham | PharmPlus',
+    isSearchMode ? `Ket qua tim kiem cho tu khoa ${queryKeyword}.` : 'Danh sach thuoc va san pham cham soc suc khoe.',
+  );
+
   return (
-    <div data-testid={isAdminPage ? 'admin-products-page' : 'public-product-list-page'} className="space-y-5">
+    <div data-testid={isAdminPage ? 'admin-products-page' : 'public-product-list-page'} className={isAdminPage ? 'space-y-5' : 'public-catalog-page'}>
       {/* Page Header */}
       <AppPageHeader
-        title={t('products.title')}
-        description={t('products.description')}
+        title={isSearchMode ? `Ket qua tim kiem: "${queryKeyword}"` : t('products.title')}
+        description={isSearchMode ? 'Tim theo ten san pham va hoat chat.' : t('products.description')}
         actions={
           <ProductListToolbar
             totalCount={meta.total}
@@ -75,10 +104,9 @@ const ProductsPage: React.FC = () => {
         }
       />
 
-      {/* Filters */}
-      <div data-testid="product-filters">
-        <ProductFilters onFilter={handleFilter} isLoading={isLoading} />
-      </div>
+      {!isAdminPage && (
+        <div className="public-breadcrumb">Trang chu / San pham {isSearchMode ? `/ Tim kiem: ${queryKeyword}` : ''}</div>
+      )}
 
       {/* Error State */}
       {error && !isLoading && (
@@ -89,22 +117,99 @@ const ProductsPage: React.FC = () => {
         />
       )}
 
-      {/* Loading State (full-page, only when no products yet) */}
-      {isLoading && products.length === 0 && (
-        <AppCard noPadding>
-          <LoadingState variant="table" className="p-6" />
-        </AppCard>
+      {isAdminPage && (
+        <>
+          <div data-testid="product-filters">
+            <ProductFilters onFilter={handleFilter} isLoading={isLoading} />
+          </div>
+
+          {isLoading && products.length === 0 ? (
+            <AppCard noPadding>
+              <LoadingState variant="table" className="p-6" />
+            </AppCard>
+          ) : products.length > 0 ? (
+            <ProductTable products={products} isLoading={isLoading} />
+          ) : (
+            <EmptyState
+              title="Khong tim thay san pham"
+              description="Thu thu khoa khac hoac chon tu khoa pho bien ben duoi."
+              action={(
+                <div data-testid="public-empty-search-result" className="flex flex-wrap items-center justify-center gap-2">
+                  {POPULAR_KEYWORDS.map((item) => (
+                    <Link key={item} to={`${ROUTE_PATHS.PRODUCTS}?q=${encodeURIComponent(item)}`}>
+                      <AppButton variant="outline" size="sm">{item}</AppButton>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            />
+          )}
+        </>
       )}
 
-      {/* Product Table */}
-      {(!isLoading || products.length > 0) && !error && (
-        <>
-          <ProductTable products={products} isLoading={isLoading} />
+      {!isAdminPage && !error && (
+        <div className="public-catalog-layout">
+          <aside className="public-filter-panel public-head-desktop-only" data-testid="product-filters">
+            <ProductFilters onFilter={handleFilter} isLoading={isLoading} />
+          </aside>
 
-          {/* Pagination */}
-          {meta.total > 0 && (
-            <AppCard noPadding>
-              <div data-testid={isAdminPage ? undefined : 'public-product-pagination'}>
+          <section className="space-y-4">
+            <div className="public-filter-mobile">
+              <details>
+                <summary>Bo loc san pham</summary>
+                <div className="p-3" data-testid="product-filters">
+                  <ProductFilters onFilter={handleFilter} isLoading={isLoading} />
+                </div>
+              </details>
+            </div>
+
+            <div className="public-sortbar">
+              <p className="text-sm text-slate-600">Tim thay {meta.total} san pham</p>
+              <div className="flex items-center gap-2">
+                <label htmlFor="public-sort-by" className="text-sm text-slate-600">Sap xep</label>
+                <select
+                  id="public-sort-by"
+                  className="w-auto rounded border px-2 py-1 text-sm"
+                  value={`${filterParams.sortBy || 'createdAt'}:${filterParams.sortOrder || 'desc'}`}
+                  onChange={(event) => {
+                    const [sortBy, sortOrder] = event.target.value.split(':');
+                    setFilterParams((prev) => ({ ...prev, page: 1, sortBy: sortBy as 'name' | 'price' | 'createdAt', sortOrder: sortOrder as 'asc' | 'desc' }));
+                  }}
+                >
+                  <option value="createdAt:desc">Moi nhat</option>
+                  <option value="price:asc">Gia thap den cao</option>
+                  <option value="price:desc">Gia cao den thap</option>
+                  <option value="name:asc">Ten A-Z</option>
+                </select>
+              </div>
+            </div>
+
+            {isLoading && products.length === 0 ? (
+              <div className="public-skeleton-grid" data-testid="public-product-loading">
+                {Array.from({ length: 8 }).map((_, idx) => <div key={idx} className="public-skeleton-card" />)}
+              </div>
+            ) : products.length > 0 ? (
+              <PublicProductGrid products={products} />
+            ) : (
+              <EmptyState
+                title="Khong tim thay san pham"
+                description="Khong co ket qua phu hop. Thu doi tu khoa ngan hon, ten hoat chat hoac danh muc tuong tu."
+                action={(
+                  <div data-testid="public-empty-search-result" className="flex flex-wrap items-center justify-center gap-2">
+                    <span className="w-full text-center text-xs text-slate-500">Goi y tu khoa thay the:</span>
+                    {POPULAR_KEYWORDS.map((item) => (
+                      <Link key={item} to={`${ROUTE_PATHS.PRODUCTS}?q=${encodeURIComponent(item)}`}>
+                        <AppButton variant="outline" size="sm">{item}</AppButton>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              />
+            )}
+
+            {meta.total > 0 && (
+              <AppCard noPadding className="public-catalog-pagination">
+                <div data-testid="public-product-pagination">
               <AppPagination
                 page={meta.page}
                 total={meta.total}
@@ -112,10 +217,11 @@ const ProductsPage: React.FC = () => {
                 totalPages={meta.totalPages}
                 onPageChange={handlePageChange}
               />
-              </div>
-            </AppCard>
-          )}
-        </>
+                </div>
+              </AppCard>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

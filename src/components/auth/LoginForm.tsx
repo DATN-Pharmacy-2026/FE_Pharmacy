@@ -46,7 +46,7 @@ const LoginForm: React.FC = () => {
         return;
       }
       navigate(ROUTE_PATHS.HOME);
-    } catch (err) {
+    } catch {
       // Error is handled by AuthContext
     }
   };
@@ -54,7 +54,7 @@ const LoginForm: React.FC = () => {
   const displayError = localError || authError;
 
   return (
-    <AppCard className="w-full max-w-md mx-auto shadow-xl border-t-4 border-t-primary">
+    <AppCard className="w-full border-0 shadow-none">
       <div className="space-y-6">
         <div className="text-center">
           <div className="mx-auto h-12 w-12 bg-primary rounded-xl flex items-center justify-center text-primary-foreground font-bold text-2xl shadow-lg">
@@ -101,7 +101,7 @@ const LoginForm: React.FC = () => {
               </Label>
             </div>
 
-            <button type="button" className="text-sm font-semibold text-primary hover:underline">Forgot password?</button>
+            <button type="button" className="text-sm font-semibold text-primary hover:underline">Forgot password? (Coming soon)</button>
           </div>
 
           <AppButton type="submit" data-testid="login-submit-button" className="w-full h-12 text-lg" loading={isLoading}>

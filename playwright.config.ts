@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const baseURL =
   process.env.FRONTEND_BASE_URL ||
   process.env.PLAYWRIGHT_BASE_URL ||
-  'http://localhost:4008';
+  'http://localhost:5173';
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,7 +29,7 @@ export default defineConfig({
   webServer: process.env.PW_USE_LOCAL_WEBSERVER === 'true'
     ? {
       command: 'npm run dev -- --host 0.0.0.0 --port 5173',
-      url: 'http://localhost:4008',
+      url: 'http://localhost:5173',
       reuseExistingServer: true,
       timeout: 120_000,
     }

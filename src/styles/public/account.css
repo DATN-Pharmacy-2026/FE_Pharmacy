@@ -1,0 +1,81 @@
+.public-auth-page {
+  min-height: calc(100vh - 180px);
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) 0;
+}
+
+.public-auth-card {
+  width: min(100%, 460px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-5);
+}
+
+.public-account-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.public-account-sidebar {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-3);
+}
+
+.public-account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.public-account-nav-link {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+  background: #fff;
+}
+
+.public-account-nav-link--active {
+  color: var(--color-primary-dark);
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  background: #f1f9ff;
+  font-weight: var(--font-weight-semibold);
+}
+
+.public-account-content {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .public-account-layout {
+    grid-template-columns: 260px 1fr;
+    align-items: start;
+  }
+
+  .public-account-sidebar {
+    position: sticky;
+    top: 132px;
+  }
+
+  .public-account-nav {
+    flex-direction: column;
+  }
+
+  .public-account-nav-link {
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    font-size: var(--font-size-sm);
+  }
+}

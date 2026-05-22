@@ -13,17 +13,26 @@ import { ROUTE_PATHS } from './route-paths';
 import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
 
 const LoginPage = lazy(() => import('@pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('@pages/auth/RegisterPage'));
 const PublicHomePage = lazy(() => import('@pages/public/PublicHomePage'));
 const StoresPage = lazy(() => import('@pages/stores/StoresPage'));
 const ProductsPage = lazy(() => import('@pages/products/ProductsPage'));
 const ProductDetailPage = lazy(() => import('@pages/products/ProductDetailPage'));
+const PublicCategoriesPage = lazy(() => import('@pages/categories/PublicCategoriesPage'));
+const PublicPromotionsPage = lazy(() => import('@pages/promotions/PublicPromotionsPage'));
 const CartPage = lazy(() => import('@pages/cart/CartPage'));
 const CheckoutPage = lazy(() => import('@pages/checkout/CheckoutPage'));
 const OrdersPage = lazy(() => import('@pages/orders/OrdersPage'));
 const OrderDetailPage = lazy(() => import('@pages/orders/OrderDetailPage'));
+const AccountPage = lazy(() => import('@pages/account/AccountPage'));
+const WishlistPage = lazy(() => import('@pages/wishlist/WishlistPage'));
+const UserNotificationsPage = lazy(() => import('@pages/notifications/UserNotificationsPage'));
+const PaymentSuccessPage = lazy(() => import('@pages/payments/PaymentSuccessPage'));
+const PaymentFailedPage = lazy(() => import('@pages/payments/PaymentFailedPage'));
 
 const DashboardPage = lazy(() => import('@pages/dashboard/DashboardPage'));
 const UsersPage = lazy(() => import('@pages/users/UsersPage'));
+const RolesPage = lazy(() => import('@pages/roles/RolesPage'));
 const CategoriesPage = lazy(() => import('@pages/categories/CategoriesPage'));
 const BrandsPage = lazy(() => import('@pages/brands/BrandsPage'));
 const PaymentsPage = lazy(() => import('@pages/payments/PaymentsPage'));
@@ -31,6 +40,9 @@ const BranchesPage = lazy(() => import('@pages/branches/BranchesPage'));
 const WarehousesPage = lazy(() => import('@pages/warehouses/WarehousesPage'));
 const InventoryPage = lazy(() => import('@pages/inventory/InventoryPage'));
 const BatchesPage = lazy(() => import('@pages/batches/BatchesPage'));
+const PurchaseOrdersPage = lazy(() => import('@pages/purchase-orders/PurchaseOrdersPage'));
+const GoodsReceiptsPage = lazy(() => import('@pages/goods-receipts/GoodsReceiptsPage'));
+const StockTransfersPage = lazy(() => import('@pages/stock-transfers/StockTransfersPage'));
 const ReportsPage = lazy(() => import('@pages/reports/ReportsPage'));
 const ReportDetailPage = lazy(() => import('@pages/reports/ReportDetailPage'));
 const ReportExportsPage = lazy(() => import('@pages/report-exports/ReportExportsPage'));
@@ -67,18 +79,26 @@ const AppRoutes: React.FC = () => {
       <Routes>
         <Route element={<GuestRoute><AuthLayout /></GuestRoute>}>
           <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTE_PATHS.REGISTER} element={<RegisterPage />} />
           <Route path={ROUTE_PATHS.POS_LOGIN} element={<PosLoginPage />} />
         </Route>
 
         <Route element={<PublicLayout />}>
           <Route path={ROUTE_PATHS.HOME} element={<PublicHomePage />} />
           <Route path={ROUTE_PATHS.PRODUCTS} element={<ProductsPage />} />
+          <Route path={ROUTE_PATHS.PUBLIC_CATEGORIES} element={<PublicCategoriesPage />} />
+          <Route path={ROUTE_PATHS.PROMOTIONS} element={<PublicPromotionsPage />} />
           <Route path={ROUTE_PATHS.PRODUCT_DETAIL} element={<ProductDetailPage />} />
           <Route path={ROUTE_PATHS.STORES} element={<StoresPage />} />
           <Route path={ROUTE_PATHS.CART} element={<CartPage />} />
           <Route path={ROUTE_PATHS.CHECKOUT} element={<CheckoutPage />} />
+          <Route path={ROUTE_PATHS.PAYMENT_SUCCESS} element={<PaymentSuccessPage />} />
+          <Route path={ROUTE_PATHS.PAYMENT_FAILED} element={<PaymentFailedPage />} />
           <Route path={ROUTE_PATHS.MY_ORDERS} element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
           <Route path={ROUTE_PATHS.MY_ORDER_DETAIL} element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.MY_ACCOUNT} element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.WISHLIST} element={<ProtectedRoute><WishlistPage /></ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.MY_NOTIFICATIONS} element={<ProtectedRoute><UserNotificationsPage /></ProtectedRoute>} />
         </Route>
 
         <Route path={ROUTE_PATHS.ADMIN} element={<ProtectedRoute><AdminRoute><Navigate to={ROUTE_PATHS.ADMIN_DASHBOARD} replace /></AdminRoute></ProtectedRoute>} />
@@ -86,7 +106,7 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.ADMIN_DASHBOARD} element={withPermissions(ROUTE_PATHS.ADMIN_DASHBOARD, <DashboardPage />)} />
           <Route path={ROUTE_PATHS.USERS} element={withPermissions(ROUTE_PATHS.USERS, <UsersPage />)} />
           <Route path={ROUTE_PATHS.USER_DETAIL} element={withPermissions(ROUTE_PATHS.USER_DETAIL, <UsersPage />)} />
-          <Route path={ROUTE_PATHS.ROLES} element={withPermissions(ROUTE_PATHS.ROLES, <DemoPlaceholderPage testId="roles-page" title="Vai trò" description="Chức năng chưa hỗ trợ trong demo." />)} />
+          <Route path={ROUTE_PATHS.ROLES} element={withPermissions(ROUTE_PATHS.ROLES, <RolesPage />)} />
           <Route path={ROUTE_PATHS.PERMISSIONS} element={withPermissions(ROUTE_PATHS.PERMISSIONS, <DemoPlaceholderPage testId="permissions-page" title="Quyền" description="Chức năng chưa hỗ trợ trong demo." />)} />
           <Route path={ROUTE_PATHS.ADMIN_PRODUCTS} element={withPermissions(ROUTE_PATHS.ADMIN_PRODUCTS, <ProductsPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_CATEGORIES} element={withPermissions(ROUTE_PATHS.ADMIN_CATEGORIES, <CategoriesPage />)} />
@@ -98,6 +118,9 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.ADMIN_WAREHOUSES} element={withPermissions(ROUTE_PATHS.ADMIN_WAREHOUSES, <WarehousesPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_INVENTORY} element={withPermissions(ROUTE_PATHS.ADMIN_INVENTORY, <InventoryPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_BATCHES} element={withPermissions(ROUTE_PATHS.ADMIN_BATCHES, <BatchesPage />)} />
+          <Route path={ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS} element={withPermissions(ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS, <PurchaseOrdersPage />)} />
+          <Route path={ROUTE_PATHS.ADMIN_GOODS_RECEIPTS} element={withPermissions(ROUTE_PATHS.ADMIN_GOODS_RECEIPTS, <GoodsReceiptsPage />)} />
+          <Route path={ROUTE_PATHS.ADMIN_STOCK_TRANSFERS} element={withPermissions(ROUTE_PATHS.ADMIN_STOCK_TRANSFERS, <StockTransfersPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_REPORTS} element={withPermissions(ROUTE_PATHS.ADMIN_REPORTS, <ReportsPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_REPORT_DETAIL} element={withPermissions(ROUTE_PATHS.ADMIN_REPORT_DETAIL, <ReportDetailPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_REPORT_EXPORTS} element={withPermissions(ROUTE_PATHS.ADMIN_REPORT_EXPORTS, <ReportExportsPage />)} />
@@ -122,6 +145,9 @@ const AppRoutes: React.FC = () => {
         <Route path={ROUTE_PATHS.WAREHOUSES} element={<Navigate to={ROUTE_PATHS.ADMIN_WAREHOUSES} replace />} />
         <Route path={ROUTE_PATHS.INVENTORY} element={<Navigate to={ROUTE_PATHS.ADMIN_INVENTORY} replace />} />
         <Route path={ROUTE_PATHS.BATCHES} element={<Navigate to={ROUTE_PATHS.ADMIN_BATCHES} replace />} />
+        <Route path={ROUTE_PATHS.PURCHASE_ORDERS} element={<Navigate to={ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS} replace />} />
+        <Route path={ROUTE_PATHS.GOODS_RECEIPTS} element={<Navigate to={ROUTE_PATHS.ADMIN_GOODS_RECEIPTS} replace />} />
+        <Route path={ROUTE_PATHS.STOCK_TRANSFERS} element={<Navigate to={ROUTE_PATHS.ADMIN_STOCK_TRANSFERS} replace />} />
         <Route path={ROUTE_PATHS.ORDERS} element={<Navigate to={ROUTE_PATHS.ADMIN_ORDERS} replace />} />
         <Route path={ROUTE_PATHS.ORDER_DETAIL} element={<Navigate to={ROUTE_PATHS.ADMIN_ORDERS} replace />} />
         <Route path={ROUTE_PATHS.PAYMENTS} element={<Navigate to={ROUTE_PATHS.ADMIN_PAYMENTS} replace />} />

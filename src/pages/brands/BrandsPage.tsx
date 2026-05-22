@@ -43,7 +43,7 @@ const BrandsPage: React.FC = () => {
   };
 
   return (
-    <div data-testid="brand-page" className="space-y-6">
+    <div data-testid="admin-brands-page" className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="flex items-center text-2xl font-bold text-slate-900"><Briefcase size={24} className="mr-2 text-blue-600" />{t('brands.title')}</h1>
@@ -63,7 +63,7 @@ const BrandsPage: React.FC = () => {
         <EmptyState title={brands.length ? t('brands.emptyFiltered') : t('brands.empty')} />
       ) : (
         <div className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-          <table data-testid="brand-table" className="w-full border-collapse text-left">
+          <table data-testid="admin-brand-table" className="w-full border-collapse text-left">
             <thead><tr className="border-b border-slate-200 bg-slate-50"><th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">{t('common:labels.name')}</th><th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">{t('brands.country')}</th><th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">{t('common:labels.status')}</th><th className="w-36 px-6 py-4 text-right text-xs font-bold uppercase text-slate-500">{t('common:labels.actions')}</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((brand) => {

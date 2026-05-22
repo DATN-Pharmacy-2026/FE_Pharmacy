@@ -1,0 +1,100 @@
+.public-checkout-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.public-checkout-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.public-checkout-step {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  padding: 6px 10px;
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+}
+
+.public-checkout-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.public-checkout-form {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+.public-checkout-section-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.public-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+.public-choice-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: var(--space-3);
+  text-align: left;
+}
+
+.public-choice-card--active {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 15%, transparent);
+  background: #f1f9ff;
+}
+
+.public-validation-message {
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md);
+  background: #fff1f2;
+  color: #b91c1c;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-xs);
+}
+
+.public-checkout-summary {
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, var(--color-border));
+  border-radius: var(--radius-xl);
+  background: #f4fbff;
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+.public-checkout-final-cta {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .public-choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .public-checkout-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    align-items: start;
+  }
+
+  .public-checkout-summary {
+    position: sticky;
+    top: 132px;
+  }
+}

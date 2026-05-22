@@ -20,7 +20,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   const { t } = useTranslation('common');
   return (
-    <div className={cn("flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-12 text-center dark:border-slate-700 dark:bg-slate-800/40", className)}>
+    <div className={cn("empty-state-block flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-12 text-center dark:border-slate-700 dark:bg-slate-800/40", className)}>
       <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-sm dark:bg-slate-900">
         {icon || <PackageOpen className="h-10 w-10 text-muted-foreground" />}
       </div>

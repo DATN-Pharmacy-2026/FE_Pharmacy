@@ -1,8 +1,10 @@
 import apiClient from '@services/api/api-client';
 import { API_ENDPOINTS } from '@services/api/api-endpoints';
 import { unwrapPaginatedResponse, unwrapResponse } from '@services/api/response-normalizer';
+import { storage } from '@utils/storage';
 import type { Product, PaginatedResponse } from '@services/catalog/catalog.types';
 import type {
+  CancelOrderPayload,
   Cart,
   CartItem,
   CheckoutPayload,
@@ -20,7 +22,7 @@ import type {
 const FALLBACK_PAGE_LIMIT = 20;
 const CART_SESSION_KEY = 'pharmacy_cart_session_id';
 
-const getCartSessionId = () => {
+export const getCartSessionId = () => {
   let sessionId = localStorage.getItem(CART_SESSION_KEY);
   if (!sessionId) {
     sessionId = `web-${crypto.randomUUID()}`;
@@ -31,7 +33,10 @@ const getCartSessionId = () => {
 
 const cartRequestConfig = () => ({
   params: { sessionId: getCartSessionId() },
-  headers: { 'x-session-id': getCartSessionId() },
+  headers: {
+    'x-session-id': getCartSessionId(),
+    'x-cart-mode': storage.getAccessToken() ? 'customer' : 'guest',
+  },
 });
 
 const asPaginated = <T>(items: T[]): PaginatedResponse<T> => ({
@@ -65,6 +70,7 @@ const normalizeCart = (cart: Cart): Cart => ({
 const normalizeOrder = (order: any): Order => ({
   ...order,
   code: order.code ?? order.orderNo,
+  prescriptionReviewStatus: order.prescriptionReviewStatus ?? order.prescriptionStatus,
   totalAmount: Number(order.totalAmount ?? order.grandTotal ?? 0),
   paymentMethod: order.paymentMethod ?? order.paymentSummary?.method ?? order.payments?.[0]?.method,
   items: (order.items ?? []).map((item: any) => ({
@@ -143,6 +149,7 @@ export const checkoutApi = {
         customerName: payload.customerName ?? 'Demo Customer',
         customerPhone: payload.customerPhone ?? '0900000000',
         shippingAddress: payload.shippingAddress ?? 'Demo shipping address',
+        couponCode: payload.couponCode,
         note: payload.note,
         paymentMethod: payload.paymentMethod,
       },
@@ -163,8 +170,17 @@ export const orderApi = {
     const payload = unwrapPaginatedResponse<any>(res.data);
     return { ...payload, items: payload.items.map(normalizeOrder) };
   },
+  async listMy(query: OrderQuery): Promise<PaginatedOrders> {
+    const res = await apiClient.get(`${API_ENDPOINTS.commerce.orders}/my`, { params: query });
+    const payload = unwrapPaginatedResponse<any>(res.data);
+    return { ...payload, items: payload.items.map(normalizeOrder) };
+  },
   async detail(id: string): Promise<Order> {
     const res = await apiClient.get(`${API_ENDPOINTS.commerce.orders}/${id}`);
+    return normalizeOrder(unwrapResponse<any>(res.data));
+  },
+  async cancel(id: string, payload?: CancelOrderPayload): Promise<Order> {
+    const res = await apiClient.patch(`${API_ENDPOINTS.commerce.orders}/${id}/cancel`, payload || {});
     return normalizeOrder(unwrapResponse<any>(res.data));
   },
 };
@@ -174,6 +190,12 @@ export const paymentApi = {
     const res = await apiClient.get(API_ENDPOINTS.commerce.payments, { params });
     const payload = unwrapPaginatedResponse<any>(res.data);
     return { ...payload, items: payload.items.map(normalizePayment) };
+  },
+  async listByOrder(orderId: string): Promise<Payment[]> {
+    const res = await apiClient.get(`${API_ENDPOINTS.commerce.payments}/order/${orderId}`);
+    const payload = unwrapResponse<any>(res.data);
+    const items = Array.isArray(payload) ? payload : payload?.items || [];
+    return items.map(normalizePayment);
   },
 };
 

@@ -15,8 +15,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cartApi } from '@services/commerce/commerce.api';
 import { useToast } from '@stores/toast.store';
 import { useCartState } from '@stores/cart.store';
-import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, toAvailabilityLabel } from '@services/public/availability.service';
 
 interface ProductTableProps {
   products: Product[];
@@ -29,15 +27,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
   const isAdminPage = location.pathname.startsWith('/admin/');
   const toast = useToast();
   const { refreshCart } = useCartState();
-  const { selectedBranchId } = usePublicSession();
   const handleAddToCart = async (product: Product) => {
-    const branchStatus = selectedBranchId
-      ? availabilityService.availabilityFor(product.id, selectedBranchId)
-      : 'IN_STOCK';
-    if (branchStatus === 'OUT_OF_STOCK') {
-      toast.push('San pham dang het hang tai chi nhanh da chon.', 'error');
-      return;
-    }
     try {
       await cartApi.addItem(product.id, 1);
       await refreshCart();
@@ -151,11 +141,6 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
         <ProductAvailabilityBadge
           status={item.status}
           requiresPrescription={item.requiresPrescription}
-          labelOverride={
-            !isAdminPage && selectedBranchId
-              ? toAvailabilityLabel(availabilityService.availabilityFor(item.id, selectedBranchId))
-              : undefined
-          }
         />
       ),
     },

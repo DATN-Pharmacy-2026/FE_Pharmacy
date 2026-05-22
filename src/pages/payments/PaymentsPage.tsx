@@ -45,11 +45,11 @@ const PaymentsPage: React.FC = () => {
   if (error && items.length === 0) return <ErrorState title="Payments" message={error} retry={load} />;
 
   return (
-    <div data-testid="payment-list-page" className="space-y-4">
+    <div data-testid="admin-payments-page" className="space-y-4">
       <h1 className="text-2xl font-bold">Thanh toan</h1>
       {items.length === 0 ? <EmptyState title="Khong co giao dich" description="Chua co du lieu thanh toan." /> : (
         <>
-          <AppTable<Payment> tableTestId="payment-table" columns={cols} data={items} rowKey={(p) => p.id} />
+          <AppTable<Payment> tableTestId="admin-payment-table" columns={cols} data={items} rowKey={(p) => p.id} />
           <AppCard noPadding>
             <AppPagination page={page} limit={limit} total={total} totalPages={totalPages} onPageChange={setPage} />
           </AppCard>

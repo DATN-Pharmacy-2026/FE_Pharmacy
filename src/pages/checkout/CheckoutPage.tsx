@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AppButton, AppCard, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { cartApi, checkoutApi, couponApi } from '@services/commerce/commerce.api';
 import type { Cart } from '@services/commerce/commerce.types';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { formatCurrencyVnd } from '@utils/formatters';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService } from '@services/public/availability.service';
+import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { prescriptionService } from '@services/public/prescription.service';
 import { userNotificationService } from '@services/public/user-notification.service';
@@ -32,6 +32,8 @@ const CheckoutPage: React.FC = () => {
   const [result, setResult] = useState<{ orderId?: string; paymentUrl?: string; status?: string } | null>(null);
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const { selectedRegion, selectedBranchId, pickupBranchId, setPickupBranchId } = usePublicSession();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const load = async () => {
     try {
@@ -74,12 +76,6 @@ const CheckoutPage: React.FC = () => {
   }, [cart]);
   const finalTotal = Math.max(0, total - discountAmount);
 
-  const finalBranchForValidation = fulfillmentMethod === 'PICKUP' ? pickupBranchId : selectedBranchId;
-  const finalInventoryValidation = useMemo(
-    () => availabilityService.validateCartItems(cart?.items ?? [], finalBranchForValidation || undefined),
-    [cart, finalBranchForValidation],
-  );
-  const hasOutOfStock = finalInventoryValidation.some((item) => !item.valid);
   const requiresPrescription = (cart?.items ?? []).some((item) => Boolean(item.product?.requiresPrescription));
   const missingPrescription = requiresPrescription && prescriptionDraft.length === 0;
 
@@ -119,10 +115,6 @@ const CheckoutPage: React.FC = () => {
       setError('Vui long chon chi nhanh nhan hang');
       return;
     }
-    if (hasOutOfStock) {
-      setError('Co san pham khong du dieu kien ton kho de dat hang. Vui long kiem tra lai.');
-      return;
-    }
     if (missingPrescription) {
       setError('Don hang co thuoc ke don. Vui long tai len toa thuoc.');
       return;
@@ -153,7 +145,12 @@ const CheckoutPage: React.FC = () => {
           type: 'ORDER',
         });
       }
-    } catch {
+    } catch (e: any) {
+      if (e?.response?.status === 401 || e?.response?.status === 403) {
+        const redirect = `${location.pathname}${location.search}`;
+        navigate(`${ROUTE_PATHS.LOGIN}?redirect=${encodeURIComponent(redirect)}`, { replace: true });
+        return;
+      }
       setError('Khong the tao don hang. Vui long thu lai.');
       userNotificationService.push({
         title: 'Dat hang that bai',
@@ -191,8 +188,8 @@ const CheckoutPage: React.FC = () => {
 
       <div className="public-checkout-layout">
         <div className="public-checkout-form">
-          <div className="alert alert--success mb-3 text-xs">
-            Don thuoc duoc doi soat ton kho lan cuoi truoc khi tao don.
+          <div className="alert alert--warning mb-3 text-xs">
+            {PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE} He thong se xac nhan ton kho o backend khi tao don.
           </div>
 
           <div className="public-checkout-section-title">Thong tin khach hang</div>
@@ -304,7 +301,7 @@ const CheckoutPage: React.FC = () => {
           )}
 
           {error && <div data-testid="checkout-error-message" className="alert alert--danger mt-3">{error}</div>}
-          <AppButton className="brand-btn public-checkout-final-cta mt-4" data-testid="checkout-submit-button" onClick={submitCheckout} loading={submitting} disabled={hasOutOfStock || missingPrescription}>Dat hang</AppButton>
+          <AppButton className="brand-btn public-checkout-final-cta mt-4" data-testid="checkout-submit-button" onClick={submitCheckout} loading={submitting} disabled={missingPrescription}>Dat hang</AppButton>
         </div>
 
         <aside data-testid="checkout-summary" className="public-checkout-summary space-y-2 text-sm">
@@ -323,11 +320,7 @@ const CheckoutPage: React.FC = () => {
               Don hang co thuoc ke don, can toa thuoc de duoc si xac minh.
             </div>
           )}
-          {hasOutOfStock && (
-            <div data-testid="checkout-final-inventory-warning" className="alert alert--warning text-xs">
-              Co san pham chua dat dieu kien ton kho o buoc xac nhan cuoi.
-            </div>
-          )}
+          <div data-testid="checkout-final-inventory-warning" className="alert alert--warning text-xs">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</div>
         </aside>
       </div>
 

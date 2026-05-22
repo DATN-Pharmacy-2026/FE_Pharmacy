@@ -11,7 +11,7 @@ import { formatCurrencyVnd } from '@utils/formatters';
 import { useCartState } from '@stores/cart.store';
 import ProductAvailabilityBadge from './components/ProductAvailabilityBadge';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, toAvailabilityLabel } from '@services/public/availability.service';
+import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { wishlistService } from '@services/public/wishlist.service';
 import { reviewService, type PublicReview } from '@services/public/review.service';
@@ -78,10 +78,6 @@ const ProductDetailPage: React.FC = () => {
   }
   const ratingSummary = reviewService.summary(product.id);
   const handleAddToCart = async () => {
-    if (selectedBranchId && availabilityService.availabilityFor(product.id, selectedBranchId) === 'OUT_OF_STOCK') {
-      setCartMessage('San pham dang het hang tai chi nhanh da chon');
-      return;
-    }
     try {
       await cartApi.addItem(product.id, quantity);
       await refreshCart();
@@ -106,7 +102,6 @@ const ProductDetailPage: React.FC = () => {
             <ProductAvailabilityBadge
               status={product.status}
               requiresPrescription={product.requiresPrescription}
-              labelOverride={selectedBranchId ? toAvailabilityLabel(availabilityService.availabilityFor(product.id, selectedBranchId)) : undefined}
             />
           </div>
           <p className="text-sm text-gray-500">SKU: {product.sku}</p>
@@ -185,9 +180,7 @@ const ProductDetailPage: React.FC = () => {
             </button>
           </div>
           {cartMessage && <p className="text-xs text-gray-600">{cartMessage}</p>}
-          <p data-testid="public-store-availability" className="text-xs text-gray-600">
-            Ton kho cho user chi hien thi theo trang thai con hang/het hang.
-          </p>
+          <p data-testid="public-store-availability" className="text-xs text-gray-600">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</p>
           <div className="space-y-2">
             <select
               data-testid="public-product-branch-selector"
@@ -198,16 +191,7 @@ const ProductDetailPage: React.FC = () => {
               <option value="">Chon chi nhanh de kiem tra ton kho</option>
               {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
             </select>
-            {selectedBranchId && (
-              <p data-testid="public-branch-availability" className="text-xs text-slate-600">
-                Tinh trang tai chi nhanh: {toAvailabilityLabel(availabilityService.availabilityFor(product.id, selectedBranchId))}
-              </p>
-            )}
-            {!!branches.length && (
-              <p data-testid="public-nearest-stock-branch" className="text-xs text-sky-700">
-                Gan ban con hang: {availabilityService.nearestBranchWithStock(product.id, branches, selectedRegion)?.name || 'Khong tim thay'}
-              </p>
-            )}
+            {selectedBranchId && <p data-testid="public-branch-availability" className="text-xs text-slate-600">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</p>}
           </div>
           {product.requiresPrescription && (
             <p className="public-prescription-warning">

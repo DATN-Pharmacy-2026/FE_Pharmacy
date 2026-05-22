@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, toAvailabilityLabel } from '@services/public/availability.service';
+import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { useSeo } from '@hooks/useSeo';
 import { EmptyState, LoadingState } from '@components/common';
@@ -43,11 +43,6 @@ const StoresPage: React.FC = () => {
     };
     void load();
   }, [selectedRegion]);
-
-  const nearestWithStock = useMemo(() => {
-    if (!productId) return null;
-    return availabilityService.nearestBranchWithStock(productId, items, selectedRegion);
-  }, [items, productId, selectedRegion]);
 
   return (
     <div data-testid="public-stores-page" className="space-y-4">
@@ -126,11 +121,7 @@ const StoresPage: React.FC = () => {
           </div>
         </div>
       )}
-      {nearestWithStock && (
-        <div data-testid="public-nearest-branch-stock" className="alert alert--info">
-          Chi nhanh goi y con hang: <span className="font-semibold">{nearestWithStock.name}</span>
-        </div>
-      )}
+      {productId && <div data-testid="public-nearest-branch-stock" className="alert alert--info">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</div>}
       {error && <div className="alert alert--warning">{error}</div>}
       {loading ? <LoadingState message="Dang tai danh sach chi nhanh..." /> : (
       <div data-testid="public-store-list" className="public-branch-list">
@@ -151,19 +142,7 @@ const StoresPage: React.FC = () => {
             <div className="text-sm text-slate-600">{x.phone || '-'}</div>
             <div className="mt-2 flex flex-wrap gap-2">
               <span className="public-branch-hours">Mo cua: 07:00 - 22:00</span>
-              {productId && (
-                <span
-                  className={`public-branch-stock ${
-                    availabilityService.availabilityFor(productId, x.id) === 'IN_STOCK'
-                      ? 'public-branch-stock--success'
-                      : availabilityService.availabilityFor(productId, x.id) === 'LOW_STOCK'
-                        ? 'public-branch-stock--warning'
-                        : 'public-branch-stock--danger'
-                  }`}
-                >
-                  {toAvailabilityLabel(availabilityService.availabilityFor(productId, x.id))}
-                </span>
-              )}
+              {productId && <span className='public-branch-stock public-branch-stock--warning'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</span>}
             </div>
           </div>
         ))}
@@ -172,7 +151,7 @@ const StoresPage: React.FC = () => {
       )}
       <section className="public-pickup-selector">
         <h2 className="text-sm font-semibold text-slate-900">Chon chi nhanh nhan hang</h2>
-        <p className="mt-1 text-xs text-slate-600">Chi hien thi trang thai con hang/sap het/het hang, khong hien thi so luong ton kho chi tiet.</p>
+        <p className="mt-1 text-xs text-slate-600">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</p>
         <select
           data-testid="public-pickup-branch-selector"
           className="mt-2 rounded border border-slate-300 bg-white px-2 py-1 text-sm"

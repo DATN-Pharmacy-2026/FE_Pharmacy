@@ -13,6 +13,7 @@ export interface WarehouseOption {
   id: string;
   name?: string;
   code?: string;
+  branchId?: string;
   canReceiveStock?: boolean;
   canTransferStock?: boolean;
   canAdjustStock?: boolean;
@@ -24,5 +25,9 @@ export interface BranchWarehouseContextState {
   selectedWarehouseId: string | null;
   branches: BranchOption[];
   warehouses: WarehouseOption[];
+  isLoadingBranches: boolean;
+  isLoadingWarehouses: boolean;
+  branchError: string | null;
+  warehouseError: string | null;
   isReady: boolean;
 }

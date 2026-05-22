@@ -22,7 +22,7 @@ const WishlistPage: React.FC = () => {
       setItems([]);
       return;
     }
-    const all = await catalogService.getProducts({ page: 1, limit: 200 });
+    const all = await catalogService.getProducts({ page: 1, limit: 100 });
     setItems(all.items.filter((item) => ids.includes(item.id)));
   };
 

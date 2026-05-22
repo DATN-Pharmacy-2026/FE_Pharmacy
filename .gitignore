@@ -49,7 +49,9 @@ Desktop.ini
 # VSCode Workspace
 *.code-workspace
 .vercel
-# Playwright
 playwright-report/
 test-results/
 playwright/.cache/
+
+docs/
+e2e/

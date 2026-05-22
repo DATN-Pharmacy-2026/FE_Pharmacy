@@ -1,4 +1,4 @@
-{
+﻿{
   "dashboard": "Tổng quan",
   "users": "Người dùng",
   "roles": "Vai trò",
@@ -11,9 +11,16 @@
   "branches": "Chi nhánh",
   "warehouses": "Kho",
   "inventory": "Tồn kho",
+  "batches": "Lô hàng",
+  "purchaseRequests": "Phiếu đề xuất mua",
+  "goodsReceipts": "Phiếu nhập kho",
+  "stockTransfers": "Chuyển kho",
   "pos": "Bán hàng POS",
   "reports": "Báo cáo",
+  "reportExports": "Xuất báo cáo",
   "notifications": "Thông báo",
+  "notificationPreferences": "Cấu hình thông báo",
+  "notificationTemplates": "Mẫu thông báo",
   "auditLogs": "Nhật ký hoạt động",
   "settings": "Cài đặt",
   "systemTitle": "Hệ thống nhà thuốc",

@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { v4 as uuidv4 } from 'uuid';
 import { storage } from '@utils/storage';
+import { isValidUuid } from '@utils/uuid';
 import { API_ENDPOINTS } from './api-endpoints';
 import { unwrapResponse } from './response-normalizer';
 
@@ -33,6 +34,14 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+const SCOPE_PARAM_KEYS = new Set(['branchId', 'warehouseId', 'sourceWarehouseId', 'targetWarehouseId']);
+
+const logInvalidScopeValue = (channel: 'header' | 'query', key: string, value: unknown) => {
+  if (import.meta.env.DEV) {
+    console.warn(`[scope-sanitize] dropped invalid ${channel} ${key}:`, value);
+  }
+};
+
 // Request interceptor
 apiClient.interceptors.request.use(
   (config) => {
@@ -48,11 +57,31 @@ apiClient.interceptors.request.use(
     // Attach Branch/Warehouse Context headers
     const branchId = storage.getSelectedBranchId();
     const warehouseId = storage.getSelectedWarehouseId();
-    if (branchId) {
+    if (branchId && isValidUuid(branchId)) {
       config.headers['x-branch-id'] = branchId;
+    } else if (branchId) {
+      logInvalidScopeValue('header', 'x-branch-id', branchId);
     }
-    if (warehouseId && !isPublicPath()) {
+    if (warehouseId && isValidUuid(warehouseId) && !isPublicPath()) {
       config.headers['x-warehouse-id'] = warehouseId;
+    } else if (warehouseId && !isPublicPath()) {
+      logInvalidScopeValue('header', 'x-warehouse-id', warehouseId);
+    }
+
+    if (config.params && typeof config.params === 'object') {
+      const nextParams = { ...(config.params as Record<string, unknown>) };
+      for (const [key, value] of Object.entries(nextParams)) {
+        if (!SCOPE_PARAM_KEYS.has(key)) continue;
+        if (value === undefined || value === null || value === '') {
+          delete nextParams[key];
+          continue;
+        }
+        if (!isValidUuid(value)) {
+          logInvalidScopeValue('query', key, value);
+          delete nextParams[key];
+        }
+      }
+      config.params = nextParams;
     }
 
     return config;

@@ -11,7 +11,7 @@ const BranchContextSync: React.FC<{ children: React.ReactNode }> = ({ children }
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      initializeFromUser(user);
+      void initializeFromUser(user);
     } else if (!isAuthenticated) {
       clearContext();
     }

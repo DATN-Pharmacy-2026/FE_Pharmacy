@@ -15,7 +15,6 @@ import type { Order, OrderItem } from '@services/commerce/commerce.types';
 import { formatCurrencyVnd } from '@utils/formatters';
 import { getStatusLabel } from '@utils/statusLabels';
 import { prescriptionService } from '@services/public/prescription.service';
-import { accountService } from '@services/public/account.service';
 import { cartApi } from '@services/commerce/commerce.api';
 import { useCartState } from '@stores/cart.store';
 import AccountNav from '@components/public/AccountNav';
@@ -36,7 +35,6 @@ const OrderDetailPage: React.FC = () => {
       const data = await orderApi.detail(id);
       setOrder({
         ...data,
-        status: accountService.getOrderStatusOverride(data.id) || data.status,
         prescriptionReviewStatus:
           data.prescriptionReviewStatus || prescriptionService.getOrderReviewStatus(data.id),
       });
@@ -114,10 +112,14 @@ const OrderDetailPage: React.FC = () => {
             data-testid='public-order-cancel-button'
             variant='outline'
             disabled={!['PENDING', 'WAITING_CONFIRMATION', 'WAITING_PRESCRIPTION_REVIEW'].includes((order.status || '').toUpperCase())}
-            onClick={() => {
-              accountService.setOrderCancelled(order.id);
-              setOrder((prev) => (prev ? { ...prev, status: 'CANCELLED' } : prev));
-              setMessage('Don hang da duoc huy.');
+            onClick={async () => {
+              try {
+                const updated = await orderApi.cancel(order.id);
+                setOrder((prev) => (prev ? { ...prev, ...updated } : prev));
+                setMessage('Don hang da duoc huy.');
+              } catch {
+                setMessage('Khong the huy don hang luc nay.');
+              }
             }}
           >
             Huy don

@@ -19,7 +19,6 @@ import { orderApi } from '@services/commerce/commerce.api';
 import type { Order } from '@services/commerce/commerce.types';
 import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
 import { prescriptionService } from '@services/public/prescription.service';
-import { accountService } from '@services/public/account.service';
 import AccountNav from '@components/public/AccountNav';
 
 const OrdersPage: React.FC = () => {
@@ -40,16 +39,16 @@ const OrdersPage: React.FC = () => {
   const load = async () => {
     try {
       setIsLoading(true);
-      const res = await orderApi.list({
+      const query = {
         page,
         limit,
         status: status || undefined,
         paymentStatus: paymentStatus || undefined,
-      });
+      };
+      const res = isPublicOrders ? await orderApi.listMy(query) : await orderApi.list(query);
       setItems(
         res.items.map((item) => ({
           ...item,
-          status: accountService.getOrderStatusOverride(item.id) || item.status,
           prescriptionReviewStatus:
             item.prescriptionReviewStatus || prescriptionService.getOrderReviewStatus(item.id),
         })),
@@ -66,7 +65,7 @@ const OrdersPage: React.FC = () => {
 
   useEffect(() => {
     void load();
-  }, [page, status, paymentStatus]);
+  }, [page, status, paymentStatus, isPublicOrders]);
 
   const cols: AppTableColumn<Order>[] = [
     {

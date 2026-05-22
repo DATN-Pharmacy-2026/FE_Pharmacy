@@ -108,10 +108,7 @@ const PublicLayout: React.FC = () => {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6 fade-up">
-<<<<<<< HEAD
-=======
         <div data-testid="demo-seed-warning" className="hidden" />
->>>>>>> 70a8abb (update source)
         <Outlet />
       </main>
       <footer data-testid="public-footer" className="public-footer">

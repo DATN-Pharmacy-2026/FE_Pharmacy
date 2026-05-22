@@ -1,4 +1,4 @@
-{
+﻿{
   "actions": {
     "create": "Create",
     "createBranch": "Create branch",
@@ -27,7 +27,9 @@
     "markRead": "Mark read",
     "markAllRead": "Mark all read",
     "addToCart": "Add to cart",
-    "goExports": "Go to exports"
+    "goExports": "Go to exports",
+    "backToDashboard": "Back to dashboard",
+    "contactSupport": "Contact support"
   },
   "states": {
     "loading": "Loading data...",

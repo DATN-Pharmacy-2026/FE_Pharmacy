@@ -27,7 +27,9 @@
     "markRead": "Đánh dấu đã đọc",
     "markAllRead": "Đánh dấu tất cả",
     "addToCart": "Thêm vào giỏ",
-    "goExports": "Đến file xuất"
+    "goExports": "Đến file xuất",
+    "backToDashboard": "Về trang quản trị",
+    "contactSupport": "Liên hệ hỗ trợ"
   },
   "states": {
     "loading": "Đang tải dữ liệu...",

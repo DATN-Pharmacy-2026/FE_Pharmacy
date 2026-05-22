@@ -1,0 +1,96 @@
+﻿{
+  "common": {
+    "errors": {
+      "loadFailed": "Không tải được dữ liệu.",
+      "saveFailed": "Không thể lưu dữ liệu.",
+      "deleteFailed": "Không thể xóa dữ liệu.",
+      "server": "Không thể kết nối máy chủ."
+    },
+    "success": {
+      "saved": "Lưu thành công.",
+      "deleted": "Xóa thành công.",
+      "updated": "Cập nhật thành công."
+    },
+    "states": {
+      "notSupportedDemo": "Chức năng chưa hỗ trợ trong demo.",
+      "noPermission": "Không có quyền thao tác",
+      "notFound": "Không tìm thấy dữ liệu"
+    }
+  },
+  "users": {
+    "title": "Người dùng",
+    "description": "Quản lý tài khoản, trạng thái, vai trò và quyền truy cập.",
+    "empty": "Chưa có người dùng",
+    "emptyFiltered": "Không tìm thấy người dùng phù hợp với bộ lọc hiện tại.",
+    "deleteTitle": "Xóa người dùng",
+    "deleteConfirm": "Bạn có chắc muốn xóa người dùng này?"
+  },
+  "dashboard": {
+    "title": "Tổng quan",
+    "empty": "Chưa có dữ liệu KPI",
+    "emptyDescription": "Dashboard chưa có snapshot KPI."
+  },
+  "branches": {
+    "title": "Chi nhánh",
+    "description": "Quản lý hệ thống chi nhánh nhà thuốc."
+  },
+  "warehouses": {
+    "title": "Kho",
+    "description": "Quản lý kho theo chi nhánh và trạng thái vận hành.",
+    "branchContext": "Ngữ cảnh chi nhánh",
+    "warehouseContext": "Ngữ cảnh kho",
+    "noBranch": "Chưa chọn chi nhánh",
+    "noWarehouse": "Chưa chọn kho"
+  },
+  "inventory": {
+    "title": "Tồn kho",
+    "loadFailed": "Không tải được tồn kho.",
+    "description": "Quản lý tồn theo branch/warehouse, batch, lot và hạn dùng.",
+    "empty": "Không có tồn kho",
+    "unknownExpiry": "Không rõ"
+  },
+  "orders": {
+    "title": "Đơn hàng",
+    "loadFailed": "Không tải được danh sách đơn hàng.",
+    "empty": "Không có đơn hàng",
+    "emptyFiltered": "Chưa có dữ liệu đơn hàng theo bộ lọc hiện tại."
+  },
+  "payments": {
+    "title": "Thanh toán",
+    "loadFailed": "Không tải được danh sách thanh toán.",
+    "empty": "Không có giao dịch",
+    "emptyDesc": "Chưa có dữ liệu thanh toán."
+  },
+  "reports": {
+    "title": "Báo cáo",
+    "loadFailed": "Không tải được báo cáo.",
+    "detailLoadFailed": "Không tải được chi tiết báo cáo."
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "description": "Quản lý cấu hình hệ thống theo nhóm và quyền truy cập.",
+    "sensitiveLocked": "Trường nhạy cảm được khóa"
+  },
+  "roles": {
+    "title": "Vai trò",
+    "loadFailed": "Không tải được danh sách vai trò.",
+    "empty": "Chưa có vai trò"
+  },
+  "permissions": {
+    "title": "Quyền",
+    "loadFailed": "Không tải được danh sách quyền.",
+    "empty": "Chưa có quyền"
+  },
+  "auditLogs": {
+    "title": "Nhật ký hoạt động",
+    "empty": "Không có nhật ký hoạt động"
+  },
+  "batches": {
+    "title": "Lô/Hạn dùng",
+    "loadFailed": "Không tải được lô/hạn dùng.",
+    "empty": "Không có lô hàng"
+  },
+  "notifications": {
+    "title": "Thông báo"
+  }
+}

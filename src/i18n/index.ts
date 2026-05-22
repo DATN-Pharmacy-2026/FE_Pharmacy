@@ -9,6 +9,8 @@ import viNavigation from './locales/vi/navigation.json';
 import viDashboard from './locales/vi/dashboard.json';
 import viErrors from './locales/vi/errors.json';
 import viCatalog from './locales/vi/catalog.json';
+import viPos from './locales/vi/pos.json';
+import viAdmin from './locales/vi/admin.json';
 
 // Import en
 import enCommon from './locales/en/common.json';
@@ -17,6 +19,8 @@ import enNavigation from './locales/en/navigation.json';
 import enDashboard from './locales/en/dashboard.json';
 import enErrors from './locales/en/errors.json';
 import enCatalog from './locales/en/catalog.json';
+import enPos from './locales/en/pos.json';
+import enAdmin from './locales/en/admin.json';
 
 const resources = {
   vi: {
@@ -26,6 +30,8 @@ const resources = {
     dashboard: viDashboard,
     errors: viErrors,
     catalog: viCatalog,
+    pos: viPos,
+    admin: viAdmin,
   },
   en: {
     common: enCommon,
@@ -34,6 +40,8 @@ const resources = {
     dashboard: enDashboard,
     errors: enErrors,
     catalog: enCatalog,
+    pos: enPos,
+    admin: enAdmin,
   },
 };
 
@@ -57,15 +65,20 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
+    supportedLngs: ['vi', 'en'],
     fallbackLng: 'vi',
+    ns: ['common', 'auth', 'navigation', 'dashboard', 'errors', 'catalog', 'pos', 'admin'],
     defaultNS: 'common',
+    fallbackNS: 'common',
+    returnEmptyString: false,
     interpolation: {
       escapeValue: false, // React already safes from xss
     },
     detection: {
       order: ['pharmacyDetector'],
       caches: ['localStorage'],
-    }
+    },
+    debug: false,
   });
 
 export default i18n;

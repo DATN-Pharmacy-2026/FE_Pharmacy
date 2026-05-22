@@ -1,0 +1,50 @@
+﻿{
+  "layout": {
+    "title": "POS",
+    "cashier": "Thu ngân",
+    "branch": "Chi nhánh",
+    "warehouse": "Kho",
+    "backToAdmin": "Về trang quản trị",
+    "switchBranch": "Đổi chi nhánh",
+    "shift": "Bán hàng POS",
+    "receipts": "Hóa đơn",
+    "orders": "Ca bán hàng"
+  },
+  "sale": {
+    "title": "Bán hàng POS",
+    "searchTitle": "Tìm thuốc theo tên, SKU hoặc mã vạch",
+    "searchByName": "Tên thuốc...",
+    "searchByBarcode": "SKU / mã vạch",
+    "search": "Tìm",
+    "stockHint": "Tồn kho kiểm tra khi tạo đơn.",
+    "add": "Thêm",
+    "cart": "Giỏ hàng",
+    "quantity": "Số lượng",
+    "total": "Tổng cộng",
+    "customerName": "Khách hàng (tùy chọn)",
+    "customerPhone": "Số điện thoại (tùy chọn)",
+    "cashReceived": "Khách đưa",
+    "changeAmount": "Tiền thừa",
+    "paymentStatusHint": "Trạng thái thanh toán sẽ do backend xác nhận.",
+    "clearCart": "Xóa giỏ",
+    "submitSale": "Hoàn tất bán hàng",
+    "saleSuccess": "Tạo đơn POS thành công.",
+    "orderCode": "Mã đơn",
+    "viewReceipt": "Xem hóa đơn",
+    "emptyBranchWarehouse": "Chưa chọn chi nhánh/kho",
+    "emptyBranchWarehouseDesc": "Vui lòng chọn chi nhánh và kho trước khi bán hàng.",
+    "validationMissingContext": "Chưa chọn chi nhánh/kho.",
+    "validationEmptyCart": "Giỏ hàng đang trống.",
+    "validationNotEnoughCash": "Khách đưa chưa đủ tiền.",
+    "submitSuccessToast": "Hoàn tất bán hàng thành công.",
+    "confirmClearTitle": "Xác nhận xóa giỏ hàng?",
+    "confirmClearDescription": "Thao tác này sẽ xóa toàn bộ mặt hàng trong giỏ.",
+    "confirmClearCancel": "Hủy",
+    "confirmClearConfirm": "Xác nhận"
+  },
+  "payment": {
+    "cash": "Tiền mặt",
+    "cod": "COD",
+    "mock": "MOCK"
+  }
+}

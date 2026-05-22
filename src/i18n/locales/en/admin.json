@@ -1,0 +1,96 @@
+﻿{
+  "common": {
+    "errors": {
+      "loadFailed": "Failed to load data.",
+      "saveFailed": "Failed to save data.",
+      "deleteFailed": "Failed to delete data.",
+      "server": "Cannot connect to server."
+    },
+    "success": {
+      "saved": "Saved successfully.",
+      "deleted": "Deleted successfully.",
+      "updated": "Updated successfully."
+    },
+    "states": {
+      "notSupportedDemo": "This feature is not available in demo.",
+      "noPermission": "No permission for this action",
+      "notFound": "Data not found"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Manage accounts, status, roles, and access permissions.",
+    "empty": "No users",
+    "emptyFiltered": "No users match current filters.",
+    "deleteTitle": "Delete user",
+    "deleteConfirm": "Are you sure you want to delete this user?"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "empty": "No KPI data",
+    "emptyDescription": "No KPI snapshot available for dashboard."
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Manage pharmacy branches."
+  },
+  "warehouses": {
+    "title": "Warehouses",
+    "description": "Manage warehouses by branch and operation status.",
+    "branchContext": "Branch context",
+    "warehouseContext": "Warehouse context",
+    "noBranch": "No branch selected",
+    "noWarehouse": "No warehouse selected"
+  },
+  "inventory": {
+    "title": "Inventory",
+    "loadFailed": "Failed to load inventory.",
+    "description": "Manage stock by branch/warehouse, batch, lot and expiry.",
+    "empty": "No inventory records",
+    "unknownExpiry": "Unknown"
+  },
+  "orders": {
+    "title": "Orders",
+    "loadFailed": "Failed to load orders list.",
+    "empty": "No orders",
+    "emptyFiltered": "No orders for current filters."
+  },
+  "payments": {
+    "title": "Payments",
+    "loadFailed": "Failed to load payments list.",
+    "empty": "No transactions",
+    "emptyDesc": "No payment data yet."
+  },
+  "reports": {
+    "title": "Reports",
+    "loadFailed": "Failed to load reports.",
+    "detailLoadFailed": "Failed to load report detail."
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage system configuration by groups and permissions.",
+    "sensitiveLocked": "Sensitive field is locked"
+  },
+  "roles": {
+    "title": "Roles",
+    "loadFailed": "Failed to load roles list.",
+    "empty": "No roles"
+  },
+  "permissions": {
+    "title": "Permissions",
+    "loadFailed": "Failed to load permissions list.",
+    "empty": "No permissions"
+  },
+  "auditLogs": {
+    "title": "Audit logs",
+    "empty": "No audit logs"
+  },
+  "batches": {
+    "title": "Batches/Expiry",
+    "loadFailed": "Failed to load batches/expiry.",
+    "empty": "No batches"
+  },
+  "notifications": {
+    "title": "Notifications"
+  }
+}

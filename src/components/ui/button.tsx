@@ -11,17 +11,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[#0068FF] text-white shadow-sm hover:bg-[#0052CC]",
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
         accent:
-          "bg-[#FFB020] text-white shadow-sm hover:bg-[#F59E0B]",
+          "bg-amber-500 text-white shadow-sm hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700",
         destructive:
-          "bg-[#DC2626] text-white shadow-sm hover:bg-[#B91C1C] focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
+          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
-          "border border-[#B8D7FF] bg-[#EAF4FF] text-[#0068FF] shadow-sm hover:bg-[#D8E8FF]",
+          "border border-border bg-card text-foreground shadow-sm hover:bg-muted hover:text-muted-foreground",
         secondary:
-          "bg-[#EAF4FF] text-[#0068FF] border border-[#B8D7FF] shadow-sm hover:bg-[#D8E8FF]",
+          "bg-secondary text-secondary-foreground border border-border/40 shadow-sm hover:bg-secondary/80",
         ghost:
-          "text-[#0068FF] hover:bg-[#EAF4FF]",
+          "text-foreground hover:bg-muted hover:text-muted-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         ghostDestructive: "text-destructive hover:bg-destructive/10 hover:text-destructive p-0 h-auto",
       },

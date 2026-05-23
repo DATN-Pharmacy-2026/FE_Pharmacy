@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { inventoryApi } from '@services/operation/operation.api';
 import {
   AppBadge,
@@ -7,6 +8,7 @@ import {
   AppInput,
   AppPageHeader,
   AppPagination,
+  AppSelect,
   AppTable,
   type AppTableColumn,
   EmptyState,
@@ -14,162 +16,215 @@ import {
   LoadingState,
 } from '@components/common';
 import type { InventoryRow } from '@services/operation/operation.types';
-import { useBranchContext } from '@hooks/useBranchContext';
 import { useTranslation } from 'react-i18next';
+import { toVietnameseApiError } from '@utils/api-error';
 
-type ExpiryTone = 'danger' | 'warning' | 'success' | 'neutral';
+// API-supported sortBy enum values — Radix UI requires non-empty string values for SelectItem
+const SORT_BY_DEFAULT = '__DEFAULT__';
+const SORT_OPTIONS = [
+  { label: 'Mặc định (mới nhất)', value: SORT_BY_DEFAULT },
+  { label: 'Hạn dùng', value: 'expiryDate' },
+  { label: 'Số lượng khả dụng', value: 'quantityAvailable' },
+];
 
-const toRecord = (row: InventoryRow): Record<string, unknown> => row as unknown as Record<string, unknown>;
-
-const readText = (row: InventoryRow, keys: string[]): string => {
-  const record = toRecord(row);
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === 'string' && value.trim()) return value;
-  }
-  return '-';
+const getExpiryMeta = (expiryDate?: string): { label: string; tone: 'danger' | 'warning' | 'success' | 'neutral' } => {
+  if (!expiryDate) return { label: 'Không rõ', tone: 'neutral' };
+  const date = new Date(expiryDate);
+  if (isNaN(date.getTime())) return { label: 'Không rõ', tone: 'neutral' };
+  const diffDays = Math.floor((date.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { label: 'Hết hạn', tone: 'danger' };
+  if (diffDays <= 15) return { label: 'Gần hết hạn', tone: 'danger' };
+  if (diffDays <= 45) return { label: 'Sắp hết hạn', tone: 'warning' };
+  return { label: 'Còn hạn', tone: 'success' };
 };
 
-const readDate = (row: InventoryRow, keys: string[]): Date | null => {
-  const text = readText(row, keys);
-  if (text === '-') return null;
-  const date = new Date(text);
-  if (Number.isNaN(date.getTime())) return null;
-  return date;
-};
-
-const getExpiryMeta = (row: InventoryRow): { label: string; tone: ExpiryTone } => {
-  const expiry = readDate(row, ['expiryDate', 'expiredAt', 'expirationDate', 'expDate']);
-  if (!expiry) return { label: 'Khong ro', tone: 'neutral' };
-
-  const now = new Date();
-  const diffDays = Math.floor((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return { label: 'Het han', tone: 'danger' };
-  if (diffDays <= 15) return { label: 'Gan het han', tone: 'danger' };
-  if (diffDays <= 45) return { label: 'Sap het han', tone: 'warning' };
-  return { label: 'Con han', tone: 'success' };
-};
-
-const ExpiryBadge: React.FC<{ row: InventoryRow }> = ({ row }) => {
-  const meta = getExpiryMeta(row);
-  if (meta.tone === 'danger') {
-    return <AppBadge className="bg-red-100 text-red-700 border-red-200">{meta.label}</AppBadge>;
-  }
-  if (meta.tone === 'warning') {
-    return <AppBadge className="bg-amber-100 text-amber-700 border-amber-200">{meta.label}</AppBadge>;
-  }
-  if (meta.tone === 'success') {
-    return <AppBadge className="bg-green-100 text-green-700 border-green-200">{meta.label}</AppBadge>;
-  }
-  return <AppBadge className="bg-slate-100 text-slate-600 border-slate-200">{meta.label}</AppBadge>;
+const ExpiryBadge: React.FC<{ expiryDate?: string }> = ({ expiryDate }) => {
+  const { label, tone } = getExpiryMeta(expiryDate);
+  const cls =
+    tone === 'danger' ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25' :
+    tone === 'warning' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25' :
+    tone === 'success' ? 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25' :
+    'bg-muted text-muted-foreground border-border';
+  return <AppBadge className={cls}>{label}</AppBadge>;
 };
 
 const InventoryPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
-  const { selectedBranchId, selectedWarehouseId } = useBranchContext();
+
   const [items, setItems] = useState<InventoryRow[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [q, setQ] = useState('');
-  const [lowStock, setLowStock] = useState(false);
 
-  const load = async () => {
+  // Draft filter state
+  const [productId, setProductId] = useState('');
+  const [batchId, setBatchId] = useState('');
+  const [sortBy, setSortBy] = useState(SORT_BY_DEFAULT);
+  const [hasAvailable, setHasAvailable] = useState(false);
+
+  // Applied filter state (only applied when user clicks "Áp dụng")
+  const [appliedProductId, setAppliedProductId] = useState('');
+  const [appliedBatchId, setAppliedBatchId] = useState('');
+  const [appliedSortBy, setAppliedSortBy] = useState('');
+  const [appliedHasAvailable, setAppliedHasAvailable] = useState(false);
+
+  const load = useCallback(async () => {
+    // Build only non-undefined params — don't duplicate branchId/warehouseId
+    // as api-client already sends them via x-branch-id/x-warehouse-id headers
+    const params: Record<string, unknown> = { page, limit: 20 };
+    if (appliedProductId) params.productId = appliedProductId;
+    if (appliedBatchId) params.batchId = appliedBatchId;
+    if (appliedSortBy) params.sortBy = appliedSortBy;
+    if (appliedHasAvailable) params.hasAvailableQuantity = true;
+
+    if (import.meta.env.DEV) {
+      console.log('[InventoryPage] GET /inventory params:', params);
+    }
+
     try {
       setIsLoading(true);
-      const res = await inventoryApi.list({
-        page,
-        limit: 20,
-        q: q || undefined,
-        branchId: selectedBranchId || undefined,
-        warehouseId: selectedWarehouseId || undefined,
-        lowStock: lowStock || undefined,
-      });
+      const res = await inventoryApi.list(params);
       setItems(res.items);
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
       setError(null);
-    } catch {
-      setError(t('admin:inventory.loadFailed'));
+    } catch (e: any) {
+      if (import.meta.env.DEV) {
+        console.error('[InventoryPage] Backend 500 response:', JSON.stringify({
+          status: e?.response?.status,
+          message: e?.response?.data?.message,
+          error: e?.response?.data?.error,
+          data: e?.response?.data,
+          params,
+        }, null, 2));
+      }
+      setError(toVietnameseApiError(e, t('admin:inventory.loadFailed')));
     } finally {
       setIsLoading(false);
     }
+  }, [page, appliedProductId, appliedBatchId, appliedSortBy, appliedHasAvailable, t]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const handleApply = () => {
+    setAppliedProductId(productId);
+    setAppliedBatchId(batchId);
+    // convert sentinel back to empty (meaning: no sortBy param)
+    setAppliedSortBy(sortBy === SORT_BY_DEFAULT ? '' : sortBy);
+    setAppliedHasAvailable(hasAvailable);
+    setPage(1);
   };
 
-  useEffect(() => {
-    void load();
-  }, [page, selectedBranchId, selectedWarehouseId, lowStock]);
+  const handleReset = () => {
+    setProductId(''); setBatchId(''); setSortBy(SORT_BY_DEFAULT); setHasAvailable(false);
+    setAppliedProductId(''); setAppliedBatchId(''); setAppliedSortBy(''); setAppliedHasAvailable(false);
+    setPage(1);
+  };
 
   const cols: AppTableColumn<InventoryRow>[] = [
-    { header: 'San pham', cell: (r) => r.productName || r.productId || '-' },
+    { header: 'Sản phẩm', cell: (r) => r.productName || r.productId || '-' },
     { header: 'SKU', cell: (r) => r.sku || '-' },
-    { header: 'Batch', cell: (r) => readText(r, ['batchCode', 'batchNo', 'batchId']) },
-    { header: 'Lot', cell: (r) => readText(r, ['lotNumber', 'lotCode', 'lot']) },
+    { header: 'Lô/Batch', cell: (r) => r.batchCode || r.batchNo || r.batchId || '-' },
     {
-      header: 'Expiry',
-      cell: (r) => {
-        const text = readText(r, ['expiryDate', 'expiredAt', 'expirationDate', 'expDate']);
-        if (text === '-') return '-';
-        const date = new Date(text);
-        if (Number.isNaN(date.getTime())) return text;
-        return date.toLocaleDateString('vi-VN');
-      },
+      header: 'Hạn dùng',
+      cell: (r) => r.expiryDate ? new Date(r.expiryDate).toLocaleDateString('vi-VN') : '-',
     },
-    { header: 'Han dung', cell: (r) => <ExpiryBadge row={r} /> },
-    { header: 'So luong', cell: (r) => r.quantity },
-    { header: 'Reserved', cell: (r) => r.reservedQuantity ?? 0 },
-    { header: 'Available', cell: (r) => r.availableQuantity ?? r.quantity },
+    { header: 'Trạng thái hạn', cell: (r) => <ExpiryBadge expiryDate={r.expiryDate} /> },
+    { header: 'Tồn kho', cell: (r) => r.quantity },
+    { header: 'Đặt giữ', cell: (r) => r.reservedQuantity ?? 0 },
+    { header: 'Khả dụng', cell: (r) => r.availableQuantity ?? r.quantity },
   ];
 
-  if (isLoading) return <LoadingState variant="table" />;
-  if (error) return <ErrorState title={t('admin:inventory.title')} message={error} retry={load} />;
-
   return (
-    <div data-testid="admin-inventory-page" className="space-y-4">
-      <AppPageHeader title={t('admin:inventory.title')} description={t('admin:inventory.description')} />
+    <div data-testid="admin-inventory-page" className="space-y-5">
+      <AppPageHeader
+        title={t('admin:inventory.title')}
+        description={t('admin:inventory.description')}
+      />
 
-      <AppCard className="p-4 space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <AppInput
-            data-testid="table-search-input"
-            className="md:col-span-2"
-            placeholder="Tim theo ten/SKU"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <AppInput data-testid="inventory-branch-filter" value={selectedBranchId || ''} readOnly placeholder={t('admin:warehouses.branchContext')} />
-          <AppInput data-testid="inventory-warehouse-filter" value={selectedWarehouseId || ''} readOnly placeholder={t('admin:warehouses.warehouseContext')} />
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="inline-flex items-center gap-2 text-sm text-[#334155]">
-            <input
-              data-testid="inventory-low-stock-filter"
-              type="checkbox"
-              checked={lowStock}
-              onChange={(e) => {
-                setLowStock(e.target.checked);
-                setPage(1);
-              }}
+      {/* Filter Panel */}
+      <AppCard noPadding>
+        <div className="p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <AppInput
+              data-testid="inventory-product-filter"
+              label="Mã sản phẩm (ID)"
+              placeholder="Nhập product ID..."
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
             />
-            Chi hien thi sap het/het hang
-          </label>
-          <AppButton size="sm" onClick={() => void load()}>
-            {t('common:actions.confirm')}
-          </AppButton>
+            <AppInput
+              data-testid="inventory-batch-filter"
+              label="Mã lô hàng (ID)"
+              placeholder="Nhập batch ID..."
+              value={batchId}
+              onChange={(e) => setBatchId(e.target.value)}
+            />
+            <AppSelect
+              label="Sắp xếp theo"
+              options={SORT_OPTIONS}
+              value={sortBy || SORT_BY_DEFAULT}
+              onValueChange={setSortBy}
+            />
+            <div className="flex items-end pb-1">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                <input
+                  data-testid="inventory-available-filter"
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-border"
+                  checked={hasAvailable}
+                  onChange={(e) => setHasAvailable(e.target.checked)}
+                />
+                Chỉ hàng còn tồn
+              </label>
+            </div>
+          </div>
+          <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
+            <AppButton variant="ghost" size="sm" onClick={handleReset}>
+              <X size={14} className="mr-1" />
+              Đặt lại
+            </AppButton>
+            <AppButton size="sm" onClick={handleApply} disabled={isLoading}>
+              Áp dụng
+            </AppButton>
+          </div>
         </div>
       </AppCard>
 
-      {items.length === 0 ? (
+      {/* Content */}
+      {isLoading && items.length === 0 ? (
+        <AppCard noPadding>
+          <LoadingState variant="table" className="p-6" />
+        </AppCard>
+      ) : error && items.length === 0 ? (
+        <ErrorState title={t('admin:inventory.title')} message={error} retry={load} />
+      ) : items.length === 0 ? (
         <EmptyState title={t('admin:inventory.empty')} />
       ) : (
-        <>
-          <AppTable<InventoryRow> tableTestId="inventory-table" columns={cols} data={items} rowKey={(r) => r.id} rowTestId={() => 'inventory-row'} />
-          <AppCard noPadding>
-            <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
-          </AppCard>
-        </>
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
+            <AppTable<InventoryRow>
+              tableTestId="inventory-table"
+              columns={cols}
+              data={items}
+              rowKey={(r) => r.id}
+              rowTestId={() => 'inventory-row'}
+            />
+          </div>
+          <AppPagination
+            page={page}
+            limit={20}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        </div>
       )}
     </div>
   );

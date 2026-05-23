@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Ban, CheckCircle, Eye, KeyRound, MoreHorizontal, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { Ban, CheckCircle, Eye, KeyRound, MoreHorizontal, Pencil, ShieldCheck, Trash2, Search, SlidersHorizontal } from 'lucide-react';
 import { userApi, type AdminUser, type UserMutationPayload } from '../../api/user.api';
 import {
   AppBadge,
@@ -217,42 +217,47 @@ const UsersPage: React.FC = () => {
       />
 
       <AppCard noPadding>
-        <div className="flex flex-wrap items-center gap-3 p-4">
-          <div className="flex min-w-[280px] flex-1 items-center rounded-xl border border-[#D8E8FF] bg-white px-3">
-            <Input
-              className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
-              placeholder="Tim theo email/ten/username"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+        <div className="p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
           </div>
-          <AppButton onClick={() => void load()}>{t('common:actions.search')}</AppButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[280px]">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Tìm theo email/tên/username..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <AppButton onClick={() => void load()}>{t('common:actions.search')}</AppButton>
+          </div>
         </div>
       </AppCard>
 
-      <AppCard noPadding className="border-0 bg-transparent shadow-none">
-        {error && !loading ? (
-          <div className="p-4">
-            <ErrorState message={error} retry={() => void load()} />
-          </div>
-        ) : !loading && items.length === 0 ? (
-          <div className="p-4">
-            <EmptyState title={t('admin:users.empty')} description={t('admin:users.emptyFiltered')} />
-          </div>
-        ) : (
-          <>
+      {error && !loading ? (
+        <ErrorState message={error} retry={() => void load()} />
+      ) : !loading && items.length === 0 ? (
+        <EmptyState title={t('admin:users.empty')} description={t('admin:users.emptyFiltered')} />
+      ) : (
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
             <AppTable
               tableTestId="user-table"
               columns={cols}
               data={items}
               rowKey={(u) => u.id}
               loading={loading}
-              className="[&_[data-slot=table]]:min-w-[1320px] [&_tbody_tr:nth-child(even)]:bg-[#FAFCFF] [&_tbody_td+td]:border-l [&_tbody_td+td]:border-[#EAF4FF] [&_thead_th+th]:border-l [&_thead_th+th]:border-[#D8E8FF]"
+              className="[&_[data-slot=table]]:min-w-[1320px] [&_tbody_tr:nth-child(even)]:bg-muted/20"
             />
+          </div>
+          {total > 0 && (
             <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
-          </>
-        )}
-      </AppCard>
+          )}
+        </div>
+      )}
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent>

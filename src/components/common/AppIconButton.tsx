@@ -4,12 +4,12 @@ import { cn } from '@/lib/utils';
 type AppIconButtonVariant = 'view' | 'edit' | 'more' | 'delete' | 'disable' | 'success';
 
 const variantClassMap: Record<AppIconButtonVariant, string> = {
-  view: 'bg-[#EAF4FF] text-[#0068FF] border-[#B8D7FF] hover:bg-[#D8E8FF]',
-  edit: 'bg-[#EAF4FF] text-[#0068FF] border-[#B8D7FF] hover:bg-[#D8E8FF]',
-  more: 'bg-[#F8FBFF] text-[#0068FF] border-[#D8E8FF] hover:bg-[#EAF4FF]',
-  delete: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA] hover:bg-[#FEE2E2]',
-  disable: 'bg-[#FFF7ED] text-[#EA580C] border-[#FED7AA] hover:bg-[#FFEDD5]',
-  success: 'bg-[#DCFCE7] text-[#16A34A] border-[#BBF7D0] hover:bg-[#BBF7D0]',
+  view: 'bg-primary/10 text-primary border-primary/25 hover:bg-primary/20',
+  edit: 'bg-primary/10 text-primary border-primary/25 hover:bg-primary/20',
+  more: 'bg-muted text-foreground border-border hover:bg-muted/80',
+  delete: 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200 dark:bg-red-950/30 dark:text-red-300 dark:border-red-900/60',
+  disable: 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-900/60',
+  success: 'bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900/60',
 };
 
 export interface AppIconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -25,7 +25,7 @@ export const AppIconButton = React.forwardRef<HTMLButtonElement, AppIconButtonPr
       disabled={disabled}
       className={cn(
         'inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors outline-none',
-        'focus-visible:ring-2 focus-visible:ring-[#0068FF] focus-visible:ring-offset-1',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         variantClassMap[variant],
         className,

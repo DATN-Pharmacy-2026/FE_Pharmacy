@@ -19,9 +19,10 @@ import { availabilityService, toAvailabilityLabel } from '@services/public/avail
 interface ProductTableProps {
   products: Product[];
   isLoading?: boolean;
+  onEdit?: (product: Product) => void;
 }
 
-const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
+const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit }) => {
   const { t } = useTranslation('catalog');
   const location = useLocation();
   const isAdminPage = location.pathname.startsWith('/admin/');
@@ -160,16 +161,15 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading }) => {
           </Link>
 
           <Can permissions={[PERMISSIONS.PRODUCT_UPDATE]}>
-            <Link to={ROUTE_PATHS.PRODUCT_EDIT.replace(':id', item.id)}>
-              <AppIconButton
-                data-testid='product-edit-button'
-                aria-label={t('products.actions.edit')}
-                title={t('products.actions.edit')}
-                variant='edit'
-                icon={<Edit size={16} />}
-                id={`product-edit-${item.id}`}
-              />
-            </Link>
+            <AppIconButton
+              data-testid='product-edit-button'
+              aria-label={t('products.actions.edit')}
+              title={t('products.actions.edit')}
+              variant='edit'
+              icon={<Edit size={16} />}
+              onClick={() => onEdit?.(item)}
+              id={`product-edit-${item.id}`}
+            />
           </Can>
 
           <AppIconButton

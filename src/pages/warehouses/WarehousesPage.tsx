@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Pencil, Trash2 } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Check, Pencil, Trash2, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { branchApi, warehouseApi } from '@services/operation/operation.api';
 import {
@@ -35,12 +35,18 @@ const resolveWarehouseType = (warehouse: Warehouse): string => {
   return 'STANDARD';
 };
 
+const renderWarehouseTypeBadge = (warehouse: Warehouse) => {
+  const typeVal = resolveWarehouseType(warehouse);
+  if (typeVal === 'MAIN') return <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>MAIN</AppBadge>;
+  if (typeVal === 'BRANCH') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>BRANCH</AppBadge>;
+  return <AppBadge className='bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/25'>STANDARD</AppBadge>;
+};
+
 const WarehousesPage: React.FC = () => {
   const { t } = useTranslation(['common', 'admin']);
   const toast = useToast();
-  const { selectedBranchId, selectedWarehouseId, setSelectedWarehouse } = useBranchContext();
+  const { selectedBranchId, setSelectedBranch } = useBranchContext();
   const [items, setItems] = useState<Warehouse[]>([]);
-  const [branchOptions, setBranchOptions] = useState<{ label: string; value: string }[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -50,12 +56,22 @@ const WarehousesPage: React.FC = () => {
   const [editing, setEditing] = useState<Warehouse | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState<WarehouseMutationPayload>({ name: '', code: '', branchId: '', address: '', location: '', isActive: true });
+  const [branchOptions, setBranchOptions] = useState<{ value: string; label: string }[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [form, setForm] = useState<WarehouseMutationPayload>({
+    name: '',
+    code: '',
+    branchId: '',
+    address: '',
+    location: '',
+    isActive: true,
+  });
 
   const load = async () => {
     try {
       setIsLoading(true);
-      const res = await warehouseApi.list({ page, limit: 20, branchId: selectedBranchId || undefined });
+      const res = await warehouseApi.list({ page, limit: 20 });
       setItems(res.items);
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
@@ -67,19 +83,21 @@ const WarehousesPage: React.FC = () => {
     }
   };
 
-  const loadBranches = async () => {
-    try {
-      const res = await branchApi.list({ page: 1, limit: 200 });
-      setBranchOptions(res.items.map((b) => ({ value: b.id, label: b.name })));
-    } catch {
-      setBranchOptions([]);
-    }
-  };
-
   useEffect(() => {
     void load();
-    void loadBranches();
-  }, [page, selectedBranchId]);
+  }, [page]);
+
+  useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        const res = await branchApi.list({ page: 1, limit: 100 });
+        setBranchOptions(res.items.map((b) => ({ value: b.id, label: b.name })));
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    void fetchBranches();
+  }, []);
 
   const remove = async () => {
     if (!deleteTarget) return;
@@ -98,7 +116,7 @@ const WarehousesPage: React.FC = () => {
   };
 
   const save = async () => {
-    if (!form.name?.trim()) {
+    if (!form.name?.trim() || !form.branchId) {
       toast.push(t('admin:common.errors.saveFailed'), 'error');
       return;
     }
@@ -122,18 +140,25 @@ const WarehousesPage: React.FC = () => {
     }
   };
 
+  const setSelectedWarehouse = (id: string) => {
+    localStorage.setItem('pharmacy_warehouse_context_id', id);
+  };
+
+  const filteredItems = useMemo(() => {
+    return items.filter((item) => {
+      const matchesBranch = !selectedBranchId || item.branchId === selectedBranchId;
+      const matchesSearch = !searchQuery.trim() ||
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.code || '').toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesBranch && matchesSearch;
+    });
+  }, [items, selectedBranchId, searchQuery]);
+
   const cols: AppTableColumn<Warehouse>[] = [
     { header: t('labels.warehouseName'), cell: (w) => w.name },
     { header: t('labels.code'), cell: (w) => w.code || '-' },
-    {
-      header: 'Loai kho',
-      cell: (w) => (
-        <AppBadge className="border-[#B8D7FF] bg-[#EAF4FF] text-[#0052CC]">
-          {resolveWarehouseType(w)}
-        </AppBadge>
-      ),
-    },
-    { header: t('labels.branch'), cell: (w) => branchOptions.find((b) => b.value === w.branchId)?.label || w.branchId || '-' },
+    { header: t('labels.type'), cell: (w) => renderWarehouseTypeBadge(w) },
+    { header: t('labels.branch'), cell: (w) => (w as any).branch?.name || '-' },
     { header: t('labels.status'), cell: (w) => <StatusBadge status={w.isActive === false ? 'inactive' : 'active'} /> },
     {
       id: 'actions',
@@ -142,7 +167,6 @@ const WarehousesPage: React.FC = () => {
       cell: (w) => (
         <RowActions>
           <AppIconButton
-            data-testid="warehouse-row-action-edit"
             variant="edit"
             icon={<Pencil size={16} />}
             onClick={() => {
@@ -158,18 +182,14 @@ const WarehousesPage: React.FC = () => {
               setDialogOpen(true);
             }}
             title={t('actions.edit')}
-            aria-label={t('actions.edit')}
           />
           <AppIconButton
-            data-testid="warehouse-row-action-delete"
             variant="delete"
             icon={<Trash2 size={16} />}
             onClick={() => setDeleteTarget(w)}
             title={t('actions.delete')}
-            aria-label={t('actions.delete')}
           />
           <AppIconButton
-            data-testid="warehouse-row-action-select"
             variant="success"
             icon={<Check size={16} />}
             onClick={() => {
@@ -177,7 +197,6 @@ const WarehousesPage: React.FC = () => {
               toast.push(t('common:actions.selectWarehouse'), 'success');
             }}
             title={t('actions.selectWarehouse')}
-            aria-label={t('actions.selectWarehouse')}
           />
         </RowActions>
       ),
@@ -195,10 +214,9 @@ const WarehousesPage: React.FC = () => {
         actions={
           <AppButton
             variant="default"
-            data-testid="warehouse-create-button"
             onClick={() => {
               setEditing(null);
-              setForm({ name: '', code: '', branchId: selectedBranchId || '', address: '', location: '', isActive: true });
+              setForm({ name: '', code: '', branchId: '', address: '', location: '', isActive: true });
               setDialogOpen(true);
             }}
           >
@@ -207,23 +225,43 @@ const WarehousesPage: React.FC = () => {
         }
       />
 
-      <AppCard className="p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <AppInput label={t('admin:warehouses.branchContext')} value={selectedBranchId || ''} readOnly placeholder={t('admin:warehouses.noBranch')} />
-          <AppInput label={t('admin:warehouses.warehouseContext')} value={selectedWarehouseId || ''} readOnly placeholder={t('admin:warehouses.noWarehouse')} />
+      <AppCard noPadding>
+        <div className="p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <AppSelect
+              label={t('admin:warehouses.branchContext')}
+              options={[{ value: 'ALL', label: 'Tất cả chi nhánh' }, ...branchOptions]}
+              value={selectedBranchId || 'ALL'}
+              onValueChange={(val) => {
+                void setSelectedBranch(val === 'ALL' ? null : val);
+              }}
+            />
+            <AppInput
+              label={t('admin:warehouses.warehouseContext')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Nhập tên hoặc mã kho..."
+            />
+          </div>
         </div>
       </AppCard>
 
-      <AppCard noPadding className="bg-white rounded-2xl">
-        {items.length === 0 ? (
-          <EmptyState title={t('states.empty')} className="m-4" />
-        ) : (
-          <>
-            <AppTable<Warehouse> tableTestId="warehouse-table" columns={cols} data={items} rowKey={(w) => w.id} />
+      {filteredItems.length === 0 ? (
+        <EmptyState title={t('states.empty')} className="m-4" />
+      ) : (
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
+            <AppTable<Warehouse> tableTestId="warehouse-table" columns={cols} data={filteredItems} rowKey={(w) => w.id} />
+          </div>
+          {total > 0 && (
             <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
-          </>
-        )}
-      </AppCard>
+          )}
+        </div>
+      )}
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

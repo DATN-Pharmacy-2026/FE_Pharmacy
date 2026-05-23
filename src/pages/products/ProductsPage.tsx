@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { catalogService } from '@services/catalog/catalog.service';
-import { Product, PaginationMeta, QueryProductsParams } from '@services/catalog/catalog.types';
+import { Product, PaginationMeta, QueryProductsParams, CreateProductPayload } from '@services/catalog/catalog.types';
 import { AppPageHeader, AppCard, AppPagination, ErrorState, EmptyState, AppButton, LoadingState } from '@components/common';
 import { POPULAR_KEYWORDS } from '@constants/search';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -11,6 +11,9 @@ import ProductFilters from './components/ProductFilters';
 import ProductListToolbar from './components/ProductListToolbar';
 import { useSeo } from '@hooks/useSeo';
 import PublicProductGrid from './components/PublicProductGrid';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import ProductForm from './components/ProductForm';
+import { useToast } from '@stores/toast.store';
 
 const DEFAULT_LIMIT = 10;
 
@@ -35,6 +38,31 @@ const ProductsPage: React.FC = () => {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const toast = useToast();
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isFormSubmitting, setIsFormSubmitting] = useState(false);
+
+  const handleFormSubmit = async (data: CreateProductPayload) => {
+    try {
+      setIsFormSubmitting(true);
+      if (editingProduct) {
+        await catalogService.updateProduct(editingProduct.id, data);
+        toast.push('Cap nhat san pham thanh cong.', 'success');
+      } else {
+        await catalogService.createProduct(data);
+        toast.push('Tao san pham thanh cong.', 'success');
+      }
+      setIsFormOpen(false);
+      setEditingProduct(null);
+      handleRefresh();
+    } catch {
+      toast.push('Thao tac that bai. Vui long thu lai.', 'error');
+    } finally {
+      setIsFormSubmitting(false);
+    }
+  };
 
   const fetchProducts = useCallback(async (params: QueryProductsParams) => {
     try {
@@ -114,6 +142,10 @@ const ProductsPage: React.FC = () => {
             totalCount={meta.total}
             isLoading={isLoading}
             onRefresh={handleRefresh}
+            onAddClick={() => {
+              setEditingProduct(null);
+              setIsFormOpen(true);
+            }}
           />
         }
       />
@@ -142,7 +174,25 @@ const ProductsPage: React.FC = () => {
               <LoadingState variant="table" className="p-6" />
             </AppCard>
           ) : products.length > 0 ? (
-            <ProductTable products={products} isLoading={isLoading} />
+            <div className="space-y-4">
+              <ProductTable
+                products={products}
+                isLoading={isLoading}
+                onEdit={(prod) => {
+                  setEditingProduct(prod);
+                  setIsFormOpen(true);
+                }}
+              />
+              {meta.total > 0 && (
+                <AppPagination
+                  page={meta.page}
+                  total={meta.total}
+                  limit={meta.limit}
+                  totalPages={meta.totalPages}
+                  onPageChange={handlePageChange}
+                />
+              )}
+            </div>
           ) : (
             <EmptyState
               title="Khong tim thay san pham"
@@ -236,6 +286,28 @@ const ProductsPage: React.FC = () => {
             )}
           </section>
         </div>
+      )}
+      {isAdminPage && (
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogContent className="sm:max-w-6xl w-full max-h-[90vh] overflow-y-auto" data-testid={editingProduct ? 'product-edit-dialog' : 'product-create-dialog'}>
+            <DialogHeader>
+              <DialogTitle>
+                {editingProduct ? `Chinh sua san pham: ${editingProduct.name}` : 'Tao san pham moi'}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="mt-4">
+              <ProductForm
+                initialData={editingProduct || undefined}
+                onSubmit={handleFormSubmit}
+                onCancel={() => {
+                  setIsFormOpen(false);
+                  setEditingProduct(null);
+                }}
+                isLoading={isFormSubmitting}
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

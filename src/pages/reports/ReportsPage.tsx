@@ -1,9 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, FileDown, Play } from 'lucide-react';
+import { Eye, FileDown, Play, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { reportApi } from '@services/reporting/reporting.api';
-import { AppButton, AppIconButton, AppPagination, AppTable, RowActions, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
+import {
+  AppButton,
+  AppIconButton,
+  AppPagination,
+  AppTable,
+  RowActions,
+  type AppTableColumn,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  AppPageHeader,
+  AppSelect,
+  AppCard,
+} from '@components/common';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { getStatusBadgeClassName, getStatusLabel } from '@utils/statusLabels';
 
@@ -96,47 +109,87 @@ const ReportsPage: React.FC = () => {
     },
   ];
 
-  if (loading) return <LoadingState />;
+  if (loading && rows.length === 0) return <LoadingState variant="table" />;
   if (error && rows.length === 0) return <ErrorState title={t('admin:reports.title')} message={error} retry={load} />;
 
   return (
     <div data-testid="reports-page" className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t('admin:reports.title')}</h1>
-        <div className="flex gap-2">
-          <AppButton data-testid="report-create-button" onClick={createReport}>{t('actions.createReport')}</AppButton>
-          <Link to={ROUTE_PATHS.REPORT_EXPORTS}><AppButton data-testid="report-export-download-button" variant="outline" leftIcon={<FileDown size={16} />}>{t('actions.goExports')}</AppButton></Link>
+      <AppPageHeader
+        title={t('admin:reports.title')}
+        description="Báo cáo hệ thống, thống kê doanh thu và xuất nhập kho."
+        actions={
+          <div className="flex gap-2">
+            <AppButton data-testid="report-create-button" onClick={createReport}>{t('actions.createReport')}</AppButton>
+            <Link to={ROUTE_PATHS.REPORT_EXPORTS}>
+              <AppButton data-testid="report-export-download-button" variant="outline" leftIcon={<FileDown size={16} />}>
+                {t('actions.goExports')}
+              </AppButton>
+            </Link>
+          </div>
+        }
+      />
+
+      <AppCard noPadding>
+        <div className="p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <AppSelect
+              label={t('labels.type')}
+              placeholder="Chọn loại báo cáo"
+              value={reportType || 'ALL'}
+              onValueChange={(val) => {
+                setReportType(val === 'ALL' ? '' : val);
+                setPage(1);
+              }}
+              options={[
+                { value: 'ALL', label: 'Tất cả loại báo cáo' },
+                ...reportTypeOptions.map((o) => ({ value: o, label: o })),
+              ]}
+            />
+            <AppSelect
+              label={t('labels.status')}
+              placeholder="Chọn trạng thái"
+              value={status || 'ALL'}
+              onValueChange={(val) => {
+                setStatus(val === 'ALL' ? '' : val);
+                setPage(1);
+              }}
+              options={[
+                { value: 'ALL', label: 'Tất cả trạng thái' },
+                ...statusOptions.map((o) => ({ value: o, label: getStatusLabel(o) })),
+              ]}
+            />
+          </div>
+          <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
+            <AppButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setReportType('');
+                setStatus('');
+                setPage(1);
+              }}
+            >
+              Đặt lại
+            </AppButton>
+          </div>
         </div>
-      </div>
-      <div data-testid="table-filter-bar" className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        <select
-          data-testid="table-search-input"
-          className="rounded border border-slate-300 bg-white px-3 py-2"
-          value={reportType}
-          onChange={(e) => setReportType(e.target.value)}
-        >
-          <option value="">{t('labels.type')}</option>
-          {reportTypeOptions.map((option) => (
-            <option key={option} value={option}>{option}</option>
-          ))}
-        </select>
-        <select
-          data-testid="report-status-filter"
-          className="rounded border border-slate-300 bg-white px-3 py-2"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">{t('labels.status')}</option>
-          {statusOptions.map((option) => (
-            <option key={option} value={option}>{getStatusLabel(option)}</option>
-          ))}
-        </select>
-      </div>
-      {rows.length === 0 ? <EmptyState title={t('states.empty')} /> : (
-        <>
-          <AppTable<ReportRow> tableTestId="report-table" columns={cols} data={rows} rowKey={(r) => r.id} />
-          <AppPagination page={page} totalPages={totalPages} totalItems={total} pageSize={20} onPageChange={setPage} />
-        </>
+      </AppCard>
+
+      {rows.length === 0 ? (
+        <EmptyState title={t('states.empty')} />
+      ) : (
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
+            <AppTable<ReportRow> tableTestId="report-table" columns={cols} data={rows} rowKey={(r) => r.id} />
+          </div>
+          {total > 0 && (
+            <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
+          )}
+        </div>
       )}
     </div>
   );

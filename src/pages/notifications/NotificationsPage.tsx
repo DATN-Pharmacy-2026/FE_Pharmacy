@@ -2,7 +2,19 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { notificationEventApi } from '@services/notification/notification.api';
-import { ActionIconButton, AppPagination, AppTable, type AppTableColumn, ConfirmDialog, EmptyState, ErrorState, LoadingState } from '@components/common';
+import {
+  ActionIconButton,
+  AppButton,
+  AppPagination,
+  AppTable,
+  type AppTableColumn,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  AppPageHeader,
+  AppCard,
+} from '@components/common';
 import { useToast } from '@stores/toast.store';
 import { getErrorMessage } from '@utils/formatters';
 import { getStatusBadgeClassName, getStatusLabel } from '@utils/statusLabels';
@@ -85,28 +97,42 @@ const NotificationsPage: React.FC = () => {
     },
   ];
 
-  if (loading) return <LoadingState />;
+  if (loading && rows.length === 0) return <LoadingState variant="table" />;
   if (error && rows.length === 0) return <ErrorState title={t('admin:notifications.title')} message={error} retry={load} />;
 
   return (
     <div data-testid="notification-page" className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t('admin:notifications.title')}</h1>
-        <div className="flex items-center gap-2">
-          <span data-testid="notification-unread-count" className="text-sm">{getStatusLabel('UNREAD')}: {unread}</span>
-          <button data-testid="notification-mark-all-read-button" className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-slate-50" onClick={() => setConfirmMarkAll(true)}>{t('actions.markAllRead')}</button>
-        </div>
-      </div>
+      <AppPageHeader
+        title={t('admin:notifications.title')}
+        description="Xem danh sách thông báo và cảnh báo từ hệ thống."
+        actions={
+          <div className="flex items-center gap-4">
+            <span data-testid="notification-unread-count" className="text-sm font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full border border-border">
+              {getStatusLabel('UNREAD')}: {unread}
+            </span>
+            <AppButton data-testid="notification-mark-all-read-button" variant="outline" onClick={() => setConfirmMarkAll(true)}>
+              {t('actions.markAllRead')}
+            </AppButton>
+          </div>
+        }
+      />
       {rows.length === 0 ? <EmptyState title={t('states.empty')} /> : (
-        <>
-          <AppTable<any> tableTestId="notification-list" columns={cols} data={rows} rowKey={(r) => r.id} rowTestId={() => 'notification-row'} />
-          <AppPagination page={page} totalPages={totalPages} totalItems={total} pageSize={20} onPageChange={setPage} />
-        </>
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
+            <AppTable<any> tableTestId="notification-list" columns={cols} data={rows} rowKey={(r) => r.id} rowTestId={() => 'notification-row'} />
+          </div>
+          {total > 0 && (
+            <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
+          )}
+        </div>
       )}
       {detail && (
-        <div data-testid="notification-detail-drawer" className="rounded-md border border-slate-200 bg-white p-4 shadow-lg">
-          <div className="flex justify-between"><strong>{detail.title || '-'}</strong><button className="rounded px-2 py-1 text-sm hover:bg-slate-100" onClick={() => setDetail(null)}>{t('actions.close')}</button></div>
-          <div className="mt-2 whitespace-pre-wrap text-sm">{detail.message || '-'}</div>
+        <div data-testid="notification-detail-drawer" className="rounded-xl border border-border bg-card p-4 shadow-lg text-foreground mt-4">
+          <div className="flex justify-between items-center">
+            <strong className="text-base font-semibold">{detail.title || '-'}</strong>
+            <AppButton variant="ghost" size="sm" onClick={() => setDetail(null)}>{t('actions.close')}</AppButton>
+          </div>
+          <div className="mt-4 whitespace-pre-wrap text-sm text-muted-foreground border-t border-border pt-3">{detail.message || '-'}</div>
         </div>
       )}
       <ConfirmDialog

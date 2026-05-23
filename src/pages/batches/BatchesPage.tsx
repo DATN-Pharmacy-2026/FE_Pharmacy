@@ -1,16 +1,42 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { batchApi } from '@services/operation/operation.api';
-import { AppCard, AppPagination, AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
+import {
+  AppBadge,
+  AppButton,
+  AppCard,
+  AppInput,
+  AppPageHeader,
+  AppPagination,
+  AppSelect,
+  AppTable,
+  type AppTableColumn,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@components/common';
 import type { BatchRow } from '@services/operation/operation.types';
 import { toVietnameseApiError } from '@utils/api-error';
-import { formatBatchLabel, formatProductLabel } from '@utils/display-labels';
 
-const statusLabel = (expiryDate?: string) => {
-  if (!expiryDate) return { text: 'Bình thường', cls: 'text-slate-600' };
+const STATUS_OPTIONS = [
+  { label: 'Tất cả trạng thái', value: '__ALL__' },
+  { label: 'Đang hoạt động', value: 'ACTIVE' },
+  { label: 'Kiểm dịch', value: 'QUARANTINED' },
+  { label: 'Đã hết hạn', value: 'EXPIRED' },
+];
+
+const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  ACTIVE: { label: 'Hoạt động', cls: 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25' },
+  QUARANTINED: { label: 'Kiểm dịch', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25' },
+  EXPIRED: { label: 'Hết hạn', cls: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25' },
+};
+
+const getExpiryStatus = (expiryDate?: string) => {
+  if (!expiryDate) return { label: 'Không rõ', cls: 'bg-muted text-muted-foreground border-border' };
   const days = Math.ceil((new Date(expiryDate).getTime() - Date.now()) / 86400000);
-  if (days < 0) return { text: 'Đã hết hạn', cls: 'text-red-600' };
-  if (days <= 30) return { text: 'Sắp hết hạn', cls: 'text-amber-600' };
-  return { text: 'Bình thường', cls: 'text-green-600' };
+  if (days < 0) return { label: 'Đã hết hạn', cls: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25' };
+  if (days <= 30) return { label: `Còn ${days} ngày`, cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25' };
+  return { label: 'Còn hạn', cls: 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25' };
 };
 
 const BatchesPage: React.FC = () => {
@@ -20,51 +46,172 @@ const BatchesPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [q, setQ] = useState('');
 
-  const load = async () => {
+  // Draft filter state
+  const [batchNo, setBatchNo] = useState('');
+  const [productId, setProductId] = useState('');
+  const [status, setStatus] = useState('__ALL__');
+  const [expiryDateFrom, setExpiryDateFrom] = useState('');
+  const [expiryDateTo, setExpiryDateTo] = useState('');
+
+  // Applied filter state
+  const [appliedBatchNo, setAppliedBatchNo] = useState('');
+  const [appliedProductId, setAppliedProductId] = useState('');
+  const [appliedStatus, setAppliedStatus] = useState('');
+  const [appliedExpiryFrom, setAppliedExpiryFrom] = useState('');
+  const [appliedExpiryTo, setAppliedExpiryTo] = useState('');
+
+  const load = useCallback(async () => {
+    const params: Record<string, unknown> = { page, limit: 20 };
+    if (appliedBatchNo) params.batchNo = appliedBatchNo;
+    if (appliedProductId) params.productId = appliedProductId;
+    if (appliedStatus) params.status = appliedStatus;
+    if (appliedExpiryFrom) params.expiryDateFrom = appliedExpiryFrom;
+    if (appliedExpiryTo) params.expiryDateTo = appliedExpiryTo;
+
+    if (import.meta.env.DEV) {
+      console.log('[BatchesPage] GET /batches params:', params);
+    }
     try {
       setIsLoading(true);
-      const res = await batchApi.list({ page, limit: 20, q: q || undefined, sortBy: 'expiryDate', sortOrder: 'asc' });
+      const res = await batchApi.list(params);
       setItems(res.items);
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
       setError(null);
     } catch (e: any) {
+      if (import.meta.env.DEV) {
+        console.error('[BatchesPage] API error:', { status: e?.response?.status, data: e?.response?.data, params });
+      }
       setError(toVietnameseApiError(e, 'Không tải được lô/hạn dùng.'));
     } finally {
       setIsLoading(false);
     }
+  }, [page, appliedBatchNo, appliedProductId, appliedStatus, appliedExpiryFrom, appliedExpiryTo]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const handleApply = () => {
+    setAppliedBatchNo(batchNo);
+    setAppliedProductId(productId);
+    setAppliedStatus(status === '__ALL__' ? '' : status);
+    setAppliedExpiryFrom(expiryDateFrom);
+    setAppliedExpiryTo(expiryDateTo);
+    setPage(1);
   };
 
-  useEffect(() => {
-    void load();
-  }, [page]);
+  const handleReset = () => {
+    setBatchNo(''); setProductId(''); setStatus('__ALL__'); setExpiryDateFrom(''); setExpiryDateTo('');
+    setAppliedBatchNo(''); setAppliedProductId(''); setAppliedStatus(''); setAppliedExpiryFrom(''); setAppliedExpiryTo('');
+    setPage(1);
+  };
 
   const cols: AppTableColumn<BatchRow>[] = [
-    { header: 'Batch', cell: (b) => formatBatchLabel({ id: b.id, batchCode: b.batchCode, expiryDate: b.expiryDate }) },
-    { header: 'Sản phẩm', cell: (b) => formatProductLabel({ id: b.productId, name: b.productName }) },
+    { header: 'Mã lô', cell: (b) => b.batchNo || b.batchCode || b.id },
+    { header: 'Sản phẩm', cell: (b) => b.productName || b.productId || '-' },
     { header: 'Số lượng', cell: (b) => b.quantity ?? '-' },
+    { header: 'Ngày sản xuất', cell: (b) => b.manufactureDate ? new Date(b.manufactureDate).toLocaleDateString('vi-VN') : '-' },
     { header: 'Hạn dùng', cell: (b) => b.expiryDate ? new Date(b.expiryDate).toLocaleDateString('vi-VN') : '-' },
-    { header: 'Trạng thái', cell: (b) => { const s = statusLabel(b.expiryDate); return <span data-testid='batch-status-badge' className={`text-xs ${s.cls}`}>{s.text}</span>; } },
+    {
+      header: 'Hạn còn lại',
+      cell: (b) => {
+        const s = getExpiryStatus(b.expiryDate);
+        return <AppBadge data-testid="batch-status-badge" className={s.cls}>{s.label}</AppBadge>;
+      },
+    },
+    {
+      header: 'Trạng thái lô',
+      cell: (b) => {
+        const cfg = b.status ? STATUS_BADGE[b.status] : undefined;
+        if (!cfg) return <AppBadge className="bg-muted text-muted-foreground border-border">{b.status || '-'}</AppBadge>;
+        return <AppBadge className={cfg.cls}>{cfg.label}</AppBadge>;
+      },
+    },
   ];
 
-  if (isLoading) return <LoadingState />;
-  if (error) return <ErrorState title='Lô / Hạn dùng' message={error} retry={load} />;
-
   return (
-    <div data-testid='admin-batches-page' className='space-y-4'>
-      <h1 className='text-2xl font-bold'>Lô / Hạn dùng</h1>
-      <div className='grid grid-cols-1 gap-2 md:grid-cols-3'>
-        <input data-testid='table-search-input' className='rounded border px-3 py-2' placeholder='Tìm batch / sản phẩm' value={q} onChange={(e) => setQ(e.target.value)} />
-        <input data-testid='batch-expiry-filter' className='rounded border px-3 py-2' type='date' />
-        <label className='inline-flex items-center gap-2'><input data-testid='batch-near-expiry-filter' type='checkbox' /> Sắp hết hạn</label>
-      </div>
-      {items.length === 0 ? <EmptyState title='Không có lô hàng' /> : (
-        <>
-          <AppTable<BatchRow> tableTestId='admin-batch-table' columns={cols} data={items} rowKey={(b) => b.id} />
-          <AppCard noPadding><AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} /></AppCard>
-        </>
+    <div data-testid="admin-batches-page" className="space-y-5">
+      <AppPageHeader
+        title="Lô / Hạn dùng"
+        description="Theo dõi hạn sử dụng, thông tin lô hàng và cảnh báo hết hạn."
+      />
+
+      {/* Filter Panel */}
+      <AppCard noPadding>
+        <div className="p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <AppInput
+              data-testid="batch-no-filter"
+              label="Mã lô"
+              placeholder="Nhập mã lô..."
+              value={batchNo}
+              onChange={(e) => setBatchNo(e.target.value)}
+            />
+            <AppInput
+              data-testid="batch-product-filter"
+              label="Mã sản phẩm"
+              placeholder="Nhập product ID..."
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
+            />
+            <AppSelect
+              label="Trạng thái lô"
+              options={STATUS_OPTIONS}
+              value={status}
+              onValueChange={setStatus}
+            />
+            <AppInput
+              data-testid="batch-expiry-from-filter"
+              label="Hạn dùng từ"
+              type="date"
+              value={expiryDateFrom}
+              onChange={(e) => setExpiryDateFrom(e.target.value)}
+            />
+            <AppInput
+              data-testid="batch-expiry-to-filter"
+              label="Hạn dùng đến"
+              type="date"
+              value={expiryDateTo}
+              onChange={(e) => setExpiryDateTo(e.target.value)}
+            />
+          </div>
+          <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
+            <AppButton variant="ghost" size="sm" onClick={handleReset}>
+              <X size={14} className="mr-1" />
+              Đặt lại
+            </AppButton>
+            <AppButton size="sm" onClick={handleApply} disabled={isLoading}>
+              Áp dụng
+            </AppButton>
+          </div>
+        </div>
+      </AppCard>
+
+      {/* Content */}
+      {isLoading && items.length === 0 ? (
+        <AppCard noPadding>
+          <LoadingState variant="table" className="p-6" />
+        </AppCard>
+      ) : error && items.length === 0 ? (
+        <ErrorState title="Lô / Hạn dùng" message={error} retry={load} />
+      ) : items.length === 0 ? (
+        <EmptyState title="Không có lô hàng" />
+      ) : (
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
+            <AppTable<BatchRow>
+              tableTestId="admin-batch-table"
+              columns={cols}
+              data={items}
+              rowKey={(b) => b.id}
+            />
+          </div>
+          <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

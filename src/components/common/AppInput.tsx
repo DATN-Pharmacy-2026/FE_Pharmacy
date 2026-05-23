@@ -19,15 +19,16 @@ export const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
         {label && (
           <Label htmlFor={inputId}>
             {label}
-            {required && <span className="text-destructive ml-1">*</span>}
+            {required && <span className="ml-1 text-destructive">*</span>}
           </Label>
         )}
         <Input
           ref={ref}
           id={inputId}
+          aria-invalid={Boolean(error)}
           className={cn(
-            "h-10 rounded-xl border-[#D8E8FF] bg-white placeholder:text-[#94A3B8] focus-visible:ring-[#0068FF] focus-visible:border-[#0068FF]",
-            error && "border-destructive focus-visible:ring-destructive"
+            "h-10 rounded-xl border-border bg-card text-foreground placeholder:text-muted-foreground focus-visible:ring-ring focus-visible:border-ring",
+            error && "!border-destructive focus-visible:!border-destructive focus-visible:!ring-destructive/30"
           )}
           {...props}
         />

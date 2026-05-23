@@ -1,4 +1,4 @@
-﻿{
+{
   "common": {
     "errors": {
       "loadFailed": "Failed to load data.",
@@ -37,8 +37,8 @@
   "warehouses": {
     "title": "Warehouses",
     "description": "Manage warehouses by branch and operation status.",
-    "branchContext": "Branch context",
-    "warehouseContext": "Warehouse context",
+    "branchContext": "Branch",
+    "warehouseContext": "Warehouse Name/Code",
     "noBranch": "No branch selected",
     "noWarehouse": "No warehouse selected"
   },
@@ -73,6 +73,7 @@
   },
   "roles": {
     "title": "Roles",
+    "description": "Manage roles and system access permissions.",
     "loadFailed": "Failed to load roles list.",
     "empty": "No roles"
   },
@@ -89,6 +90,21 @@
     "title": "Batches/Expiry",
     "loadFailed": "Failed to load batches/expiry.",
     "empty": "No batches"
+  },
+  "purchaseOrders": {
+    "title": "Purchase Orders",
+    "loadFailed": "Failed to load purchase orders.",
+    "empty": "No purchase orders"
+  },
+  "goodsReceipts": {
+    "title": "Goods Receipts",
+    "loadFailed": "Failed to load goods receipts.",
+    "empty": "No goods receipts"
+  },
+  "stockTransfers": {
+    "title": "Stock Transfers",
+    "loadFailed": "Failed to load stock transfers.",
+    "empty": "No stock transfers"
   },
   "notifications": {
     "title": "Notifications"

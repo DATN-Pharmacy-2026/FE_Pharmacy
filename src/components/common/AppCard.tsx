@@ -28,12 +28,12 @@ export const AppCard: React.FC<AppCardProps> = ({
   ...props
 }) => {
   return (
-    <Card className={cn("rounded-2xl border border-[#D8E8FF] bg-white shadow-sm", className)} {...props}>
+    <Card className={cn("rounded-2xl border border-border bg-card shadow-sm", className)} {...props}>
       {(title || description || actions) && (
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
           <div className="space-y-1">
-            {title && <CardTitle className="text-lg font-semibold text-[#0F172A]">{title}</CardTitle>}
-            {description && <CardDescription className="text-[#64748B]">{description}</CardDescription>}
+            {title && <CardTitle className="text-lg font-semibold text-card-foreground">{title}</CardTitle>}
+            {description && <CardDescription className="text-muted-foreground">{description}</CardDescription>}
           </div>
           {actions && <div className="flex items-center space-x-2">{actions}</div>}
         </CardHeader>
@@ -41,7 +41,7 @@ export const AppCard: React.FC<AppCardProps> = ({
       <CardContent className={cn(noPadding ? "p-0" : "pt-1 pb-5 px-5")}>
         {children}
       </CardContent>
-      {footer && <CardFooter className="border-t border-[#D8E8FF] px-5 py-4">{footer}</CardFooter>}
+      {footer && <CardFooter className="border-t border-border px-5 py-4">{footer}</CardFooter>}
     </Card>
   );
 };

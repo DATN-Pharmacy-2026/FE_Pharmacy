@@ -1,6 +1,7 @@
 import apiClient from '@services/api/api-client';
 import { API_ENDPOINTS } from '@services/api/api-endpoints';
-import { unwrapPaginatedResponse, unwrapResponse } from '@services/api/response-normalizer';
+import { unwrapResponse } from '@services/api/response-normalizer';
+import type { PaginatedResponse } from '@services/api/response-normalizer';
 import type {
   BatchList,
   Branch,
@@ -23,13 +24,56 @@ import type {
   WarehouseList,
 } from './operation.types';
 
-const asPaginated = <T>(items: T[]) => ({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1 } });
+const asPaginated = <T>(items: T[]): PaginatedResponse<T> => ({
+  items,
+  meta: { page: 1, limit: 20, total: items.length, totalPages: 1 },
+});
+
+const emptyPaginated = <T>(): PaginatedResponse<T> => ({
+  items: [],
+  meta: { page: 1, limit: 20, total: 0, totalPages: 1 },
+});
+
+/**
+ * Safely unwrap a paginated response, handling edge cases where the
+ * backend might wrap data differently or return an empty / non-standard shape.
+ */
+function safePaginatedUnwrap<T>(rawData: unknown): PaginatedResponse<T> {
+  const data = unwrapResponse<unknown>(rawData);
+  if (!data || typeof data !== 'object') return emptyPaginated<T>();
+  const candidate = data as Record<string, unknown>;
+
+  // Standard shape: { items: [...], meta: {...} }
+  if (Array.isArray(candidate.items) && candidate.meta && typeof candidate.meta === 'object') {
+    const meta = candidate.meta as Record<string, unknown>;
+    return {
+      items: candidate.items as T[],
+      meta: {
+        page: Number(meta.page ?? 1),
+        limit: Number(meta.limit ?? 20),
+        total: Number(meta.total ?? 0),
+        totalPages: Number(meta.totalPages ?? 1),
+      },
+    };
+  }
+
+  // Flat array shape
+  if (Array.isArray(data)) {
+    return asPaginated<T>(data as T[]);
+  }
+
+  // Wrapped in data.data
+  if (candidate.data && typeof candidate.data === 'object') {
+    return safePaginatedUnwrap<T>(candidate.data);
+  }
+
+  return emptyPaginated<T>();
+}
 
 export const branchApi = {
   async list(params: any = {}): Promise<BranchList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.branches, { params });
-    const payload = unwrapResponse<any>(res.data);
-    return Array.isArray(payload) ? asPaginated<Branch>(payload) : unwrapPaginatedResponse<Branch>(payload);
+    return safePaginatedUnwrap<Branch>(res.data);
   },
   async remove(id: string): Promise<void> {
     await apiClient.delete(`${API_ENDPOINTS.operation.branches}/${id}`);
@@ -47,8 +91,7 @@ export const branchApi = {
 export const warehouseApi = {
   async list(params: any = {}): Promise<WarehouseList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.warehouses, { params });
-    const payload = unwrapResponse<any>(res.data);
-    return Array.isArray(payload) ? asPaginated<Warehouse>(payload) : unwrapPaginatedResponse<Warehouse>(payload);
+    return safePaginatedUnwrap<Warehouse>(res.data);
   },
   async remove(id: string): Promise<void> {
     await apiClient.delete(`${API_ENDPOINTS.operation.warehouses}/${id}`);
@@ -66,24 +109,32 @@ export const warehouseApi = {
 export const inventoryApi = {
   async list(params: any = {}): Promise<InventoryList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.inventory, { params });
-    return unwrapPaginatedResponse<InventoryRow>(res.data);
+    return safePaginatedUnwrap<InventoryRow>(res.data);
   },
 };
 
 export const batchApi = {
   async list(params: any = {}): Promise<BatchList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.batches, { params });
-    return unwrapPaginatedResponse(res.data);
+    return safePaginatedUnwrap(res.data);
   },
 };
 
 export const purchaseOrderApi = {
   async list(params: any = {}): Promise<PurchaseOrderList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.purchaseOrders, { params });
-    return unwrapPaginatedResponse<PurchaseOrder>(res.data);
+    return safePaginatedUnwrap<PurchaseOrder>(res.data);
   },
   async detail(id: string): Promise<PurchaseOrder> {
     const res = await apiClient.get(`${API_ENDPOINTS.operation.purchaseOrders}/${id}`);
+    return unwrapResponse<PurchaseOrder>(res.data);
+  },
+  async create(payload: any): Promise<PurchaseOrder> {
+    const res = await apiClient.post(API_ENDPOINTS.operation.purchaseOrders, payload);
+    return unwrapResponse<PurchaseOrder>(res.data);
+  },
+  async updateStatus(id: string, payload: { status: string; note?: string }): Promise<PurchaseOrder> {
+    const res = await apiClient.patch(`${API_ENDPOINTS.operation.purchaseOrders}/${id}/status`, payload);
     return unwrapResponse<PurchaseOrder>(res.data);
   },
 };
@@ -91,10 +142,18 @@ export const purchaseOrderApi = {
 export const goodsReceiptApi = {
   async list(params: any = {}): Promise<GoodsReceiptList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.goodsReceipts, { params });
-    return unwrapPaginatedResponse<GoodsReceipt>(res.data);
+    return safePaginatedUnwrap<GoodsReceipt>(res.data);
   },
   async detail(id: string): Promise<GoodsReceipt> {
     const res = await apiClient.get(`${API_ENDPOINTS.operation.goodsReceipts}/${id}`);
+    return unwrapResponse<GoodsReceipt>(res.data);
+  },
+  async create(payload: any): Promise<GoodsReceipt> {
+    const res = await apiClient.post(API_ENDPOINTS.operation.goodsReceipts, payload);
+    return unwrapResponse<GoodsReceipt>(res.data);
+  },
+  async updateStatus(id: string, payload: { status: string; note?: string }): Promise<GoodsReceipt> {
+    const res = await apiClient.patch(`${API_ENDPOINTS.operation.goodsReceipts}/${id}/status`, payload);
     return unwrapResponse<GoodsReceipt>(res.data);
   },
 };
@@ -102,10 +161,30 @@ export const goodsReceiptApi = {
 export const stockTransferApi = {
   async list(params: any = {}): Promise<StockTransferList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.stockTransfers, { params });
-    return unwrapPaginatedResponse<StockTransfer>(res.data);
+    return safePaginatedUnwrap<StockTransfer>(res.data);
   },
   async detail(id: string): Promise<StockTransfer> {
     const res = await apiClient.get(`${API_ENDPOINTS.operation.stockTransfers}/${id}`);
+    return unwrapResponse<StockTransfer>(res.data);
+  },
+  async create(payload: any): Promise<StockTransfer> {
+    const res = await apiClient.post(API_ENDPOINTS.operation.stockTransfers, payload);
+    return unwrapResponse<StockTransfer>(res.data);
+  },
+  async approve(id: string, payload?: { note?: string }): Promise<StockTransfer> {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.stockTransfers}/${id}/approve`, payload ?? {});
+    return unwrapResponse<StockTransfer>(res.data);
+  },
+  async ship(id: string, payload?: any): Promise<StockTransfer> {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.stockTransfers}/${id}/ship`, payload ?? {});
+    return unwrapResponse<StockTransfer>(res.data);
+  },
+  async receive(id: string, payload?: any): Promise<StockTransfer> {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.stockTransfers}/${id}/receive`, payload ?? {});
+    return unwrapResponse<StockTransfer>(res.data);
+  },
+  async cancel(id: string, payload?: { reason?: string }): Promise<StockTransfer> {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.stockTransfers}/${id}/cancel`, payload ?? {});
     return unwrapResponse<StockTransfer>(res.data);
   },
 };
@@ -128,7 +207,7 @@ export const posApi = {
 export const receiptApi = {
   async list(params: any = {}): Promise<ReceiptList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.receipts, { params });
-    return unwrapPaginatedResponse<Receipt>(res.data);
+    return safePaginatedUnwrap<Receipt>(res.data);
   },
   async detail(id: string): Promise<Receipt> {
     const res = await apiClient.get(`${API_ENDPOINTS.operation.receipts}/${id}`);

@@ -183,16 +183,18 @@ const BranchesPage: React.FC = () => {
         }
       />
 
-      <AppCard noPadding className="bg-white rounded-2xl">
-        {items.length === 0 ? (
-          <EmptyState title={t('states.empty')} className="m-4" />
-        ) : (
-          <>
+      {items.length === 0 ? (
+        <EmptyState title={t('states.empty')} className="m-4" />
+      ) : (
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
             <AppTable<Branch> tableTestId="branch-table" data={items} columns={cols} rowKey={(b) => b.id} />
+          </div>
+          {total > 0 && (
             <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
-          </>
-        )}
-      </AppCard>
+          )}
+        </div>
+      )}
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

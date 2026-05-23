@@ -1,4 +1,4 @@
-﻿{
+{
   "common": {
     "errors": {
       "loadFailed": "Không tải được dữ liệu.",
@@ -37,8 +37,8 @@
   "warehouses": {
     "title": "Kho",
     "description": "Quản lý kho theo chi nhánh và trạng thái vận hành.",
-    "branchContext": "Ngữ cảnh chi nhánh",
-    "warehouseContext": "Ngữ cảnh kho",
+    "branchContext": "Chi nhánh",
+    "warehouseContext": "Tên hoặc mã kho",
     "noBranch": "Chưa chọn chi nhánh",
     "noWarehouse": "Chưa chọn kho"
   },
@@ -73,6 +73,7 @@
   },
   "roles": {
     "title": "Vai trò",
+    "description": "Quản lý vai trò và phân quyền truy cập hệ thống.",
     "loadFailed": "Không tải được danh sách vai trò.",
     "empty": "Chưa có vai trò"
   },
@@ -89,6 +90,21 @@
     "title": "Lô/Hạn dùng",
     "loadFailed": "Không tải được lô/hạn dùng.",
     "empty": "Không có lô hàng"
+  },
+  "purchaseOrders": {
+    "title": "Phiếu đề xuất mua",
+    "loadFailed": "Không tải được danh sách phiếu đề xuất mua.",
+    "empty": "Không có phiếu đề xuất mua"
+  },
+  "goodsReceipts": {
+    "title": "Phiếu nhập kho",
+    "loadFailed": "Không tải được danh sách phiếu nhập kho.",
+    "empty": "Không có phiếu nhập kho"
+  },
+  "stockTransfers": {
+    "title": "Chuyển kho",
+    "loadFailed": "Không tải được danh sách lệnh chuyển kho.",
+    "empty": "Không có lệnh chuyển kho"
   },
   "notifications": {
     "title": "Thông báo"

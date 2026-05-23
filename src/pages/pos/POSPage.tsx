@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton, AppCard, ConfirmDialog, EmptyState } from '@components/common';
 import { catalogService } from '@services/catalog/catalog.service';
 import { posApi } from '@services/operation/operation.api';
@@ -21,7 +21,7 @@ type PosCartItem = {
 };
 
 const inputClass =
-  'w-full rounded-xl border border-[#D8E8FF] bg-white px-3 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0068FF]';
+  'w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring dark:bg-card';
 
 const POSPage: React.FC = () => {
   const { t } = useTranslation('pos');
@@ -166,10 +166,10 @@ const POSPage: React.FC = () => {
 
   return (
     <div data-testid='pos-sale-page' className='space-y-5'>
-      <h1 className='text-3xl font-bold text-[#0F172A]'>{t('sale.title')}</h1>
+      <h1 className='text-3xl font-bold text-foreground'>{t('sale.title')}</h1>
       <div className='grid grid-cols-1 gap-5 lg:grid-cols-2'>
         <AppCard className='space-y-4 p-5'>
-          <h2 className='text-lg font-semibold text-[#0F172A]'>{t('sale.searchTitle')}</h2>
+          <h2 className='text-lg font-semibold text-foreground'>{t('sale.searchTitle')}</h2>
           <div className='space-y-3'>
             <input
               ref={searchRef}
@@ -197,9 +197,9 @@ const POSPage: React.FC = () => {
 
           <div data-testid='pos-product-result-list' className='space-y-2.5 pt-1'>
             {results.map((product) => (
-              <div key={product.id} data-testid='pos-product-result-item' className='flex items-center justify-between rounded-xl border border-[#D8E8FF] bg-white p-3'>
+              <div key={product.id} data-testid='pos-product-result-item' className='flex items-center justify-between rounded-xl border border-border bg-card p-3'>
                 <div>
-                  <div className='font-medium'>{product.name}</div>
+                  <div className='font-medium text-foreground'>{product.name}</div>
                   <div className='text-xs text-muted-foreground'>{product.sku || '-'}</div>
                   <div data-testid='pos-stock-status' className='text-xs text-muted-foreground'>
                     {t('sale.stockHint')}
@@ -214,20 +214,20 @@ const POSPage: React.FC = () => {
         </AppCard>
 
         <AppCard className='space-y-4 p-5'>
-          <h2 className='text-lg font-semibold text-[#0F172A]'>{t('sale.cart')}</h2>
+          <h2 className='text-lg font-semibold text-foreground'>{t('sale.cart')}</h2>
           <div data-testid='pos-cart' className='space-y-2'>
             {cartItems.map((item) => (
-              <div key={item.productId} data-testid='pos-cart-item' className='grid grid-cols-12 items-center gap-2 border-b border-[#EAF4FF] pb-2.5'>
-                <div className='col-span-5 text-sm'>{item.name}</div>
+              <div key={item.productId} data-testid='pos-cart-item' className='grid grid-cols-12 items-center gap-2 border-b border-border/60 pb-2.5'>
+                <div className='col-span-5 text-sm text-foreground'>{item.name}</div>
                 <input
                   data-testid='pos-cart-quantity-input'
-                  className='col-span-2 rounded-lg border border-[#D8E8FF] px-2 py-1.5 text-sm'
+                  className='col-span-2 rounded-lg border border-border bg-card text-foreground px-2 py-1.5 text-sm'
                   type='number'
                   min={1}
                   value={item.quantity}
                   onChange={(e) => updateQuantity(item.productId, Number(e.target.value || 1))}
                 />
-                <div className='col-span-3 text-sm'>{formatCurrencyVnd(item.subtotal)}</div>
+                <div className='col-span-3 text-sm text-foreground'>{formatCurrencyVnd(item.subtotal)}</div>
                 <button data-testid='pos-cart-remove-button' className='col-span-2 text-sm font-medium text-red-600 hover:text-red-700' onClick={() => removeItem(item.productId)}>
                   {t('actions.delete', { ns: 'common' })}
                 </button>
@@ -235,10 +235,10 @@ const POSPage: React.FC = () => {
             ))}
           </div>
           <div className='space-y-1.5 pt-1'>
-            <div data-testid='pos-cart-subtotal' className='text-sm text-[#475569]'>
+            <div data-testid='pos-cart-subtotal' className='text-sm text-muted-foreground'>
               {t('sale.quantity')}: {totalQuantity}
             </div>
-            <div data-testid='pos-cart-total' className='text-2xl font-bold text-[#0052CC]'>
+            <div data-testid='pos-cart-total' className='text-2xl font-bold text-primary'>
               {t('sale.total')}: {formatCurrencyVnd(total)}
             </div>
           </div>
@@ -275,7 +275,7 @@ const POSPage: React.FC = () => {
                   onChange={(e) => setCashReceived(e.target.value)}
                   placeholder={t('sale.cashReceived')}
                 />
-                <div data-testid='pos-change-amount' className='text-sm'>
+                <div data-testid='pos-change-amount' className='text-sm text-foreground'>
                   {t('sale.changeAmount')}: {formatCurrencyVnd(changeAmount)}
                 </div>
               </>
@@ -296,7 +296,7 @@ const POSPage: React.FC = () => {
           </div>
           {saleError && <div data-testid='pos-sale-error-message' className='text-sm text-red-600'>{saleError}</div>}
           {saleSuccess && (
-            <div data-testid='pos-sale-success-message' className='rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-700'>
+            <div data-testid='pos-sale-success-message' className='rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400'>
               {t('sale.saleSuccess')}
               <div data-testid='pos-created-order-code'>{t('sale.orderCode')}: {saleSuccess.orderId || '-'}</div>
               {saleSuccess.receiptId && (

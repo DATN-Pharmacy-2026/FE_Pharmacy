@@ -12,12 +12,14 @@ interface ProductListToolbarProps {
   totalCount?: number;
   isLoading?: boolean;
   onRefresh: () => void;
+  onAddClick?: () => void;
 }
 
 const ProductListToolbar: React.FC<ProductListToolbarProps> = ({
   totalCount,
   isLoading,
   onRefresh,
+  onAddClick,
 }) => {
   const { t } = useTranslation('catalog');
   const navigate = useNavigate();
@@ -58,7 +60,7 @@ const ProductListToolbar: React.FC<ProductListToolbarProps> = ({
               data-testid="product-create-button"
               id="products-create-btn"
               size="sm"
-              onClick={() => navigate(ROUTE_PATHS.PRODUCT_NEW)}
+              onClick={onAddClick}
             >
               <Plus size={15} />
               {t('products.actions.create')}

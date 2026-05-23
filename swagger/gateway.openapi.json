@@ -1,0 +1,374 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/services": {
+      "get": {
+        "operationId": "HealthController_getServicesHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/docs/gateway/routes": {
+      "get": {
+        "operationId": "DocsController_getRoutes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GatewayApiGroupDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gateway route groups and service ownership",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/docs/gateway/services": {
+      "get": {
+        "operationId": "DocsController_getServices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GatewayServiceTargetDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gateway internal service targets (safe view)",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/docs/gateway/conventions": {
+      "get": {
+        "operationId": "DocsController_getConventions",
+        "parameters": [
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "description": "Optional correlation ID. Gateway reuses if provided; otherwise generates one.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer <accessToken>. Gateway forwards this header to internal services.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayStandardResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gateway API conventions for frontend integration",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/{path}": {
+      "get": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      },
+      "post": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_post",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      },
+      "put": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_put",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      },
+      "delete": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_delete",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      },
+      "patch": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_patch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      },
+      "options": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      },
+      "head": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_head",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      },
+      "search": {
+        "description": "Forwards /api route groups to internal services. The /api prefix is preserved for downstream services.",
+        "operationId": "ProxyController_proxy_search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Gateway proxy entrypoint",
+        "tags": [
+          "gateway",
+          "identity proxy",
+          "commerce proxy",
+          "operation proxy",
+          "reporting proxy",
+          "notification proxy"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "gateway API",
+    "description": "OpenAPI spec for gateway",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "GatewayApiGroupDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "targetService": {
+            "type": "string"
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "authRequired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group",
+          "description",
+          "targetService",
+          "routes",
+          "authRequired"
+        ]
+      },
+      "GatewayServiceTargetDto": {
+        "type": "object",
+        "properties": {
+          "serviceName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "healthPath": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "serviceName",
+          "url",
+          "healthPath"
+        ]
+      },
+      "GatewayStandardResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "timestamp"
+        ]
+      }
+    }
+  }
+}

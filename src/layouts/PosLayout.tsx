@@ -13,42 +13,42 @@ const PosLayout: React.FC = () => {
   const { logout, user } = useAuth();
 
   return (
-    <div className='min-h-screen bg-slate-100' data-testid='pos-layout'>
-      <header data-testid='pos-header' className='border-b bg-white'>
+    <div className='min-h-screen bg-background text-foreground' data-testid='pos-layout'>
+      <header data-testid='pos-header' className='border-b border-border bg-card'>
         <div className='mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3'>
           <div className='flex flex-wrap items-center gap-3'>
-            <Link to={ROUTE_PATHS.POS_SALE} className='text-lg font-bold'>
+            <Link to={ROUTE_PATHS.POS_SALE} className='text-lg font-bold text-foreground'>
               {t('pos:layout.title')}
             </Link>
-            <span className='rounded-xl bg-slate-100 px-3 py-2 text-xs'>{t('pos:layout.cashier')}: {user?.fullName || user?.username || '-'}</span>
-            <span data-testid='pos-current-branch' className='rounded-xl bg-slate-100 px-3 py-2 text-xs'>
+            <span className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>{t('pos:layout.cashier')}: {user?.fullName || user?.username || '-'}</span>
+            <span data-testid='pos-current-branch' className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>
               {t('pos:layout.branch')}: {selectedBranchId || '-'}
             </span>
-            <span data-testid='pos-current-warehouse' className='rounded-xl bg-slate-100 px-3 py-2 text-xs'>
+            <span data-testid='pos-current-warehouse' className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>
               {t('pos:layout.warehouse')}: {selectedWarehouseId || '-'}
             </span>
           </div>
           <div className='flex flex-wrap items-center gap-4 text-sm'>
-            <Link data-testid='pos-back-admin-button' to={ROUTE_PATHS.ADMIN_DASHBOARD} className='font-medium text-slate-700 hover:text-primary'>
+            <Link data-testid='pos-back-admin-button' to={ROUTE_PATHS.ADMIN_DASHBOARD} className='font-medium text-muted-foreground hover:text-primary'>
               {t('pos:layout.backToAdmin')}
             </Link>
             <PermissionGate permissions={['pos.access']} hideWhenDenied>
-              <Link data-testid='pos-switch-branch-button' to={ROUTE_PATHS.POS_SELECT_BRANCH} className='hover:text-primary'>
+              <Link data-testid='pos-switch-branch-button' to={ROUTE_PATHS.POS_SELECT_BRANCH} className='text-muted-foreground hover:text-primary'>
                 {t('pos:layout.switchBranch')}
               </Link>
             </PermissionGate>
             <PermissionGate permissions={['pos.access', 'pos.sell']} hideWhenDenied>
-              <Link data-testid='pos-menu-item-sale' to={ROUTE_PATHS.POS_SALE} className='hover:text-primary'>
+              <Link data-testid='pos-menu-item-sale' to={ROUTE_PATHS.POS_SALE} className='text-muted-foreground hover:text-primary'>
                 {t('pos:layout.shift')}
               </Link>
             </PermissionGate>
             <PermissionGate permissions={['pos.access']} hideWhenDenied>
-              <Link data-testid='pos-menu-item-receipts' to={ROUTE_PATHS.POS_RECEIPTS} className='hover:text-primary'>
+              <Link data-testid='pos-menu-item-receipts' to={ROUTE_PATHS.POS_RECEIPTS} className='text-muted-foreground hover:text-primary'>
                 {t('pos:layout.receipts')}
               </Link>
             </PermissionGate>
             <PermissionGate permissions={['pos.access', 'pos.shift.view']} hideWhenDenied>
-              <span data-testid='pos-menu-item-shift' className='text-slate-600'>
+              <span data-testid='pos-menu-item-shift' className='text-muted-foreground'>
                 {t('pos:layout.orders')}
               </span>
             </PermissionGate>

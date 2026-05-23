@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import apiClient from '@services/api/api-client';
 import { API_ENDPOINTS } from '@services/api/api-endpoints';
 import { unwrapResponse } from '@services/api/response-normalizer';
-import { AppCard, AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
+import { AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState, AppPageHeader } from '@components/common';
 import { useTranslation } from 'react-i18next';
 
 interface RoleRow {
@@ -51,13 +51,16 @@ const RolesPage: React.FC = () => {
 
   return (
     <div data-testid="roles-page" className="space-y-4">
-      <h1 className="text-2xl font-bold">{t('admin:roles.title')}</h1>
+      <AppPageHeader
+        title={t('admin:roles.title')}
+        description={t('admin:roles.description')}
+      />
       {rows.length === 0 ? (
         <EmptyState title={t('admin:roles.empty')} />
       ) : (
-        <AppCard noPadding>
+        <div className="glass-card overflow-x-auto rounded-2xl">
           <AppTable<RoleRow> tableTestId="roles-table" columns={columns} data={rows} rowKey={(row) => row.id} />
-        </AppCard>
+        </div>
       )}
     </div>
   );

@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Eye } from 'lucide-react';
+import { Eye, SlidersHorizontal } from 'lucide-react';
 import {
   AppBadge,
   AppCard,
-  AppFilterPanel,
   AppIconButton,
   AppPageHeader,
   AppPagination,
@@ -13,6 +12,8 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  AppSelect,
+  AppButton,
   type AppTableColumn,
 } from '@components/common';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -41,17 +42,17 @@ const OrdersPage: React.FC = () => {
 
   const renderOrderStatusBadge = (statusValue?: string) => {
     const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'COMPLETED') return <AppBadge className='bg-green-100 text-green-700 border-green-200'>COMPLETED</AppBadge>;
-    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-100 text-blue-700 border-blue-200'>CONFIRMED</AppBadge>;
-    if (value === 'CANCELED') return <AppBadge className='bg-red-100 text-red-700 border-red-200'>CANCELED</AppBadge>;
-    return <AppBadge className='bg-amber-100 text-amber-700 border-amber-200'>PENDING</AppBadge>;
+    if (value === 'COMPLETED') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>COMPLETED</AppBadge>;
+    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>CONFIRMED</AppBadge>;
+    if (value === 'CANCELED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>CANCELED</AppBadge>;
+    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>PENDING</AppBadge>;
   };
 
   const renderPaymentStatusBadge = (statusValue?: string) => {
     const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'PAID') return <AppBadge className='bg-green-100 text-green-700 border-green-200'>PAID</AppBadge>;
-    if (value === 'FAILED') return <AppBadge className='bg-red-100 text-red-700 border-red-200'>FAILED</AppBadge>;
-    return <AppBadge className='bg-amber-100 text-amber-700 border-amber-200'>PENDING</AppBadge>;
+    if (value === 'PAID') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>PAID</AppBadge>;
+    if (value === 'FAILED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>FAILED</AppBadge>;
+    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>PENDING</AppBadge>;
   };
 
   const load = async () => {
@@ -75,7 +76,7 @@ const OrdersPage: React.FC = () => {
       setTotalPages(res.meta.totalPages);
       setError(null);
     } catch {
-      setError(t('admin:orders.loadFailed'));
+      setError(t('common:states.unavailable'));
     } finally {
       setIsLoading(false);
     }
@@ -83,56 +84,30 @@ const OrdersPage: React.FC = () => {
 
   useEffect(() => {
     void load();
-  }, [page, status, paymentStatus, isPublicOrders]);
+  }, [page, status, paymentStatus]);
 
   const cols: AppTableColumn<Order>[] = [
+    { header: t('admin:orders.fields.orderNo'), cell: (o) => o.code || '-' },
+    { header: t('common:labels.status'), cell: (o) => renderOrderStatusBadge(o.status) },
+    { header: t('admin:orders.fields.paymentStatus'), cell: (o) => renderPaymentStatusBadge(o.paymentStatus) },
     {
-      header: t('common:labels.code'),
-      cell: (o) => <span data-testid={isPublicOrders ? 'public-order-code' : undefined}>{o.code || o.id}</span>,
-    },
-    {
-      header: t('common:labels.status'),
-      cell: (o) => (
-        <span data-testid={isPublicOrders ? 'public-order-status' : undefined}>
-          {renderOrderStatusBadge(o.status)}
-        </span>
-      ),
-    },
-    {
-      header: 'Thanh toan',
-      cell: (o) => (
-        <span data-testid={isPublicOrders ? 'public-payment-status' : undefined}>
-          {renderPaymentStatusBadge(o.paymentStatus)}
-        </span>
-      ),
-    },
-    {
-      header: 'Duyet toa',
+      header: t('admin:orders.fields.prescriptionReviewStatus'),
       cell: (o) => (
         <span data-testid={isPublicOrders ? 'public-prescription-review-status' : undefined}>
           {o.prescriptionReviewStatus || 'NO_PRESCRIPTION_REQUIRED'}
         </span>
       ),
     },
-    {
-      header: t('common:labels.amount'),
-      cell: (o) => <span className='font-bold text-[#0052CC]'>{formatCurrencyVnd(o.totalAmount || 0)}</span>,
-    },
+    { header: t('common:labels.amount'), cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
     { header: t('common:labels.created'), cell: (o) => formatDateTime(o.createdAt) },
     {
       id: 'actions',
-      header: t('common:labels.actions'),
+      header: <span className='sr-only'>{t('common:labels.actions')}</span>,
       className: 'text-right',
       cell: (o) => (
         <RowActions>
           <Link to={detailPath.replace(':id', o.id)}>
-            <AppIconButton
-              data-testid='order-detail-button'
-              variant='view'
-              icon={<Eye size={16} />}
-              aria-label={t('common:actions.view')}
-              title={t('common:actions.view')}
-            />
+            <AppIconButton variant='view' icon={<Eye size={16} />} title={t('common:actions.view')} aria-label={t('common:actions.view')} />
           </Link>
         </RowActions>
       ),
@@ -152,49 +127,64 @@ const OrdersPage: React.FC = () => {
             : 'Theo doi don hang, trang thai xu ly va thanh toan.'
         }
       />
-      <AppFilterPanel
-        onReset={() => {
-          setStatus('');
-          setPaymentStatus('');
-          setPage(1);
-        }}
-      >
-        <select
-          data-testid='order-status-filter'
-          className='h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900'
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value=''>{t('common:labels.status')}</option>
-          <option value='PENDING'>Cho xu ly</option>
-          <option value='CONFIRMED'>Da xac nhan</option>
-          <option value='COMPLETED'>Hoan tat</option>
-          <option value='CANCELED'>Da huy</option>
-        </select>
-        <select
-          data-testid='order-payment-status-filter'
-          className='h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900'
-          value={paymentStatus}
-          onChange={(e) => {
-            setPaymentStatus(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value=''>{t('common:labels.method')}</option>
-          <option value='PENDING'>Dang cho</option>
-          <option value='PAID'>Da thanh toan</option>
-          <option value='FAILED'>That bai</option>
-        </select>
-      </AppFilterPanel>
-
       <AppCard noPadding>
-        {items.length === 0 ? (
-          <EmptyState title={t('admin:orders.empty')} description={t('admin:orders.emptyFiltered')} className='m-4' />
-        ) : (
-          <>
+        <div className="p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <SlidersHorizontal size={16} className="text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <AppSelect
+              placeholder={t('common:labels.status')}
+              value={status || 'ALL'}
+              onValueChange={(val) => {
+                setStatus(val === 'ALL' ? '' : val);
+                setPage(1);
+              }}
+              options={[
+                { value: 'ALL', label: 'Tất cả trạng thái' },
+                { value: 'PENDING', label: 'Chờ xử lý' },
+                { value: 'CONFIRMED', label: 'Đã xác nhận' },
+                { value: 'COMPLETED', label: 'Hoàn tất' },
+                { value: 'CANCELED', label: 'Đã hủy' }
+              ]}
+            />
+            <AppSelect
+              placeholder={t('common:labels.method')}
+              value={paymentStatus || 'ALL'}
+              onValueChange={(val) => {
+                setPaymentStatus(val === 'ALL' ? '' : val);
+                setPage(1);
+              }}
+              options={[
+                { value: 'ALL', label: 'Tất cả thanh toán' },
+                { value: 'PENDING', label: 'Đang chờ' },
+                { value: 'PAID', label: 'Đã thanh toán' },
+                { value: 'FAILED', label: 'Thất bại' }
+              ]}
+            />
+          </div>
+          <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
+            <AppButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setStatus('');
+                setPaymentStatus('');
+                setPage(1);
+              }}
+            >
+              Đặt lại
+            </AppButton>
+          </div>
+        </div>
+      </AppCard>
+
+      {items.length === 0 ? (
+        <EmptyState title={t('admin:orders.empty')} description={t('admin:orders.emptyFiltered')} className='m-4' />
+      ) : (
+        <div className="space-y-4">
+          <div className="glass-card overflow-x-auto rounded-2xl">
             <div data-testid={isPublicOrders ? 'public-order-list' : undefined}>
               <AppTable<Order>
                 tableTestId='order-table'
@@ -204,10 +194,12 @@ const OrdersPage: React.FC = () => {
                 rowTestId={isPublicOrders ? (() => 'public-order-item') : undefined}
               />
             </div>
+          </div>
+          {total > 0 && (
             <AppPagination page={page} limit={limit} total={total} totalPages={totalPages} onPageChange={setPage} />
-          </>
-        )}
-      </AppCard>
+          )}
+        </div>
+      )}
     </div>
   );
 

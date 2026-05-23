@@ -78,7 +78,7 @@ const SettingsPage: React.FC = () => {
       header: t('labels.value'),
       cell: (r) =>
         isSensitive(r.key || '') ? (
-          <span data-testid='setting-sensitive-mask' className='inline-flex items-center gap-2 text-slate-500'>
+          <span data-testid='setting-sensitive-mask' className='inline-flex items-center gap-2 text-muted-foreground'>
             <EyeOff size={14} />
             ••••••
           </span>
@@ -92,9 +92,9 @@ const SettingsPage: React.FC = () => {
       header: 'Quyen',
       cell: (r) =>
         isSensitive(r.key || '') ? (
-          <AppBadge className='bg-amber-100 text-amber-700 border-amber-200'>Sensitive</AppBadge>
+          <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>Sensitive</AppBadge>
         ) : (
-          <AppBadge className='bg-blue-100 text-blue-700 border-blue-200'>Standard</AppBadge>
+          <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>Standard</AppBadge>
         ),
     },
     {
@@ -134,8 +134,8 @@ const SettingsPage: React.FC = () => {
       <AppPageHeader title={t('admin:settings.title')} description={t('admin:settings.description')} />
 
       {!canManageSettings && (
-        <AppCard className='p-4 border-amber-200 bg-amber-50'>
-          <div className='flex items-center gap-2 text-amber-800'>
+        <AppCard className='p-4 border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400'>
+          <div className='flex items-center gap-2'>
             <Lock size={16} />
             <p data-testid='settings-readonly-notice' className='text-sm'>
               Ban chi co quyen xem. Cac field nhay cam duoc an va tat ca hanh dong sua/luu bi vo hieu hoa.
@@ -146,20 +146,20 @@ const SettingsPage: React.FC = () => {
 
       <div className='grid grid-cols-1 gap-3 md:grid-cols-3'>
         <AppCard className='p-4'>
-          <p className='text-sm text-[#64748B]'>Tong settings</p>
-          <p className='text-2xl font-bold text-[#0F172A]'>{stats.total}</p>
+          <p className='text-sm text-muted-foreground'>Tong settings</p>
+          <p className='text-2xl font-bold text-foreground'>{stats.total}</p>
         </AppCard>
         <AppCard className='p-4'>
-          <p className='text-sm text-[#64748B]'>Sensitive fields</p>
-          <p className='text-2xl font-bold text-amber-700'>{stats.sensitive}</p>
+          <p className='text-sm text-muted-foreground'>Sensitive fields</p>
+          <p className='text-2xl font-bold text-amber-600 dark:text-amber-400'>{stats.sensitive}</p>
         </AppCard>
         <AppCard className='p-4'>
-          <p className='text-sm text-[#64748B]'>Editable</p>
-          <p className='text-2xl font-bold text-[#0052CC]'>{stats.editable}</p>
+          <p className='text-sm text-muted-foreground'>Editable</p>
+          <p className='text-2xl font-bold text-primary'>{stats.editable}</p>
         </AppCard>
       </div>
 
-      <AppCard noPadding className='bg-white rounded-2xl'>
+      <AppCard noPadding>
         {rows.length === 0 ? (
           <EmptyState title={t('states.empty')} />
         ) : (

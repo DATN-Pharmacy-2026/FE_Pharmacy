@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppButton, AppCard } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
@@ -39,7 +39,7 @@ const PosSelectBranchPage: React.FC = () => {
 
   if (branches.length === 0) {
     return (
-      <div data-testid='pos-select-branch-page' className='rounded border bg-white p-4'>
+      <div data-testid='pos-select-branch-page' className='rounded-xl border border-border bg-card p-4 text-foreground'>
         <p data-testid='pos-no-branch-message'>Không có chi nhánh được phân quyền.</p>
       </div>
     );
@@ -54,13 +54,13 @@ const PosSelectBranchPage: React.FC = () => {
 
   return (
     <div data-testid='pos-select-branch-page' className='space-y-4'>
-      <h1 className='text-2xl font-bold'>Chọn chi nhánh và kho</h1>
+      <h1 className='text-2xl font-bold text-foreground'>Chọn chi nhánh và kho</h1>
       <AppCard className='space-y-4'>
         <div className='space-y-2'>
-          <label className='text-sm font-medium'>Chi nhánh</label>
+          <label className='text-sm font-medium text-foreground'>Chi nhánh</label>
           <select
             data-testid='pos-branch-select'
-            className='w-full rounded border px-3 py-2'
+            className='w-full rounded-xl border border-border bg-card text-foreground px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             value={branchId}
             onChange={(e) => {
               setBranchId(e.target.value);
@@ -68,7 +68,7 @@ const PosSelectBranchPage: React.FC = () => {
             }}
           >
             {branches.map((branch) => (
-              <option key={branch.id} value={branch.id}>
+              <option key={branch.id} value={branch.id} className='bg-card text-foreground'>
                 {formatBranchLabel(branch)}
               </option>
             ))}
@@ -76,22 +76,22 @@ const PosSelectBranchPage: React.FC = () => {
         </div>
 
         <div className='space-y-2'>
-          <label className='text-sm font-medium'>Kho</label>
+          <label className='text-sm font-medium text-foreground'>Kho</label>
           <select
             data-testid='pos-warehouse-select'
-            className='w-full rounded border px-3 py-2'
+            className='w-full rounded-xl border border-border bg-card text-foreground px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'
             value={warehouseId}
             onChange={(e) => setWarehouseId(e.target.value)}
             disabled={warehouseOptions.length === 0}
           >
             {warehouseOptions.map((warehouse) => (
-              <option key={warehouse.id} value={warehouse.id}>
+              <option key={warehouse.id} value={warehouse.id} className='bg-card text-foreground'>
                 {formatWarehouseLabel(warehouse, branchMap.get(warehouse.branchId || ''))}
               </option>
             ))}
           </select>
           {warehouseOptions.length === 0 && (
-            <p className='text-xs text-amber-700'>Không có kho phù hợp với chi nhánh đã chọn.</p>
+            <p className='text-xs text-amber-600 dark:text-amber-400'>Không có kho phù hợp với chi nhánh đã chọn.</p>
           )}
         </div>
 

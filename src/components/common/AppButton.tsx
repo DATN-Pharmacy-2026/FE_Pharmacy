@@ -1,9 +1,9 @@
 import React from 'react';
-import { Button, ButtonProps } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export interface AppButtonProps extends ButtonProps {
+export interface AppButtonProps extends React.ComponentProps<typeof Button> {
   loading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;

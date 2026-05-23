@@ -1,20 +1,20 @@
 .admin-template {
-  background: #f4f9ff;
+  background: hsl(var(--background));
 }
 
 .admin-template [data-testid="admin-sidebar"] {
-  background: #f8fbff;
-  border-right: 1px solid #d8e8ff;
+  background: hsl(var(--card));
+  border-right: 1px solid hsl(var(--border));
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 .admin-template [data-testid="admin-header"] {
-  background: #ffffff;
-  border-bottom: 1px solid #d8e8ff;
+  background: hsl(var(--background));
+  border-bottom: 1px solid hsl(var(--border));
 }
 
 .admin-template main {
-  background: #f4f9ff;
+  background: hsl(var(--background));
 }
 
 .admin-template .admin-content-wrap {
@@ -27,14 +27,14 @@
 
 .admin-template .admin-content-wrap h1,
 .admin-template .admin-content-wrap h2 {
-  color: #0f172a;
+  color: hsl(var(--foreground));
 }
 
 .admin-template .admin-content-wrap p {
-  color: #64748b;
+  color: hsl(var(--muted-foreground));
 }
 
 .admin-template .admin-content-wrap .rounded-xl,
 .admin-template .admin-content-wrap .rounded-2xl {
-  border-color: #d8e8ff;
+  border-color: hsl(var(--border));
 }

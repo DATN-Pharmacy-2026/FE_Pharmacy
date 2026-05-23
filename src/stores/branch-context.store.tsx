@@ -16,7 +16,6 @@ import {
   getFirstWarehouse,
 } from '@utils/branch-context';
 import { storage } from '@utils/storage';
-import { isValidUuid } from '@utils/uuid';
 import { branchApi, warehouseApi } from '@services/operation/operation.api';
 
 type BranchContextAction =
@@ -96,20 +95,22 @@ export const BranchContext = createContext<BranchContextType | undefined>(undefi
 
 export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(branchContextReducer, initialState);
+  const isValidScopeId = (id: string | null | undefined): id is string =>
+    typeof id === 'string' && id.trim().length > 0;
 
   const persistBranch = (id: string | null) => {
-    if (id && isValidUuid(id)) storage.setSelectedBranchId(id);
+    if (isValidScopeId(id)) storage.setSelectedBranchId(id);
     else storage.removeSelectedBranchId();
   };
 
   const persistWarehouse = (id: string | null) => {
-    if (id && isValidUuid(id)) storage.setSelectedWarehouseId(id);
+    if (isValidScopeId(id)) storage.setSelectedWarehouseId(id);
     else storage.removeSelectedWarehouseId();
   };
 
   const loadWarehouses = useCallback(
     async (branchId?: string | null) => {
-      const scopedBranchId = branchId && isValidUuid(branchId) ? branchId : undefined;
+      const scopedBranchId = isValidScopeId(branchId) ? branchId : undefined;
       dispatch({ type: 'SET_WAREHOUSE_LOADING', payload: true });
       dispatch({ type: 'SET_WAREHOUSE_ERROR', payload: null });
       try {
@@ -126,7 +127,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
         const currentWarehouse = storage.getSelectedWarehouseId();
         const validCurrent =
-          currentWarehouse && isValidUuid(currentWarehouse) && isWarehouseAllowed(mapped, currentWarehouse)
+          currentWarehouse && isWarehouseAllowed(mapped, currentWarehouse)
             ? currentWarehouse
             : null;
 
@@ -162,7 +163,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
       const currentBranch = storage.getSelectedBranchId();
       const validCurrent =
-        currentBranch && isValidUuid(currentBranch) && isBranchAllowed(mapped, currentBranch) ? currentBranch : null;
+        currentBranch && isBranchAllowed(mapped, currentBranch) ? currentBranch : null;
       const nextBranchId = validCurrent ?? (mapped.length === 1 ? mapped[0].id : getDefaultBranch(mapped)?.id ?? null);
 
       dispatch({
@@ -235,7 +236,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
 
         const currentBranchRaw = storage.getSelectedBranchId();
-        const currentBranch = currentBranchRaw && isValidUuid(currentBranchRaw) ? currentBranchRaw : null;
+        const currentBranch = isValidScopeId(currentBranchRaw) ? currentBranchRaw : null;
         const selectedBranchId =
           currentBranch && isBranchAllowed(branches, currentBranch)
             ? currentBranch
@@ -249,7 +250,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
           const allWarehouses = await warehouseApi.list({
             page: 1,
             limit: 100,
-            branchId: selectedBranchId && isValidUuid(selectedBranchId) ? selectedBranchId : undefined,
+            branchId: isValidScopeId(selectedBranchId) ? selectedBranchId : undefined,
           });
           const mappedWarehouses = allWarehouses.items.map((w) => ({
             id: w.id,
@@ -265,7 +266,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         }
 
         const currentWarehouseRaw = storage.getSelectedWarehouseId();
-        const currentWarehouse = currentWarehouseRaw && isValidUuid(currentWarehouseRaw) ? currentWarehouseRaw : null;
+        const currentWarehouse = isValidScopeId(currentWarehouseRaw) ? currentWarehouseRaw : null;
         const selectedWarehouseId =
           currentWarehouse && isWarehouseAllowed(warehouses, currentWarehouse)
             ? currentWarehouse
@@ -288,7 +289,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         persistBranch(selectedBranchId);
         persistWarehouse(selectedWarehouseId);
 
-        if (selectedBranchId && isValidUuid(selectedBranchId)) {
+        if (isValidScopeId(selectedBranchId)) {
           await loadWarehouses(selectedBranchId);
         } else {
           dispatch({ type: 'SET_WAREHOUSES', payload: [] });
@@ -316,7 +317,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   const setSelectedBranch = useCallback(
     async (id: string | null) => {
-      const nextBranchId = id && isValidUuid(id) && isBranchAllowed(state.branches, id) ? id : null;
+      const nextBranchId = isValidScopeId(id) && isBranchAllowed(state.branches, id) ? id : null;
       dispatch({ type: 'SET_BRANCH', payload: nextBranchId });
       persistBranch(nextBranchId);
       dispatch({ type: 'SET_WAREHOUSE', payload: null });
@@ -330,7 +331,7 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const setSelectedWarehouse = useCallback(
     (id: string | null) => {
       const nextWarehouseId =
-        id && isValidUuid(id) && isWarehouseAllowed(state.warehouses, id) ? id : null;
+        isValidScopeId(id) && isWarehouseAllowed(state.warehouses, id) ? id : null;
       dispatch({ type: 'SET_WAREHOUSE', payload: nextWarehouseId });
       persistWarehouse(nextWarehouseId);
       window.dispatchEvent(new CustomEvent('warehouse:changed', { detail: { warehouseId: nextWarehouseId } }));
@@ -347,12 +348,12 @@ export const BranchProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const branchId = state.selectedBranchId;
     const warehouseId = state.selectedWarehouseId;
 
-    if (!branchId || !isValidUuid(branchId) || !isBranchAllowed(state.branches, branchId)) {
+    if (!isValidScopeId(branchId) || !isBranchAllowed(state.branches, branchId)) {
       persistBranch(null);
       dispatch({ type: 'SET_BRANCH', payload: null });
     }
 
-    if (!warehouseId || !isValidUuid(warehouseId) || !isWarehouseAllowed(state.warehouses, warehouseId)) {
+    if (!isValidScopeId(warehouseId) || !isWarehouseAllowed(state.warehouses, warehouseId)) {
       persistWarehouse(null);
       dispatch({ type: 'SET_WAREHOUSE', payload: null });
     }

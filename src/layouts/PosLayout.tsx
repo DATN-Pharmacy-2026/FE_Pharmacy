@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 const PosLayout: React.FC = () => {
   const { t } = useTranslation(['pos', 'common']);
-  const { selectedBranchId, selectedWarehouseId } = useBranchContext();
+  const { selectedBranchName, selectedWarehouseName } = useBranchContext();
   const { logout, user } = useAuth();
 
   return (
@@ -22,10 +22,10 @@ const PosLayout: React.FC = () => {
             </Link>
             <span className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>{t('pos:layout.cashier')}: {user?.fullName || user?.username || '-'}</span>
             <span data-testid='pos-current-branch' className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>
-              {t('pos:layout.branch')}: {selectedBranchId || '-'}
+              {t('pos:layout.branch')}: {selectedBranchName || '-'}
             </span>
             <span data-testid='pos-current-warehouse' className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>
-              {t('pos:layout.warehouse')}: {selectedWarehouseId || '-'}
+              {t('pos:layout.warehouse')}: {selectedWarehouseName || '-'}
             </span>
           </div>
           <div className='flex flex-wrap items-center gap-4 text-sm'>

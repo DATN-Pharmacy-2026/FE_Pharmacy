@@ -140,6 +140,9 @@ export const purchaseOrderApi = {
     const res = await apiClient.patch(`${API_ENDPOINTS.operation.purchaseOrders}/${id}/status`, payload);
     return unwrapResponse<PurchaseOrder>(res.data);
   },
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`${API_ENDPOINTS.operation.purchaseOrders}/${id}`);
+  },
 };
 
 export const goodsReceiptApi = {
@@ -158,6 +161,9 @@ export const goodsReceiptApi = {
   async updateStatus(id: string, payload: { status: string; note?: string }): Promise<GoodsReceipt> {
     const res = await apiClient.patch(`${API_ENDPOINTS.operation.goodsReceipts}/${id}/status`, payload);
     return unwrapResponse<GoodsReceipt>(res.data);
+  },
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`${API_ENDPOINTS.operation.goodsReceipts}/${id}`);
   },
 };
 

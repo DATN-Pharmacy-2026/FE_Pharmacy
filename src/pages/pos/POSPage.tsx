@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton, AppCard, ConfirmDialog, EmptyState } from '@components/common';
 import { catalogService } from '@services/catalog/catalog.service';
-import { posApi } from '@services/operation/operation.api';
+import { inventoryApi, posApi } from '@services/operation/operation.api';
+import { userApi } from '@/api/user.api';
 import type { Product } from '@services/catalog/catalog.types';
 import { useToast } from '@stores/toast.store';
 import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
@@ -41,6 +42,7 @@ const POSPage: React.FC = () => {
   const [saleError, setSaleError] = useState('');
   const [saleSuccess, setSaleSuccess] = useState<{ receiptId?: string; orderId?: string } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [productAvailableMap, setProductAvailableMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
     searchRef.current?.focus();
@@ -64,7 +66,31 @@ const POSPage: React.FC = () => {
         search: query || undefined,
         barcode: barcode || undefined,
       });
-      setResults(data.items);
+      const rawItems = data.items;
+      if (!selectedWarehouseId) {
+        setResults(rawItems);
+        return;
+      }
+
+      const stockChecks = await Promise.all(
+        rawItems.map(async (product) => {
+          const inv = await inventoryApi.list({
+            page: 1,
+            limit: 100,
+            warehouseId: selectedWarehouseId,
+            productId: product.id,
+          });
+          const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
+          return { productId: product.id, available };
+        }),
+      );
+
+      const nextAvailableMap: Record<string, number> = {};
+      stockChecks.forEach((entry) => {
+        nextAvailableMap[entry.productId] = entry.available;
+      });
+      setProductAvailableMap(nextAvailableMap);
+      setResults(rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0));
     } catch (error) {
       push(getErrorMessage(error), 'error');
       setResults([]);
@@ -74,9 +100,18 @@ const POSPage: React.FC = () => {
   };
 
   const addProduct = (product: Product) => {
+    const available = productAvailableMap[product.id];
+    if (available !== undefined && available <= 0) {
+      push('San pham da het hang tai kho dang chon.', 'error');
+      return;
+    }
     setCartItems((prev) => {
       const found = prev.find((item) => item.productId === product.id);
       if (found) {
+        if (available !== undefined && found.quantity >= available) {
+          push(`So luong toi da co the ban: ${available}`, 'error');
+          return prev;
+        }
         return prev.map((item) =>
           item.productId === product.id
             ? { ...item, quantity: item.quantity + 1, subtotal: (item.quantity + 1) * item.unitPrice }
@@ -100,9 +135,14 @@ const POSPage: React.FC = () => {
 
   const updateQuantity = (productId: string, quantity: number) => {
     const validQty = Math.max(1, quantity);
+    const available = productAvailableMap[productId];
+    const nextQty = available !== undefined ? Math.min(validQty, Math.max(available, 1)) : validQty;
+    if (available !== undefined && validQty > available) {
+      push(`So luong toi da co the ban: ${available}`, 'error');
+    }
     setCartItems((prev) =>
       prev.map((item) =>
-        item.productId === productId ? { ...item, quantity: validQty, subtotal: validQty * item.unitPrice } : item,
+        item.productId === productId ? { ...item, quantity: nextQty, subtotal: nextQty * item.unitPrice } : item,
       ),
     );
   };
@@ -112,6 +152,31 @@ const POSPage: React.FC = () => {
   };
 
   const clearCart = () => setCartItems([]);
+
+  const ensureCustomerUserId = async (): Promise<string | undefined> => {
+    const normalizedPhone = customerPhone.replace(/\D/g, '');
+    if (!normalizedPhone) return undefined;
+
+    const customerEmail = `pos-${normalizedPhone}@customer.local`;
+    const customerUsername = `pos_${normalizedPhone}`;
+    const fallbackName = customerName.trim() || `Khach ${normalizedPhone}`;
+
+    const existing = await userApi.list({ page: 1, limit: 20, search: customerEmail });
+    const matched = existing.items.find((user) => user.email?.toLowerCase() === customerEmail.toLowerCase());
+    if (matched?.id) return matched.id;
+
+    const created = await userApi.create({
+      username: customerUsername,
+      email: customerEmail,
+      fullName: fallbackName,
+      phone: normalizedPhone,
+      password: 'Pos@123456',
+      roleCode: 'CUSTOMER',
+      status: 'ACTIVE',
+    });
+
+    return created.id;
+  };
 
   const submitSale = async () => {
     setSaleError('');
@@ -132,6 +197,7 @@ const POSPage: React.FC = () => {
 
     try {
       setIsSubmitting(true);
+      const customerUserId = await ensureCustomerUserId();
       const payload = {
         items: cartItems.map((item) => ({
           productId: item.productId,
@@ -139,8 +205,7 @@ const POSPage: React.FC = () => {
           unitPrice: item.unitPrice,
         })),
         paymentMethod,
-        customerName: customerName || undefined,
-        customerPhone: customerPhone || undefined,
+        customerUserId,
       };
       const result = await posApi.submit(payload);
       setSaleSuccess({ receiptId: result.receiptId, orderId: result.id });
@@ -150,7 +215,6 @@ const POSPage: React.FC = () => {
     } catch (error) {
       const message = getErrorMessage(error);
       setSaleError(message);
-      push(message, 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -202,7 +266,7 @@ const POSPage: React.FC = () => {
                   <div className='font-medium text-foreground'>{product.name}</div>
                   <div className='text-xs text-muted-foreground'>{product.sku || '-'}</div>
                   <div data-testid='pos-stock-status' className='text-xs text-muted-foreground'>
-                    {t('sale.stockHint')}
+                    {t('sale.stockHint')} ({productAvailableMap[product.id] ?? 0})
                   </div>
                 </div>
                 <AppButton data-testid='pos-add-product-button' size='sm' onClick={() => addProduct(product)}>

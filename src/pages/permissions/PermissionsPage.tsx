@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import apiClient from '@services/api/api-client';
 import { API_ENDPOINTS } from '@services/api/api-endpoints';
 import { unwrapResponse } from '@services/api/response-normalizer';
-import { AppCard, AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
+import { AppCard, AppPageHeader, AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
 
 interface PermissionRow {
   id: string;
@@ -14,6 +15,7 @@ interface PermissionRow {
 }
 
 const PermissionsPage: React.FC = () => {
+  const { t } = useTranslation(['admin', 'common']);
   const [rows, setRows] = useState<PermissionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +28,7 @@ const PermissionsPage: React.FC = () => {
       setRows(Array.isArray(payload) ? payload : payload?.items || []);
       setError(null);
     } catch {
-      setError('Khong tai duoc danh sach quyen.');
+      setError(t('admin:permissions.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -37,21 +39,21 @@ const PermissionsPage: React.FC = () => {
   }, []);
 
   const columns: AppTableColumn<PermissionRow>[] = [
-    { header: 'Ma quyen', cell: (row) => row.code || '-' },
-    { header: 'Ten quyen', cell: (row) => row.name || '-' },
-    { header: 'Module', cell: (row) => row.module || '-' },
-    { header: 'Action', cell: (row) => row.action || '-' },
-    { header: 'Ngay tao', cell: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString('vi-VN') : '-') },
+    { header: t('common:labels.code'), cell: (row) => row.code || '-' },
+    { header: t('common:labels.name'), cell: (row) => row.name || '-' },
+    { header: t('admin:permissions.columns.module'), cell: (row) => row.module || '-' },
+    { header: t('admin:permissions.columns.action'), cell: (row) => row.action || '-' },
+    { header: t('common:labels.created'), cell: (row) => (row.createdAt ? new Date(row.createdAt).toLocaleString('vi-VN') : '-') },
   ];
 
   if (loading) return <LoadingState />;
-  if (error) return <ErrorState title="Quyen" message={error} retry={load} />;
+  if (error) return <ErrorState title={t('admin:permissions.title')} message={error} retry={load} />;
 
   return (
     <div data-testid="permissions-page" className="space-y-4">
-      <h1 className="text-2xl font-bold">Quyen</h1>
+      <AppPageHeader title={t('admin:permissions.title')} />
       {rows.length === 0 ? (
-        <EmptyState title="Chua co quyen" />
+        <EmptyState title={t('admin:permissions.empty')} />
       ) : (
         <AppCard noPadding>
           <AppTable<PermissionRow> tableTestId="permissions-table" columns={columns} data={rows} rowKey={(row) => row.id} />
@@ -62,4 +64,3 @@ const PermissionsPage: React.FC = () => {
 };
 
 export default PermissionsPage;
-

@@ -1,16 +1,18 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { PackagePlus } from 'lucide-react';
 import { catalogService } from '@services/catalog/catalog.service';
 import { CreateProductPayload } from '@services/catalog/catalog.types';
 import ProductForm from './components/ProductForm';
 import { ROUTE_PATHS } from '@routes/route-paths';
-import { PackagePlus } from 'lucide-react';
 import { useToast } from '@stores/toast.store';
 
 const ProductCreatePage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
+  const { t } = useTranslation(['catalog', 'common']);
 
   const handleSubmit = async (data: CreateProductPayload) => {
     try {
@@ -18,7 +20,7 @@ const ProductCreatePage: React.FC = () => {
       const newProduct = await catalogService.createProduct(data);
       navigate(ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', newProduct.id));
     } catch {
-      toast.push('Thao tác thất bại. Vui lòng thử lại.', 'error');
+      toast.push(t('common:states.failure'), 'error');
     } finally {
       setIsLoading(false);
     }
@@ -29,19 +31,14 @@ const ProductCreatePage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 flex items-center">
           <PackagePlus size={24} className="mr-2 text-blue-600" />
-          Create New Product
+          {t('products.createPage.title')}
         </h1>
-        <p className="text-gray-600">Add a new pharmaceutical product to the catalog.</p>
+        <p className="text-gray-600">{t('products.createPage.description')}</p>
       </div>
 
-      <ProductForm 
-        onSubmit={handleSubmit} 
-        onCancel={() => navigate(ROUTE_PATHS.PRODUCTS)} 
-        isLoading={isLoading} 
-      />
+      <ProductForm onSubmit={handleSubmit} onCancel={() => navigate(ROUTE_PATHS.PRODUCTS)} isLoading={isLoading} />
     </div>
   );
 };
 
 export default ProductCreatePage;
-

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
@@ -143,9 +143,9 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
 
           <div>
             <Select value={categoryId || ALL_VALUE} onValueChange={(val) => setCategoryId(val === ALL_VALUE ? '' : val)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Tat ca danh muc" /></SelectTrigger>
+              <SelectTrigger className="w-full"><SelectValue placeholder={t('products.filters.allCategories')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_VALUE}>Tat ca danh muc</SelectItem>
+                <SelectItem value={ALL_VALUE}>{t('products.filters.allCategories')}</SelectItem>
                 {categories.map((cat) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -153,9 +153,9 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
 
           <div>
             <Select value={brandId || ALL_VALUE} onValueChange={(val) => setBrandId(val === ALL_VALUE ? '' : val)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Tat ca thuong hieu" /></SelectTrigger>
+              <SelectTrigger className="w-full"><SelectValue placeholder={t('products.filters.allBrands')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_VALUE}>Tat ca thuong hieu</SelectItem>
+                <SelectItem value={ALL_VALUE}>{t('products.filters.allBrands')}</SelectItem>
                 {brands.map((brand) => <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -163,35 +163,35 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
 
           {!isAdminPage && (
             <>
-              <Input type="number" min={0} placeholder="Gia tu" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
-              <Input type="number" min={0} placeholder="Gia den" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+              <Input type="number" min={0} placeholder={t('products.filters.minPrice')} value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
+              <Input type="number" min={0} placeholder={t('products.filters.maxPrice')} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
               <div>
                 <Select value={availability || ALL_VALUE} onValueChange={(val) => setAvailability(val === ALL_VALUE ? '' : val)}>
-                  <SelectTrigger className="w-full"><SelectValue placeholder="Tinh trang" /></SelectTrigger>
+                  <SelectTrigger className="w-full"><SelectValue placeholder={t('products.filters.availability')} /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={ALL_VALUE}>Tat ca tinh trang</SelectItem>
-                    <SelectItem value="in_stock">Con hang</SelectItem>
-                    <SelectItem value="out_of_stock">Het hang</SelectItem>
-                    <SelectItem value="consult">Can tu van</SelectItem>
+                    <SelectItem value={ALL_VALUE}>{t('products.filters.allAvailabilities')}</SelectItem>
+                    <SelectItem value="in_stock">{t('products.filters.availabilityInStock')}</SelectItem>
+                    <SelectItem value="out_of_stock">{t('products.filters.availabilityOutOfStock')}</SelectItem>
+                    <SelectItem value="consult">{t('products.filters.availabilityConsult')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <Select value={sortBy} onValueChange={(val) => setSortBy(val as 'name' | 'price' | 'createdAt')}>
-                  <SelectTrigger className="w-full"><SelectValue placeholder="Sap xep theo" /></SelectTrigger>
+                  <SelectTrigger className="w-full"><SelectValue placeholder={t('products.filters.sortBy')} /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="createdAt">Moi nhat</SelectItem>
-                    <SelectItem value="price">Gia</SelectItem>
-                    <SelectItem value="name">Ten</SelectItem>
+                    <SelectItem value="createdAt">{t('products.filters.sortNewest')}</SelectItem>
+                    <SelectItem value="price">{t('products.filters.sortPrice')}</SelectItem>
+                    <SelectItem value="name">{t('products.filters.sortName')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <Select value={sortOrder} onValueChange={(val) => setSortOrder(val as 'asc' | 'desc')}>
-                  <SelectTrigger className="w-full"><SelectValue placeholder="Thu tu" /></SelectTrigger>
+                  <SelectTrigger className="w-full"><SelectValue placeholder={t('products.filters.sortOrder')} /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="desc">Giam dan</SelectItem>
-                    <SelectItem value="asc">Tang dan</SelectItem>
+                    <SelectItem value="desc">{t('products.filters.sortDesc')}</SelectItem>
+                    <SelectItem value="asc">{t('products.filters.sortAsc')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -215,7 +215,7 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
           <div className="flex items-start gap-2">
             <Checkbox id="products-filter-prescription" checked={requiresPrescription} onCheckedChange={(checked) => setRequiresPrescription(!!checked)} />
             <Label htmlFor="products-filter-prescription" className="cursor-pointer select-none text-sm leading-5">
-              Thuoc ke don
+              {t('products.prescription.required')}
             </Label>
           </div>
 

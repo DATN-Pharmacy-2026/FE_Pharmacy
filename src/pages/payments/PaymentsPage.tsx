@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -27,8 +27,7 @@ const PaymentsPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  // Filter states
+
   const [status, setStatus] = useState('');
   const [method, setMethod] = useState('');
   const [orderId, setOrderId] = useState('');
@@ -44,13 +43,12 @@ const PaymentsPage: React.FC = () => {
         status: status || undefined,
         method: method || undefined,
       });
-      
-      // Client-side filtering of orderId if search is input
+
       let filtered = res.items;
       if (orderId.trim()) {
-        filtered = filtered.filter(p => p.orderId?.toLowerCase().includes(orderId.toLowerCase().trim()));
+        filtered = filtered.filter((p) => p.orderId?.toLowerCase().includes(orderId.toLowerCase().trim()));
       }
-      
+
       setItems(filtered);
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
@@ -68,11 +66,11 @@ const PaymentsPage: React.FC = () => {
   }, [page, status, method, orderId]);
 
   const cols: AppTableColumn<Payment>[] = [
-    { header: 'ID', cell: (p) => p.id },
-    { header: 'Order', cell: (p) => p.orderId || '-' },
+    { header: t('common:labels.id'), cell: (p) => p.id },
+    { header: t('common:labels.order'), cell: (p) => p.orderId || '-' },
     { header: t('common:labels.amount'), cell: (p) => formatCurrencyVnd(p.amount || 0) },
-    { header: 'Method', cell: (p) => getStatusLabel(p.method || '') },
-    { header: 'Provider', cell: (p) => p.provider || '-' },
+    { header: t('common:labels.method'), cell: (p) => getStatusLabel(p.method || '') },
+    { header: t('common:labels.provider'), cell: (p) => p.provider || '-' },
     {
       header: t('common:labels.status'),
       cell: (p) => (
@@ -90,19 +88,19 @@ const PaymentsPage: React.FC = () => {
     <div data-testid="payment-list-page" className="space-y-4">
       <AppPageHeader
         title={t('admin:payments.title')}
-        description="Quản lý lịch sử và trạng thái thanh toán đơn hàng."
+        description={t('admin:payments.description')}
       />
 
       <AppCard noPadding>
         <div className="p-4">
           <div className="mb-4 flex items-center gap-2">
             <SlidersHorizontal size={16} className="text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+            <span className="text-sm font-semibold text-foreground">{t('admin:payments.filterTitle')}</span>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <AppInput
-              label="Mã đơn hàng"
-              placeholder="Nhập mã đơn hàng..."
+              label={t('admin:payments.fields.orderCode')}
+              placeholder={t('admin:payments.placeholders.orderCode')}
               value={orderId}
               onChange={(e) => {
                 setOrderId(e.target.value);
@@ -110,34 +108,34 @@ const PaymentsPage: React.FC = () => {
               }}
             />
             <AppSelect
-              label="Trạng thái"
-              placeholder="Chọn trạng thái"
+              label={t('common:labels.status')}
+              placeholder={t('admin:payments.placeholders.status')}
               value={status || 'ALL'}
               onValueChange={(val) => {
                 setStatus(val === 'ALL' ? '' : val);
                 setPage(1);
               }}
               options={[
-                { value: 'ALL', label: 'Tất cả trạng thái' },
-                { value: 'PENDING', label: 'Đang chờ' },
-                { value: 'COMPLETED', label: 'Hoàn tất' },
-                { value: 'FAILED', label: 'Thất bại' }
+                { value: 'ALL', label: t('admin:payments.options.allStatuses') },
+                { value: 'PENDING', label: getStatusLabel('PENDING') },
+                { value: 'COMPLETED', label: getStatusLabel('COMPLETED') },
+                { value: 'FAILED', label: getStatusLabel('FAILED') },
               ]}
             />
             <AppSelect
-              label="Phương thức"
-              placeholder="Chọn phương thức"
+              label={t('common:labels.method')}
+              placeholder={t('admin:payments.placeholders.method')}
               value={method || 'ALL'}
               onValueChange={(val) => {
                 setMethod(val === 'ALL' ? '' : val);
                 setPage(1);
               }}
               options={[
-                { value: 'ALL', label: 'Tất cả phương thức' },
-                { value: 'CASH', label: 'Tiền mặt' },
-                { value: 'COD', label: 'COD' },
-                { value: 'BANK_TRANSFER', label: 'Chuyển khoản' },
-                { value: 'VNPAY', label: 'VNPAY' }
+                { value: 'ALL', label: t('admin:payments.options.allMethods') },
+                { value: 'CASH', label: getStatusLabel('CASH') },
+                { value: 'COD', label: getStatusLabel('COD') },
+                { value: 'BANK_TRANSFER', label: t('admin:payments.options.bankTransfer') },
+                { value: 'VNPAY', label: 'VNPAY' },
               ]}
             />
           </div>
@@ -152,7 +150,7 @@ const PaymentsPage: React.FC = () => {
                 setPage(1);
               }}
             >
-              Đặt lại
+              {t('common:actions.reset')}
             </AppButton>
           </div>
         </div>
@@ -175,4 +173,3 @@ const PaymentsPage: React.FC = () => {
 };
 
 export default PaymentsPage;
-

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, FileDown, Play, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +32,16 @@ const ReportsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [reportType, setReportType] = useState('');
-  const reportTypeOptions = ['SALES_SUMMARY', 'INVENTORY_STATUS', 'ORDER_PERFORMANCE', 'CUSTOMER_ACTIVITY'];
+  const [reportTypeOptions, setReportTypeOptions] = useState<string[]>([
+    'SALES_SUMMARY',
+    'SALES_DETAIL',
+    'MARGIN_ANALYSIS',
+    'PROFIT_AND_LOSS',
+    'PAYMENT_RECONCILIATION',
+    'INVENTORY_SUMMARY',
+    'STOCK_TRANSFER',
+    'GOODS_RECEIPT',
+  ]);
   const statusOptions = ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'];
 
   const load = async () => {
@@ -54,6 +63,19 @@ const ReportsPage: React.FC = () => {
   useEffect(() => {
     void load();
   }, [page, status, reportType]);
+
+  useEffect(() => {
+    const loadTypes = async () => {
+      try {
+        const res = await reportApi.types();
+        const next = (res?.items || []).map((i) => i.code).filter(Boolean);
+        if (next.length > 0) setReportTypeOptions(next);
+      } catch {
+        // keep local fallback options
+      }
+    };
+    void loadTypes();
+  }, []);
 
   const createReport = async () => {
     try {
@@ -116,7 +138,7 @@ const ReportsPage: React.FC = () => {
     <div data-testid="reports-page" className="space-y-4">
       <AppPageHeader
         title={t('admin:reports.title')}
-        description="Báo cáo hệ thống, thống kê doanh thu và xuất nhập kho."
+        description={t('admin:reports.description')}
         actions={
           <div className="flex gap-2">
             <AppButton data-testid="report-create-button" onClick={createReport}>{t('actions.createReport')}</AppButton>
@@ -133,32 +155,32 @@ const ReportsPage: React.FC = () => {
         <div className="p-4">
           <div className="mb-4 flex items-center gap-2">
             <SlidersHorizontal size={16} className="text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+            <span className="text-sm font-semibold text-foreground">{t('admin:reports.filterTitle')}</span>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <AppSelect
               label={t('labels.type')}
-              placeholder="Chọn loại báo cáo"
+              placeholder={t('admin:reports.placeholders.reportType')}
               value={reportType || 'ALL'}
               onValueChange={(val) => {
                 setReportType(val === 'ALL' ? '' : val);
                 setPage(1);
               }}
               options={[
-                { value: 'ALL', label: 'Tất cả loại báo cáo' },
+                { value: 'ALL', label: t('admin:reports.options.allReportTypes') },
                 ...reportTypeOptions.map((o) => ({ value: o, label: o })),
               ]}
             />
             <AppSelect
               label={t('labels.status')}
-              placeholder="Chọn trạng thái"
+              placeholder={t('admin:reports.placeholders.status')}
               value={status || 'ALL'}
               onValueChange={(val) => {
                 setStatus(val === 'ALL' ? '' : val);
                 setPage(1);
               }}
               options={[
-                { value: 'ALL', label: 'Tất cả trạng thái' },
+                { value: 'ALL', label: t('admin:reports.options.allStatuses') },
                 ...statusOptions.map((o) => ({ value: o, label: getStatusLabel(o) })),
               ]}
             />
@@ -173,7 +195,7 @@ const ReportsPage: React.FC = () => {
                 setPage(1);
               }}
             >
-              Đặt lại
+              {t('common:actions.reset')}
             </AppButton>
           </div>
         </div>

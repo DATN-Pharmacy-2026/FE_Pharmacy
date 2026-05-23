@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { notificationEventApi } from '@services/notification/notification.api';
@@ -13,7 +13,6 @@ import {
   ErrorState,
   LoadingState,
   AppPageHeader,
-  AppCard,
 } from '@components/common';
 import { useToast } from '@stores/toast.store';
 import { getErrorMessage } from '@utils/formatters';
@@ -74,8 +73,8 @@ const NotificationsPage: React.FC = () => {
   };
 
   const cols: AppTableColumn<any>[] = [
-    { header: 'Title', cell: (n) => n.title || '-' },
-    { header: 'Severity', cell: (n) => n.severity || '-' },
+    { header: t('admin:notifications.table.title'), cell: (n) => n.title || '-' },
+    { header: t('admin:notifications.table.severity'), cell: (n) => n.severity || '-' },
     {
       header: t('labels.status'),
       cell: (n) => {
@@ -83,7 +82,7 @@ const NotificationsPage: React.FC = () => {
         return <span className={`rounded-full px-2 py-1 text-xs font-medium ${getStatusBadgeClassName(status)}`}>{getStatusLabel(status)}</span>;
       },
     },
-    { header: t('labels.created'), cell: (n) => n.createdAt ? new Date(n.createdAt).toLocaleString('vi-VN') : '-' },
+    { header: t('labels.created'), cell: (n) => (n.createdAt ? new Date(n.createdAt).toLocaleString('vi-VN') : '-') },
     {
       id: 'actions',
       header: t('labels.actions'),
@@ -104,7 +103,7 @@ const NotificationsPage: React.FC = () => {
     <div data-testid="notification-page" className="space-y-4">
       <AppPageHeader
         title={t('admin:notifications.title')}
-        description="Xem danh sách thông báo và cảnh báo từ hệ thống."
+        description={t('admin:notifications.description')}
         actions={
           <div className="flex items-center gap-4">
             <span data-testid="notification-unread-count" className="text-sm font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full border border-border">
@@ -116,21 +115,23 @@ const NotificationsPage: React.FC = () => {
           </div>
         }
       />
-      {rows.length === 0 ? <EmptyState title={t('states.empty')} /> : (
+      {rows.length === 0 ? (
+        <EmptyState title={t('states.empty')} />
+      ) : (
         <div className="space-y-4">
           <div className="glass-card overflow-x-auto rounded-2xl">
             <AppTable<any> tableTestId="notification-list" columns={cols} data={rows} rowKey={(r) => r.id} rowTestId={() => 'notification-row'} />
           </div>
-          {total > 0 && (
-            <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
-          )}
+          {total > 0 && <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />}
         </div>
       )}
       {detail && (
         <div data-testid="notification-detail-drawer" className="rounded-xl border border-border bg-card p-4 shadow-lg text-foreground mt-4">
           <div className="flex justify-between items-center">
             <strong className="text-base font-semibold">{detail.title || '-'}</strong>
-            <AppButton variant="ghost" size="sm" onClick={() => setDetail(null)}>{t('actions.close')}</AppButton>
+            <AppButton variant="ghost" size="sm" onClick={() => setDetail(null)}>
+              {t('actions.close')}
+            </AppButton>
           </div>
           <div className="mt-4 whitespace-pre-wrap text-sm text-muted-foreground border-t border-border pt-3">{detail.message || '-'}</div>
         </div>
@@ -138,7 +139,10 @@ const NotificationsPage: React.FC = () => {
       <ConfirmDialog
         isOpen={confirmMarkAll}
         onClose={() => setConfirmMarkAll(false)}
-        onConfirm={async () => { await markAll(); setConfirmMarkAll(false); }}
+        onConfirm={async () => {
+          await markAll();
+          setConfirmMarkAll(false);
+        }}
         title={t('confirm.markAllReadTitle')}
         description={t('confirm.markAllReadDescription')}
         cancelText={t('actions.cancel')}

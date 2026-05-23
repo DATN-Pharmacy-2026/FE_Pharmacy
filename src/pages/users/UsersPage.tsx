@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { Ban, CheckCircle, Eye, KeyRound, MoreHorizontal, Pencil, ShieldCheck, Trash2, Search, SlidersHorizontal } from 'lucide-react';
 import { userApi, type AdminUser, type UserMutationPayload } from '../../api/user.api';
 import {
@@ -23,9 +23,6 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@stores/toast.store';
 import { formatDateTime } from '@utils/formatters';
 import { useTranslation } from 'react-i18next';
-
-const unsupported = 'Chuc nang chua ho tro trong demo.';
-const failed = 'Thao tac that bai. Vui long thu lai.';
 
 const UsersPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
@@ -68,23 +65,23 @@ const UsersPage: React.FC = () => {
 
   const submit = async () => {
     if (!form.email || !String(form.email).includes('@') || !(form.fullName || form.name)) {
-      toast.push('Du lieu khong hop le. Vui long kiem tra lai.', 'error');
+      toast.push(t('admin:users.messages.invalidData'), 'error');
       return;
     }
     try {
       setSubmitting(true);
       if (editing) {
         await userApi.update(editing.id, form);
-        toast.push('Cap nhat nguoi dung thanh cong.', 'success');
+        toast.push(t('admin:users.messages.updateSuccess'), 'success');
       } else {
         await userApi.create(form);
-        toast.push('Tao nguoi dung thanh cong.', 'success');
+        toast.push(t('admin:users.messages.createSuccess'), 'success');
       }
       setFormOpen(false);
       setEditing(null);
       await load();
     } catch (e: any) {
-      toast.push(e?.response?.status === 404 || e?.response?.status === 405 ? unsupported : failed, 'error');
+      toast.push(e?.response?.status === 404 || e?.response?.status === 405 ? t('common:states.unavailable') : t('common:states.failure'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -97,7 +94,7 @@ const UsersPage: React.FC = () => {
       toast.push(success, 'success');
       await load();
     } catch (e: any) {
-      toast.push(e?.response?.status === 404 || e?.response?.status === 405 ? unsupported : failed, 'error');
+      toast.push(e?.response?.status === 404 || e?.response?.status === 405 ? t('common:states.unavailable') : t('common:states.failure'), 'error');
     } finally {
       setActionLoadingId(null);
     }
@@ -107,22 +104,22 @@ const UsersPage: React.FC = () => {
     const inactive = u.isActive === false || u.status === 'INACTIVE';
     return (
       <AppBadge className={inactive ? 'bg-red-100 text-red-700 border-red-200' : 'bg-green-100 text-green-700 border-green-200'}>
-        {inactive ? 'INACTIVE' : 'ACTIVE'}
+        {inactive ? t('common:status.INACTIVE') : t('common:status.ACTIVE')}
       </AppBadge>
     );
   };
 
   const cols = useMemo<AppTableColumn<AdminUser>[]>(() => [
-    { header: 'Ten', cell: (u) => u.fullName || u.name || u.username || '-' },
-    { header: 'Email', cell: (u) => u.email || '-' },
-    { header: 'Dien thoai', cell: (u) => u.phone || '-' },
-    { header: 'Vai tro', cell: (u) => u.role || u.roleCode || '-' },
-    { header: 'Chi nhanh', cell: (u) => u.branchId || '-' },
-    { header: 'Trang thai', cell: statusBadge },
-    { header: 'Ngay tao', cell: (u) => formatDateTime(u.createdAt) },
+    { header: t('common:labels.name'), cell: (u) => u.fullName || u.name || u.username || '-' },
+    { header: t('admin:users.fields.email'), cell: (u) => u.email || '-' },
+    { header: t('admin:users.fields.phone'), cell: (u) => u.phone || '-' },
+    { header: t('admin:users.fields.role'), cell: (u) => u.role || u.roleCode || '-' },
+    { header: t('common:labels.branch'), cell: (u) => u.branchId || '-' },
+    { header: t('common:labels.status'), cell: statusBadge },
+    { header: t('common:labels.created'), cell: (u) => formatDateTime(u.createdAt) },
     {
       id: 'actions',
-      header: 'Thao tac',
+      header: t('common:labels.actions'),
       className: 'text-right',
       cell: (u) => (
         <RowActions className="whitespace-nowrap">
@@ -130,9 +127,9 @@ const UsersPage: React.FC = () => {
             data-testid="user-row-action-view"
             variant="view"
             icon={<Eye size={16} />}
-            onClick={() => toast.push('Xem chi tiet chua ho tro trong demo.', 'info')}
-            aria-label="Xem"
-            title="Xem"
+            onClick={() => toast.push(t('admin:users.messages.viewNotSupported'), 'info')}
+            aria-label={t('common:actions.view')}
+            title={t('common:actions.view')}
           />
           <AppIconButton
             data-testid="user-row-action-edit"
@@ -143,59 +140,59 @@ const UsersPage: React.FC = () => {
               setForm({ ...u, fullName: u.fullName || u.name, status: u.status || (u.isActive === false ? 'INACTIVE' : 'ACTIVE') });
               setFormOpen(true);
             }}
-            aria-label="Sua"
-            title="Sua"
+            aria-label={t('common:actions.edit')}
+            title={t('common:actions.edit')}
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <AppIconButton variant="more" icon={<MoreHorizontal size={16} />} aria-label="Thao tac" title="Thao tac" />
+              <AppIconButton variant="more" icon={<MoreHorizontal size={16} />} aria-label={t('common:labels.actions')} title={t('common:labels.actions')} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52 bg-white">
               <DropdownMenuItem
                 data-testid="user-row-action-view"
-                onClick={() => toast.push('Xem chi tiet chua ho tro trong demo.', 'info')}
+                onClick={() => toast.push(t('admin:users.messages.viewNotSupported'), 'info')}
               >
                 <Eye size={14} className="mr-2" />
-                Xem
+                {t('common:actions.view')}
               </DropdownMenuItem>
               {u.isActive === false || u.status === 'INACTIVE' ? (
                 <DropdownMenuItem
                   data-testid="user-row-action-enable"
-                  onClick={() => performUnsupportedAware(u.id, () => userApi.setActive(u.id, true), 'Cap nhat nguoi dung thanh cong.')}
+                  onClick={() => performUnsupportedAware(u.id, () => userApi.setActive(u.id, true), t('admin:users.messages.updateSuccess'))}
                 >
                   <CheckCircle size={14} className="mr-2" />
-                  Kich hoat
+                  {t('admin:users.actions.activate')}
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem data-testid="user-row-action-disable" onClick={() => setConfirmDisable(u)}>
                   <Ban size={14} className="mr-2" />
-                  Vo hieu hoa
+                  {t('admin:users.actions.disable')}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
                 data-testid="user-row-action-reset-password"
-                onClick={() => performUnsupportedAware(u.id, () => userApi.resetPassword(u.id), 'Dat lai mat khau thanh cong.')}
+                onClick={() => performUnsupportedAware(u.id, () => userApi.resetPassword(u.id), t('admin:users.messages.resetPasswordSuccess'))}
               >
                 <KeyRound size={14} className="mr-2" />
-                Dat lai mat khau
+                {t('admin:users.actions.resetPassword')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 data-testid="user-row-action-assign-role"
-                onClick={() => performUnsupportedAware(u.id, () => userApi.assignRole(u.id, undefined, u.roleCode || 'ADMIN'), 'Gan vai tro thanh cong.')}
+                onClick={() => performUnsupportedAware(u.id, () => userApi.assignRole(u.id, undefined, u.roleCode || 'ADMIN'), t('admin:users.messages.assignRoleSuccess'))}
               >
                 <ShieldCheck size={14} className="mr-2" />
-                Gan vai tro
+                {t('admin:users.actions.assignRole')}
               </DropdownMenuItem>
               <DropdownMenuItem data-testid="user-row-action-delete" className="text-red-600" onClick={() => setConfirmDelete(u)}>
                 <Trash2 size={14} className="mr-2" />
-                Xoa
+                {t('common:actions.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </RowActions>
       ),
     },
-  ], [actionLoadingId, toast]);
+  ], [toast, t]);
 
   return (
     <div data-testid="admin-users-page" className="space-y-4">
@@ -220,14 +217,14 @@ const UsersPage: React.FC = () => {
         <div className="p-4">
           <div className="mb-4 flex items-center gap-2">
             <SlidersHorizontal size={16} className="text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+            <span className="text-sm font-semibold text-foreground">{t('admin:users.filterTitle')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[280px]">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-9"
-                placeholder="Tìm theo email/tên/username..."
+                placeholder={t('admin:users.searchPlaceholder')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -262,32 +259,32 @@ const UsersPage: React.FC = () => {
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? 'Cap nhat nguoi dung' : 'Tao nguoi dung'}</DialogTitle>
+            <DialogTitle>{editing ? t('admin:users.actions.edit') : t('admin:users.actions.create')}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 gap-3">
-            <AppInput label="Ho ten" value={form.fullName || form.name || ''} onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))} required />
-            <AppInput label="Email" value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} disabled={Boolean(editing)} required />
-            <AppInput label="Dien thoai" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
-            {!editing && <AppInput label="Password" type="password" value={form.password || ''} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />}
-            <AppInput label="Role code" value={form.roleCode || ''} onChange={(e) => setForm((p) => ({ ...p, roleCode: e.target.value }))} />
-            <AppInput label="Branch ID" value={form.branchId || ''} onChange={(e) => setForm((p) => ({ ...p, branchId: e.target.value }))} />
-            <AppInput label="Warehouse ID" value={form.warehouseId || ''} onChange={(e) => setForm((p) => ({ ...p, warehouseId: e.target.value }))} />
+            <AppInput label={t('common:labels.name')} value={form.fullName || form.name || ''} onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))} required />
+            <AppInput label={t('admin:users.fields.email')} value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} disabled={Boolean(editing)} required />
+            <AppInput label={t('admin:users.fields.phone')} value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
+            {!editing && <AppInput label={t('admin:users.fields.password')} type="password" value={form.password || ''} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />}
+            <AppInput label={t('admin:users.fields.roleCode')} value={form.roleCode || ''} onChange={(e) => setForm((p) => ({ ...p, roleCode: e.target.value }))} />
+            <AppInput label={t('admin:users.fields.branchId')} value={form.branchId || ''} onChange={(e) => setForm((p) => ({ ...p, branchId: e.target.value }))} />
+            <AppInput label={t('admin:users.fields.warehouseId')} value={form.warehouseId || ''} onChange={(e) => setForm((p) => ({ ...p, warehouseId: e.target.value }))} />
             <AppSelect
-              label="Trang thai"
+              label={t('common:labels.status')}
               value={form.status || 'ACTIVE'}
               onValueChange={(value) => setForm((p) => ({ ...p, status: value, isActive: value === 'ACTIVE' }))}
               options={[
-                { label: 'ACTIVE', value: 'ACTIVE' },
-                { label: 'INACTIVE', value: 'INACTIVE' },
+                { label: t('common:status.ACTIVE'), value: 'ACTIVE' },
+                { label: t('common:status.INACTIVE'), value: 'INACTIVE' },
               ]}
             />
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <AppButton variant="ghost" onClick={() => setFormOpen(false)}>
-              Huy
+              {t('common:actions.cancel')}
             </AppButton>
             <AppButton loading={submitting} onClick={() => void submit()}>
-              {editing ? 'Cap nhat' : 'Tao moi'}
+              {editing ? t('common:actions.edit') : t('common:actions.create')}
             </AppButton>
           </div>
         </DialogContent>
@@ -297,12 +294,12 @@ const UsersPage: React.FC = () => {
         isOpen={Boolean(confirmDelete)}
         onClose={() => setConfirmDelete(null)}
         onConfirm={() => {
-          if (confirmDelete) void performUnsupportedAware(confirmDelete.id, () => userApi.remove(confirmDelete.id), 'Xoa thanh cong.');
+          if (confirmDelete) void performUnsupportedAware(confirmDelete.id, () => userApi.remove(confirmDelete.id), t('admin:users.messages.deleteSuccess'));
         }}
-        title="Xoa nguoi dung"
-        description="Ban co chac muon xoa nguoi dung nay?"
-        confirmText="Xoa"
-        cancelText="Huy"
+        title={t('admin:users.deleteTitle')}
+        description={t('admin:users.deleteConfirm')}
+        confirmText={t('common:actions.delete')}
+        cancelText={t('common:actions.cancel')}
         variant="danger"
         loading={Boolean(confirmDelete && actionLoadingId === confirmDelete.id)}
       />
@@ -310,12 +307,12 @@ const UsersPage: React.FC = () => {
         isOpen={Boolean(confirmDisable)}
         onClose={() => setConfirmDisable(null)}
         onConfirm={() => {
-          if (confirmDisable) void performUnsupportedAware(confirmDisable.id, () => userApi.setActive(confirmDisable.id, false), 'Cap nhat nguoi dung thanh cong.');
+          if (confirmDisable) void performUnsupportedAware(confirmDisable.id, () => userApi.setActive(confirmDisable.id, false), t('admin:users.messages.updateSuccess'));
         }}
-        title="Vo hieu hoa nguoi dung"
-        description="Ban co chac muon vo hieu hoa nguoi dung nay?"
-        confirmText="Xac nhan"
-        cancelText="Huy"
+        title={t('admin:users.actions.disable')}
+        description={t('admin:users.confirmDisable')}
+        confirmText={t('common:actions.confirm')}
+        cancelText={t('common:actions.cancel')}
         variant="danger"
         loading={Boolean(confirmDisable && actionLoadingId === confirmDisable.id)}
       />

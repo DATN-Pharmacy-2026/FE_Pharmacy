@@ -1,112 +1,273 @@
-{
-  "common": {
-    "errors": {
-      "loadFailed": "Không tải được dữ liệu.",
-      "saveFailed": "Không thể lưu dữ liệu.",
-      "deleteFailed": "Không thể xóa dữ liệu.",
-      "server": "Không thể kết nối máy chủ."
-    },
-    "success": {
-      "saved": "Lưu thành công.",
-      "deleted": "Xóa thành công.",
-      "updated": "Cập nhật thành công."
-    },
-    "states": {
-      "notSupportedDemo": "Chức năng chưa hỗ trợ trong demo.",
-      "noPermission": "Không có quyền thao tác",
-      "notFound": "Không tìm thấy dữ liệu"
-    }
-  },
-  "users": {
-    "title": "Người dùng",
-    "description": "Quản lý tài khoản, trạng thái, vai trò và quyền truy cập.",
-    "empty": "Chưa có người dùng",
-    "emptyFiltered": "Không tìm thấy người dùng phù hợp với bộ lọc hiện tại.",
-    "deleteTitle": "Xóa người dùng",
-    "deleteConfirm": "Bạn có chắc muốn xóa người dùng này?"
-  },
-  "dashboard": {
-    "title": "Tổng quan",
-    "empty": "Chưa có dữ liệu KPI",
-    "emptyDescription": "Dashboard chưa có snapshot KPI."
-  },
-  "branches": {
-    "title": "Chi nhánh",
-    "description": "Quản lý hệ thống chi nhánh nhà thuốc."
-  },
-  "warehouses": {
-    "title": "Kho",
-    "description": "Quản lý kho theo chi nhánh và trạng thái vận hành.",
-    "branchContext": "Chi nhánh",
-    "warehouseContext": "Tên hoặc mã kho",
-    "noBranch": "Chưa chọn chi nhánh",
-    "noWarehouse": "Chưa chọn kho"
-  },
-  "inventory": {
-    "title": "Tồn kho",
-    "loadFailed": "Không tải được tồn kho.",
-    "description": "Quản lý tồn theo branch/warehouse, batch, lot và hạn dùng.",
-    "empty": "Không có tồn kho",
-    "unknownExpiry": "Không rõ"
-  },
-  "orders": {
-    "title": "Đơn hàng",
-    "loadFailed": "Không tải được danh sách đơn hàng.",
-    "empty": "Không có đơn hàng",
-    "emptyFiltered": "Chưa có dữ liệu đơn hàng theo bộ lọc hiện tại."
-  },
-  "payments": {
-    "title": "Thanh toán",
-    "loadFailed": "Không tải được danh sách thanh toán.",
-    "empty": "Không có giao dịch",
-    "emptyDesc": "Chưa có dữ liệu thanh toán."
-  },
-  "reports": {
-    "title": "Báo cáo",
-    "loadFailed": "Không tải được báo cáo.",
-    "detailLoadFailed": "Không tải được chi tiết báo cáo."
-  },
-  "settings": {
-    "title": "Cài đặt",
-    "description": "Quản lý cấu hình hệ thống theo nhóm và quyền truy cập.",
-    "sensitiveLocked": "Trường nhạy cảm được khóa"
-  },
-  "roles": {
-    "title": "Vai trò",
-    "description": "Quản lý vai trò và phân quyền truy cập hệ thống.",
-    "loadFailed": "Không tải được danh sách vai trò.",
-    "empty": "Chưa có vai trò"
-  },
-  "permissions": {
-    "title": "Quyền",
-    "loadFailed": "Không tải được danh sách quyền.",
-    "empty": "Chưa có quyền"
-  },
-  "auditLogs": {
-    "title": "Nhật ký hoạt động",
-    "empty": "Không có nhật ký hoạt động"
-  },
-  "batches": {
-    "title": "Lô/Hạn dùng",
-    "loadFailed": "Không tải được lô/hạn dùng.",
-    "empty": "Không có lô hàng"
-  },
-  "purchaseOrders": {
-    "title": "Phiếu đề xuất mua",
-    "loadFailed": "Không tải được danh sách phiếu đề xuất mua.",
-    "empty": "Không có phiếu đề xuất mua"
-  },
-  "goodsReceipts": {
-    "title": "Phiếu nhập kho",
-    "loadFailed": "Không tải được danh sách phiếu nhập kho.",
-    "empty": "Không có phiếu nhập kho"
-  },
-  "stockTransfers": {
-    "title": "Chuyển kho",
-    "loadFailed": "Không tải được danh sách lệnh chuyển kho.",
-    "empty": "Không có lệnh chuyển kho"
-  },
-  "notifications": {
-    "title": "Thông báo"
-  }
+﻿{
+    "common":  {
+                   "errors":  {
+                                  "loadFailed":  "Không tải được dữ liệu.",
+                                  "saveFailed":  "Không thể lưu dữ liệu.",
+                                  "deleteFailed":  "Không thể xóa dữ liệu.",
+                                  "server":  "Không thể kết nối máy chủ."
+                              },
+                   "success":  {
+                                   "saved":  "Lưu thành công.",
+                                   "deleted":  "Xóa thành công.",
+                                   "updated":  "Cập nhật thành công."
+                               },
+                   "states":  {
+                                  "notSupportedDemo":  "Chức năng chưa hỗ trợ trong demo.",
+                                  "noPermission":  "Không có quyền thao tác",
+                                  "notFound":  "Không tìm thấy dữ liệu"
+                              }
+               },
+    "users":  {
+                  "title":  "Người dùng",
+                  "description":  "Quản lý tài khoản, trạng thái, vai trò và quyền truy cập.",
+                  "empty":  "Chưa có người dùng",
+                  "emptyFiltered":  "Không tìm thấy người dùng phù hợp với bộ lọc hiện tại.",
+                  "deleteTitle":  "Xóa người dùng",
+                  "deleteConfirm":  "Bạn có chắc muốn xóa người dùng này?",
+                  "filterTitle":  "Bộ lọc",
+                  "searchPlaceholder":  "Tìm theo email/tên/username...",
+                  "confirmDisable":  "Bạn có chắc muốn vô hiệu hóa người dùng này?",
+                  "fields":  {
+                                 "email":  "Email",
+                                 "phone":  "Điện thoại",
+                                 "role":  "Vai trò",
+                                 "password":  "Mật khẩu",
+                                 "roleCode":  "Mã vai trò",
+                                 "branchId":  "ID chi nhánh",
+                                 "warehouseId":  "ID kho"
+                             },
+                  "actions":  {
+                                  "create":  "Tạo người dùng",
+                                  "edit":  "Cập nhật người dùng",
+                                  "activate":  "Kích hoạt",
+                                  "disable":  "Vô hiệu hóa",
+                                  "resetPassword":  "Đặt lại mật khẩu",
+                                  "assignRole":  "Gán vai trò"
+                              },
+                  "messages":  {
+                                   "invalidData":  "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.",
+                                   "createSuccess":  "Tạo người dùng thành công.",
+                                   "updateSuccess":  "Cập nhật người dùng thành công.",
+                                   "deleteSuccess":  "Xóa thành công.",
+                                   "resetPasswordSuccess":  "Đặt lại mật khẩu thành công.",
+                                   "assignRoleSuccess":  "Gán vai trò thành công.",
+                                   "viewNotSupported":  "Xem chi tiết chưa hỗ trợ trong demo."
+                               }
+              },
+    "dashboard":  {
+                      "title":  "Tổng quan",
+                      "empty":  "Chưa có dữ liệu KPI",
+                      "emptyDescription":  "Dashboard chưa có snapshot KPI."
+                  },
+    "branches":  {
+                     "title":  "Chi nhánh",
+                     "description":  "Quản lý hệ thống chi nhánh nhà thuốc."
+                 },
+    "warehouses":  {
+                       "title":  "Kho",
+                       "description":  "Quản lý kho theo chi nhánh và trạng thái vận hành.",
+                       "branchContext":  "Chi nhánh",
+                       "warehouseContext":  "Tên hoặc mã kho",
+                       "noBranch":  "Chưa chọn chi nhánh",
+                       "noWarehouse":  "Chưa chọn kho"
+                   },
+    "inventory":  {
+                      "title":  "Tồn kho",
+                      "loadFailed":  "Không tải được tồn kho.",
+                      "description":  "Quản lý tồn theo branch/warehouse, batch, lot và hạn dùng.",
+                      "empty":  "Không có tồn kho",
+                      "unknownExpiry":  "Không rõ"
+                  },
+    "orders":  {
+                   "title":  "Đơn hàng",
+                   "loadFailed":  "Không tải được danh sách đơn hàng.",
+                   "empty":  "Không có đơn hàng",
+                   "emptyFiltered":  "Chưa có dữ liệu đơn hàng theo bộ lọc hiện tại."
+               },
+    "payments":  {
+                     "title":  "Thanh toán",
+                     "loadFailed":  "Không tải được danh sách thanh toán.",
+                     "empty":  "Không có giao dịch",
+                     "emptyDesc":  "Chưa có dữ liệu thanh toán.",
+                     "description":  "Quản lý lịch sử và trạng thái thanh toán đơn hàng.",
+                     "filterTitle":  "Bộ lọc",
+                     "fields":  {
+                                    "orderCode":  "Mã đơn hàng"
+                                },
+                     "placeholders":  {
+                                          "orderCode":  "Nhập mã đơn hàng...",
+                                          "status":  "Chọn trạng thái",
+                                          "method":  "Chọn phương thức"
+                                      },
+                     "options":  {
+                                     "allStatuses":  "Tất cả trạng thái",
+                                     "allMethods":  "Tất cả phương thức",
+                                     "bankTransfer":  "Chuyển khoản"
+                                 }
+                 },
+    "reports":  {
+                    "title":  "Báo cáo",
+                    "loadFailed":  "Không tải được báo cáo.",
+                    "detailLoadFailed":  "Không tải được chi tiết báo cáo.",
+                    "description":  "Báo cáo hệ thống, thống kê doanh thu và xuất nhập kho.",
+                    "filterTitle":  "Bộ lọc",
+                    "placeholders":  {
+                                         "reportType":  "Chọn loại báo cáo",
+                                         "status":  "Chọn trạng thái"
+                                     },
+                    "options":  {
+                                    "allReportTypes":  "Tất cả loại báo cáo",
+                                    "allStatuses":  "Tất cả trạng thái"
+                                }
+                },
+    "settings":  {
+                     "title":  "Cài đặt",
+                     "description":  "Quản lý cấu hình hệ thống theo nhóm và quyền truy cập.",
+                     "sensitiveLocked":  "Trường nhạy cảm được khóa"
+                 },
+    "roles":  {
+                  "title":  "Vai trò",
+                  "description":  "Quản lý vai trò và phân quyền truy cập hệ thống.",
+                  "loadFailed":  "Không tải được danh sách vai trò.",
+                  "empty":  "Chưa có vai trò",
+                  "system":  "Hệ thống",
+                  "custom":  "Tùy chỉnh",
+                  "deleteTitle":  "Xóa vai trò",
+                  "deleteConfirm":  "Bạn có chắc muốn xóa vai trò này?",
+                  "validation":  {
+                                     "required":  "Tên là bắt buộc.",
+                                     "permissionsRequired":  "Vui lòng chọn ít nhất một quyền."
+                                 },
+                  "columns":  {
+                                  "scope":  "Phạm vi",
+                                  "systemRole":  "Loại"
+                              },
+                  "fields":  {
+                                 "description":  "Mô tả",
+                                 "isSystemRole":  "Vai trò hệ thống",
+                                 "autoCodePlaceholder":  "Tự sinh theo tên"
+                             },
+                  "actions":  {
+                                  "create":  "Tạo vai trò",
+                                  "edit":  "Sửa vai trò",
+                                  "assignPermissions":  "Phân quyền"
+                              },
+                  "scopes":  {
+                                 "SYSTEM":  "Hệ thống",
+                                 "BRANCH":  "Chi nhánh",
+                                 "WAREHOUSE":  "Kho"
+                             },
+                  "permissionGroups":  {
+                                           "admin":  "Quản trị",
+                                           "user":  "Người dùng",
+                                           "role":  "Vai trò",
+                                           "branch":  "Chi nhánh",
+                                           "warehouse":  "Kho",
+                                           "catalog":  "Danh mục",
+                                           "order":  "Đơn hàng",
+                                           "payment":  "Thanh toán",
+                                           "inventory":  "Tồn kho",
+                                           "batch":  "Lô hàng",
+                                           "purchase_request":  "Phiếu đề xuất mua",
+                                           "goods_receipt":  "Phiếu nhập kho",
+                                           "pos":  "POS",
+                                           "report":  "Báo cáo",
+                                           "audit":  "Nhật ký",
+                                           "settings":  "Cài đặt",
+                                           "notification":  "Thông báo",
+                                           "customer":  "Khách hàng",
+                                           "other":  "Khác"
+                                       }
+              },
+    "permissions":  {
+                        "title":  "Quyền",
+                        "loadFailed":  "Không tải được danh sách quyền.",
+                        "empty":  "Chưa có quyền",
+                        "columns":  {
+                                        "module":  "Module",
+                                        "action":  "Hành động"
+                                    }
+                    },
+    "auditLogs":  {
+                      "title":  "Nhật ký hoạt động",
+                      "empty":  "Không có nhật ký hoạt động"
+                  },
+    "batches":  {
+                    "title":  "Lô/Hạn dùng",
+                    "loadFailed":  "Không tải được lô/hạn dùng.",
+                    "empty":  "Không có lô hàng"
+                },
+    "purchaseOrders":  {
+                           "title":  "Phiếu đề xuất mua",
+                           "loadFailed":  "Không tải được danh sách phiếu đề xuất mua.",
+                           "empty":  "Không có phiếu đề xuất mua"
+                       },
+    "goodsReceipts":  {
+                          "title":  "Phiếu nhập kho",
+                          "loadFailed":  "Không tải được danh sách phiếu nhập kho.",
+                          "empty":  "Không có phiếu nhập kho"
+                      },
+    "stockTransfers":  {
+                           "title":  "Chuyển kho",
+                           "loadFailed":  "Không tải được danh sách lệnh chuyển kho.",
+                           "empty":  "Không có lệnh chuyển kho"
+                       },
+    "notifications":  {
+                          "title":  "Thông báo",
+                          "description":  "Xem danh sách thông báo và cảnh báo từ hệ thống.",
+                          "table":  {
+                                        "title":  "Tiêu đề",
+                                        "severity":  "Mức độ"
+                                    },
+                          "preferences":  {
+                                              "title":  "Cấu hình thông báo",
+                                              "description":  "Cấu hình kênh nhận và quy tắc giao thông báo.",
+                                              "loadFailed":  "Không tải được cấu hình thông báo.",
+                                              "invalidQuietHours":  "Giờ yên lặng phải theo định dạng HH:mm.",
+                                              "resolve":  "Phân giải",
+                                              "empty":  "Không có cấu hình thông báo",
+                                              "table":  {
+                                                            "event":  "Sự kiện",
+                                                            "channel":  "Kênh",
+                                                            "enabled":  "Bật"
+                                                        },
+                                              "form":  {
+                                                           "noneOption":  "Không chọn",
+                                                           "userId":  "userId (tùy chọn)",
+                                                           "eventType":  "eventType",
+                                                           "channel":  "channel",
+                                                           "severityThreshold":  "severityThreshold",
+                                                           "quietHoursStart":  "quietHoursStart HH:mm",
+                                                           "quietHoursEnd":  "quietHoursEnd HH:mm",
+                                                           "timezone":  "timezone"
+                                                       }
+                                          },
+                          "templates":  {
+                                            "title":  "Mẫu thông báo",
+                                            "description":  "Quản lý mẫu nội dung dùng cho sự kiện thông báo.",
+                                            "loadFailed":  "Không tải được mẫu thông báo.",
+                                            "seedDefaults":  "Tạo mẫu mặc định",
+                                            "renderPreview":  "Xem thử mẫu",
+                                            "previewError":  "Không thể render preview hoặc biến mẫu không hợp lệ.",
+                                            "noPreview":  "Chưa có preview",
+                                            "empty":  "Không có mẫu thông báo",
+                                            "table":  {
+                                                          "code":  "Mã",
+                                                          "event":  "Sự kiện",
+                                                          "channel":  "Kênh",
+                                                          "locale":  "Ngôn ngữ"
+                                                      },
+                                            "form":  {
+                                                         "code":  "code",
+                                                         "eventType":  "eventType",
+                                                         "channel":  "channel",
+                                                         "locale":  "locale",
+                                                         "subject":  "subject",
+                                                         "titleTemplate":  "titleTemplate",
+                                                         "messageTemplate":  "messageTemplate",
+                                                         "htmlTemplate":  "htmlTemplate",
+                                                         "variables":  "variables JSON"
+                                                     }
+                                        }
+                      }
 }

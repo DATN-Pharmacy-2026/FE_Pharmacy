@@ -18,13 +18,15 @@ const FefoPage: React.FC = () => {
       return;
     }
     try {
-      const res = await fefoApi.check({ productId, quantity, branchId: branchId || undefined, warehouseId: warehouseId || undefined });
+      const preview = await fefoApi.preview({ productId, quantity, branchId: branchId || undefined, warehouseId: warehouseId || undefined });
+      const res = preview.items;
       setRows(res.sort((a, b) => new Date(a.expiryDate || '').getTime() - new Date(b.expiryDate || '').getTime()));
-      const total = res.reduce((s, r) => s + (r.allocatedQuantity || 0), 0);
-      setInsufficient(total < quantity);
+      setInsufficient(preview.shortageQty > 0);
       setError(null);
-    } catch {
-      setError('FEFO chua ho tro trong demo');
+    } catch (e: any) {
+      if (e?.response?.status === 403) setError('Bạn không có quyền xem FEFO.');
+      else if (e?.response?.status === 404 || e?.response?.status === 405) setError('API FEFO chưa khả dụng.');
+      else setError('Không tải được kết quả FEFO.');
       setRows([]);
       setInsufficient(false);
     }

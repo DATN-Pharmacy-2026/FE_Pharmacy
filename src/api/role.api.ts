@@ -9,9 +9,15 @@ export interface AdminRole {
   code?: string;
   name?: string;
   description?: string;
+  scope?: string;
   isSystem?: boolean;
+  isSystemRole?: boolean;
   createdAt?: string;
   permissions?: Array<{ id?: string; code?: string; name?: string }>;
+  rolePermissions?: Array<{
+    id: string;
+    permission: { id: string; code: string; name: string; module?: string; action?: string };
+  }>;
 }
 
 export interface AdminPermission {
@@ -31,6 +37,26 @@ export const roleApi = {
     const res = await apiClient.get(API_ENDPOINTS.identity.permissions, { params });
     const payload = unwrapResponse<any>(res.data);
     return Array.isArray(payload) ? payload as AdminPermission[] : (payload?.items || []);
+  },
+  async get(id: string) {
+    const res = await apiClient.get(`${API_ENDPOINTS.identity.roles}/${id}`);
+    return unwrapResponse<AdminRole>(res.data);
+  },
+  async create(payload: { code?: string; name: string; description?: string; scope: string; isSystemRole?: boolean }) {
+    const res = await apiClient.post(API_ENDPOINTS.identity.roles, payload);
+    return unwrapResponse<AdminRole>(res.data);
+  },
+  async update(id: string, payload: { name?: string; description?: string; scope?: string; isSystemRole?: boolean }) {
+    const res = await apiClient.patch(`${API_ENDPOINTS.identity.roles}/${id}`, payload);
+    return unwrapResponse<AdminRole>(res.data);
+  },
+  async remove(id: string) {
+    const res = await apiClient.delete(`${API_ENDPOINTS.identity.roles}/${id}`);
+    return unwrapResponse<any>(res.data);
+  },
+  async assignPermissions(id: string, permissionIds: string[]) {
+    const res = await apiClient.post(`${API_ENDPOINTS.identity.roles}/${id}/permissions`, { permissionIds });
+    return unwrapResponse<any>(res.data);
   },
 };
 

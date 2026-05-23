@@ -9,6 +9,7 @@ export const ROLES = {
   PHARMACIST: 'PHARMACIST',
   CASHIER: 'CASHIER',
   INVENTORY_MANAGER: 'INVENTORY_MANAGER',
+  CUSTOMER: 'CUSTOMER',
 } as const;
 
 export const ROLE_LABELS: Record<string, string> = {
@@ -18,4 +19,5 @@ export const ROLE_LABELS: Record<string, string> = {
   [ROLES.PHARMACIST]: 'Pharmacist',
   [ROLES.CASHIER]: 'Cashier',
   [ROLES.INVENTORY_MANAGER]: 'Inventory Manager',
+  [ROLES.CUSTOMER]: 'Customer',
 };

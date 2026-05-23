@@ -197,6 +197,10 @@ export const paymentApi = {
     const items = Array.isArray(payload) ? payload : payload?.items || [];
     return items.map(normalizePayment);
   },
+  async detail(id: string): Promise<Payment> {
+    const res = await apiClient.get(`${API_ENDPOINTS.commerce.payments}/${id}`);
+    return normalizePayment(unwrapResponse<any>(res.data));
+  },
 };
 
 export const reviewApi = {

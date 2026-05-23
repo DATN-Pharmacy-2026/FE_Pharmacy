@@ -8,6 +8,9 @@ import type {
   BranchMutationPayload,
   BranchList,
   FefoItem,
+  FefoPreviewResult,
+  FefoAllocationList,
+  FefoAllocationRecord,
   GoodsReceipt,
   GoodsReceiptList,
   InventoryList,
@@ -190,10 +193,41 @@ export const stockTransferApi = {
 };
 
 export const fefoApi = {
+  async preview(payload: { productId: string; quantity: number; branchId?: string; warehouseId?: string; excludeExpired?: boolean }): Promise<FefoPreviewResult> {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.fefo}/preview`, payload);
+    const data = unwrapResponse<any>(res.data);
+    const items = Array.isArray(data?.items) ? data.items : [];
+    return {
+      productId: data?.productId ?? payload.productId,
+      warehouseId: data?.warehouseId ?? payload.warehouseId ?? '',
+      requestedQty: Number(data?.requestedQty ?? payload.quantity),
+      allocatableQty: Number(data?.allocatableQty ?? 0),
+      shortageQty: Number(data?.shortageQty ?? 0),
+      items: items.map((item: any) => ({
+        batchId: item.batchId,
+        batchCode: item.batchCode,
+        expiryDate: item.expiryDate,
+        allocatedQuantity: Number(item.allocatedQuantity ?? item.allocatedQty ?? 0),
+        remainingQuantity: Number(item.remainingQuantity ?? item.quantityAvailable ?? 0),
+      })),
+    };
+  },
   async check(payload: { productId: string; quantity: number; branchId?: string; warehouseId?: string }): Promise<FefoItem[]> {
+    const data = await this.preview(payload);
+    return data.items;
+  },
+  async allocate(payload: { productId: string; orderType: string; orderId: string; orderItemId: string; quantity: number; branchId?: string; warehouseId?: string; strict?: boolean; excludeExpired?: boolean }) {
     const res = await apiClient.post(`${API_ENDPOINTS.operation.fefo}/allocate`, payload);
     const data = unwrapResponse<any>(res.data);
     return Array.isArray(data) ? data : data.items || [];
+  },
+  async listAllocations(params: any = {}): Promise<FefoAllocationList> {
+    const res = await apiClient.get(`${API_ENDPOINTS.operation.fefo}/allocations`, { params });
+    return safePaginatedUnwrap<FefoAllocationRecord>(res.data);
+  },
+  async getAllocation(id: string): Promise<FefoAllocationRecord> {
+    const res = await apiClient.get(`${API_ENDPOINTS.operation.fefo}/allocations/${id}`);
+    return unwrapResponse<FefoAllocationRecord>(res.data);
   },
 };
 

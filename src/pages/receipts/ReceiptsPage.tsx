@@ -4,6 +4,7 @@ import { receiptApi } from '@services/operation/operation.api';
 import type { Receipt } from '@services/operation/operation.types';
 import { AppCard, AppPagination, AppTable, type AppTableColumn, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
+import { toVietnameseApiError } from '@utils/api-error';
 
 const ReceiptsPage: React.FC = () => {
   const [items, setItems] = useState<Receipt[]>([]);
@@ -21,8 +22,10 @@ const ReceiptsPage: React.FC = () => {
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
       setError(null);
-    } catch {
-      setError('Hoa don chua ho tro trong demo.');
+    } catch (e: any) {
+      if (e?.response?.status === 403) setError('Bạn không có quyền xem hóa đơn.');
+      else if (e?.response?.status === 404 || e?.response?.status === 405) setError('API hóa đơn chưa khả dụng.');
+      else setError(toVietnameseApiError(e, 'Không tải được danh sách hóa đơn.'));
     } finally {
       setLoading(false);
     }

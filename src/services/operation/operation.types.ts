@@ -124,6 +124,29 @@ export interface StockTransfer {
 }
 
 export interface FefoItem { batchId?: string; batchCode?: string; expiryDate?: string; allocatedQuantity?: number; remainingQuantity?: number; }
+export interface FefoPreviewResult {
+  productId: string;
+  warehouseId: string;
+  requestedQty: number;
+  allocatableQty: number;
+  shortageQty: number;
+  items: FefoItem[];
+}
+export interface FefoAllocationRecord {
+  id: string;
+  productId: string;
+  orderType: string;
+  orderId: string;
+  orderItemId: string;
+  warehouseId: string;
+  branchId?: string;
+  batchId: string;
+  expiryDate: string;
+  allocatedQty: number;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+}
 export interface PosOrderResult { id?: string; receiptId?: string; status?: string; }
 export interface Receipt { id: string; code?: string; totalAmount?: number; paymentMethod?: string; createdAt?: string; cashierName?: string; }
 
@@ -135,6 +158,7 @@ export type PurchaseOrderList = PaginatedResponse<PurchaseOrder>;
 export type GoodsReceiptList = PaginatedResponse<GoodsReceipt>;
 export type StockTransferList = PaginatedResponse<StockTransfer>;
 export type ReceiptList = PaginatedResponse<Receipt>;
+export type FefoAllocationList = PaginatedResponse<FefoAllocationRecord>;
 
 export interface BranchMutationPayload {
   name: string;

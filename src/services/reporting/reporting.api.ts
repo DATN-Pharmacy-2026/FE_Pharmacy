@@ -15,6 +15,10 @@ export const dashboardApi = {
 };
 
 export const reportApi = {
+  async types() {
+    const res = await apiClient.get(`${API_ENDPOINTS.reporting.reports}/types`);
+    return unwrapResponse<{ items: Array<{ code: string; description?: string }> }>(res.data);
+  },
   async list(params: any = {}) {
     const res = await apiClient.get(API_ENDPOINTS.reporting.reports, { params });
     return unwrapPaginatedResponse<ReportJob>(res.data);

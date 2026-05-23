@@ -32,7 +32,7 @@ const PosReceiptsPage: React.FC = () => {
       setError(null);
     } catch (e: any) {
       if (e?.response?.status === 404 || e?.response?.status === 405) {
-        setError('Chức năng danh sách hóa đơn POS chưa có API trong bản demo.');
+        setError('API danh sách hóa đơn POS chưa khả dụng.');
       } else if (e?.response?.status === 403) {
         setError('Bạn không có quyền xem hóa đơn POS.');
       } else {

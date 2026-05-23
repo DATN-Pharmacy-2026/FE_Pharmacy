@@ -50,8 +50,11 @@ const NotificationTemplatesPage = lazy(() => import('@pages/notifications/Notifi
 const SettingsPage = lazy(() => import('@pages/settings/SettingsPage'));
 const AuditLogsPage = lazy(() => import('@pages/audit-logs/AuditLogsPage'));
 const PurchaseRequestsPage = lazy(() => import('@pages/purchase-orders/PurchaseOrdersPage'));
+const PurchaseOrderDetailPage = lazy(() => import('@pages/purchase-orders/PurchaseOrderDetailPage'));
 const GoodsReceiptsPage = lazy(() => import('@pages/goods-receipts/GoodsReceiptsPage'));
+const GoodsReceiptDetailPage = lazy(() => import('@pages/goods-receipts/GoodsReceiptDetailPage'));
 const StockTransfersPage = lazy(() => import('@pages/stock-transfers/StockTransfersPage'));
+const StockTransferDetailPage = lazy(() => import('@pages/stock-transfers/StockTransferDetailPage'));
 
 const PosEntryPage = lazy(() => import('@pages/pos/PosEntryPage'));
 const PosLoginPage = lazy(() => import('@pages/pos/PosLoginPage'));
@@ -119,8 +122,11 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.ADMIN_INVENTORY} element={withPermissions(ROUTE_PATHS.ADMIN_INVENTORY, <InventoryPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_BATCHES} element={withPermissions(ROUTE_PATHS.ADMIN_BATCHES, <BatchesPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS} element={withPermissions(ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS, <PurchaseRequestsPage />)} />
+          <Route path={ROUTE_PATHS.PURCHASE_ORDER_DETAIL} element={withPermissions(ROUTE_PATHS.PURCHASE_ORDER_DETAIL, <PurchaseOrderDetailPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_GOODS_RECEIPTS} element={withPermissions(ROUTE_PATHS.ADMIN_GOODS_RECEIPTS, <GoodsReceiptsPage />)} />
+          <Route path={ROUTE_PATHS.GOODS_RECEIPT_DETAIL} element={withPermissions(ROUTE_PATHS.GOODS_RECEIPT_DETAIL, <GoodsReceiptDetailPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_STOCK_TRANSFERS} element={withPermissions(ROUTE_PATHS.ADMIN_STOCK_TRANSFERS, <StockTransfersPage />)} />
+          <Route path={ROUTE_PATHS.STOCK_TRANSFER_DETAIL} element={withPermissions(ROUTE_PATHS.STOCK_TRANSFER_DETAIL, <StockTransferDetailPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_REPORTS} element={withPermissions(ROUTE_PATHS.ADMIN_REPORTS, <ReportsPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_REPORT_DETAIL} element={withPermissions(ROUTE_PATHS.ADMIN_REPORT_DETAIL, <ReportDetailPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_REPORT_EXPORTS} element={withPermissions(ROUTE_PATHS.ADMIN_REPORT_EXPORTS, <ReportExportsPage />)} />

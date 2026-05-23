@@ -1,6 +1,8 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Ban, CheckCircle, Eye, KeyRound, MoreHorizontal, Pencil, ShieldCheck, Trash2, Search, SlidersHorizontal } from 'lucide-react';
 import { userApi, type AdminUser, type UserMutationPayload } from '../../api/user.api';
+import { roleApi } from '@/api/role.api';
+import { branchApi, warehouseApi } from '@/services/operation/operation.api';
 import {
   AppBadge,
   AppButton,
@@ -24,6 +26,8 @@ import { useToast } from '@stores/toast.store';
 import { formatDateTime } from '@utils/formatters';
 import { useTranslation } from 'react-i18next';
 
+const NONE_VALUE = '__NONE__';
+
 const UsersPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
   const toast = useToast();
@@ -40,7 +44,11 @@ const UsersPage: React.FC = () => {
   const [confirmDelete, setConfirmDelete] = useState<AdminUser | null>(null);
   const [confirmDisable, setConfirmDisable] = useState<AdminUser | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [metaLoading, setMetaLoading] = useState(false);
   const [form, setForm] = useState<UserMutationPayload>({ fullName: '', email: '', password: '', status: 'ACTIVE' });
+  const [roleOptions, setRoleOptions] = useState<{ label: string; value: string }[]>([]);
+  const [branchOptions, setBranchOptions] = useState<{ label: string; value: string }[]>([]);
+  const [warehouseOptions, setWarehouseOptions] = useState<{ label: string; value: string; branchId?: string }[]>([]);
 
   const load = async () => {
     try {
@@ -62,6 +70,56 @@ const UsersPage: React.FC = () => {
   useEffect(() => {
     void load();
   }, [page]);
+
+  const loadFormMeta = async () => {
+    try {
+      setMetaLoading(true);
+      const [rolesRes, branchesRes, warehousesRes] = await Promise.all([
+        roleApi.list({ page: 1, limit: 200 }),
+        branchApi.list({ page: 1, limit: 200 }),
+        warehouseApi.list({ page: 1, limit: 200 }),
+      ]);
+
+      setRoleOptions(
+        (rolesRes.items || [])
+          .map((role) => ({
+            value: role.code || role.id,
+            label: role.name ? `${role.name} (${role.code || role.id})` : role.code || role.id || '',
+          }))
+          .filter((option) => option.value),
+      );
+      setBranchOptions(
+        (branchesRes.items || []).map((branch) => ({
+          value: branch.id,
+          label: branch.name ? `${branch.name} (${branch.code || branch.id})` : branch.id,
+        })),
+      );
+      setWarehouseOptions(
+        (warehousesRes.items || []).map((warehouse) => ({
+          value: warehouse.id,
+          branchId: warehouse.branchId,
+          label: warehouse.name ? `${warehouse.name} (${warehouse.code || warehouse.id})` : warehouse.id,
+        })),
+      );
+    } catch {
+      toast.push(t('admin:common.errors.loadFailed'), 'error');
+    } finally {
+      setMetaLoading(false);
+    }
+  };
+
+  const filteredWarehouseOptions = useMemo(() => {
+    if (!form.branchId) return warehouseOptions;
+    return warehouseOptions.filter((item) => !item.branchId || item.branchId === form.branchId);
+  }, [form.branchId, warehouseOptions]);
+
+  useEffect(() => {
+    if (!form.warehouseId) return;
+    const found = filteredWarehouseOptions.some((item) => item.value === form.warehouseId);
+    if (!found) {
+      setForm((prev) => ({ ...prev, warehouseId: undefined }));
+    }
+  }, [filteredWarehouseOptions, form.warehouseId]);
 
   const submit = async () => {
     if (!form.email || !String(form.email).includes('@') || !(form.fullName || form.name)) {
@@ -139,6 +197,7 @@ const UsersPage: React.FC = () => {
               setEditing(u);
               setForm({ ...u, fullName: u.fullName || u.name, status: u.status || (u.isActive === false ? 'INACTIVE' : 'ACTIVE') });
               setFormOpen(true);
+              void loadFormMeta();
             }}
             aria-label={t('common:actions.edit')}
             title={t('common:actions.edit')}
@@ -206,6 +265,7 @@ const UsersPage: React.FC = () => {
               setEditing(null);
               setForm({ fullName: '', email: '', password: '', status: 'ACTIVE' });
               setFormOpen(true);
+              void loadFormMeta();
             }}
           >
             {t('common:actions.create')}
@@ -266,9 +326,30 @@ const UsersPage: React.FC = () => {
             <AppInput label={t('admin:users.fields.email')} value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} disabled={Boolean(editing)} required />
             <AppInput label={t('admin:users.fields.phone')} value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
             {!editing && <AppInput label={t('admin:users.fields.password')} type="password" value={form.password || ''} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />}
-            <AppInput label={t('admin:users.fields.roleCode')} value={form.roleCode || ''} onChange={(e) => setForm((p) => ({ ...p, roleCode: e.target.value }))} />
-            <AppInput label={t('admin:users.fields.branchId')} value={form.branchId || ''} onChange={(e) => setForm((p) => ({ ...p, branchId: e.target.value }))} />
-            <AppInput label={t('admin:users.fields.warehouseId')} value={form.warehouseId || ''} onChange={(e) => setForm((p) => ({ ...p, warehouseId: e.target.value }))} />
+            <AppSelect
+              label={t('admin:users.fields.roleCode')}
+              value={form.roleCode || undefined}
+              onValueChange={(value) => setForm((p) => ({ ...p, roleCode: value }))}
+              options={roleOptions}
+              placeholder={metaLoading ? 'Đang tải vai trò...' : 'Chọn vai trò'}
+              disabled={metaLoading}
+            />
+            <AppSelect
+              label={t('admin:users.fields.branchId')}
+              value={form.branchId || NONE_VALUE}
+              onValueChange={(value) => setForm((p) => ({ ...p, branchId: value === NONE_VALUE ? undefined : value }))}
+              options={[{ label: 'Không chọn', value: NONE_VALUE }, ...branchOptions]}
+              placeholder={metaLoading ? 'Đang tải chi nhánh...' : 'Chọn chi nhánh'}
+              disabled={metaLoading}
+            />
+            <AppSelect
+              label={t('admin:users.fields.warehouseId')}
+              value={form.warehouseId || NONE_VALUE}
+              onValueChange={(value) => setForm((p) => ({ ...p, warehouseId: value === NONE_VALUE ? undefined : value }))}
+              options={[{ label: 'Không chọn', value: NONE_VALUE }, ...filteredWarehouseOptions.map(({ label, value }) => ({ label, value }))]}
+              placeholder={metaLoading ? 'Đang tải kho...' : 'Chọn kho'}
+              disabled={metaLoading}
+            />
             <AppSelect
               label={t('common:labels.status')}
               value={form.status || 'ACTIVE'}

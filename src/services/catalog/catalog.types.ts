@@ -40,6 +40,7 @@ export interface Product {
   slug: string;
   description?: string | null;
   activeIngredient?: string | null;
+  indication?: string | null;
   dosageForm?: string | null;
   strength?: string | null;
   registrationNumber?: string | null;
@@ -111,6 +112,7 @@ export interface QueryProductsParams {
   activeIngredient?: string;
   barcode?: string;
   sku?: string;
+  useCase?: string;
   minPrice?: number;
   maxPrice?: number;
   sortBy?: 'name' | 'price' | 'createdAt';

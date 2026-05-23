@@ -66,6 +66,15 @@ function filterMockProducts(params?: QueryProductsParams): Product[] {
       (p.activeIngredient ?? '').toLowerCase().includes(params.activeIngredient!.toLowerCase())
     );
   }
+  if (params?.useCase) {
+    const keyword = params.useCase.toLowerCase();
+    results = results.filter(
+      (p) =>
+        (p.description ?? '').toLowerCase().includes(keyword) ||
+        (p.activeIngredient ?? '').toLowerCase().includes(keyword) ||
+        (p.name ?? '').toLowerCase().includes(keyword)
+    );
+  }
   if (params?.categoryId) {
     results = results.filter((p) => p.categoryId === params.categoryId);
   }

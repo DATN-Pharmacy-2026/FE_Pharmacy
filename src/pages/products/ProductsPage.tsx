@@ -84,9 +84,8 @@ const ProductsPage: React.FC = () => {
   }, [fetchProducts, filterParams]);
 
   useEffect(() => {
-    const categoryId = searchParams.get('categoryId');
-    const brandId = searchParams.get('brandId');
     const q = searchParams.get('q');
+    const useCase = searchParams.get('useCase');
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
     const availability = searchParams.get('availability');
@@ -97,9 +96,10 @@ const ProductsPage: React.FC = () => {
       setFilterParams((prev) => ({
         ...prev,
         page: 1,
-        categoryId: categoryId || undefined,
-        brandId: brandId || undefined,
-        search: q || undefined,
+        categoryId: undefined,
+        brandId: undefined,
+        search: q || useCase || undefined,
+        useCase: useCase || undefined,
         minPrice: minPrice ? Number(minPrice) : undefined,
         maxPrice: maxPrice ? Number(maxPrice) : undefined,
         availability: (availability as QueryProductsParams['availability']) || undefined,
@@ -124,7 +124,7 @@ const ProductsPage: React.FC = () => {
     fetchProducts(filterParams);
   };
 
-  const queryKeyword = searchParams.get('q')?.trim() || '';
+  const queryKeyword = searchParams.get('q')?.trim() || searchParams.get('useCase')?.trim() || '';
   const isSearchMode = !isAdminPage && queryKeyword.length > 0;
   useSeo(
     isSearchMode ? `Tim kiem: ${queryKeyword} | PharmPlus` : 'Danh sach san pham | PharmPlus',

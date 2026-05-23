@@ -95,11 +95,16 @@ const CheckoutPage: React.FC = () => {
   };
 
   const submitCheckout = async () => {
-    if (!customerName.trim()) {
+    const normalizedName = customerName.trim();
+    const normalizedPhone = customerPhone.trim();
+    const normalizedAddress = shippingAddress.trim();
+    const normalizedCoupon = couponCode.trim();
+
+    if (!normalizedName) {
       setError('Vui long nhap ten khach hang');
       return;
     }
-    if (!customerPhone.trim()) {
+    if (!normalizedPhone) {
       setError('Vui long nhap so dien thoai');
       return;
     }
@@ -107,7 +112,7 @@ const CheckoutPage: React.FC = () => {
       setError('Vui long chon phuong thuc thanh toan');
       return;
     }
-    if (fulfillmentMethod === 'DELIVERY' && !shippingAddress.trim()) {
+    if (fulfillmentMethod === 'DELIVERY' && !normalizedAddress) {
       setError('Vui long nhap dia chi giao hang');
       return;
     }
@@ -124,10 +129,10 @@ const CheckoutPage: React.FC = () => {
       setSubmitting(true);
       const res = await checkoutApi.submit({
         paymentMethod,
-        couponCode: couponCode || undefined,
-        customerName: customerName || undefined,
-        customerPhone: customerPhone || undefined,
-        shippingAddress: fulfillmentMethod === 'DELIVERY' ? (shippingAddress || undefined) : `PICKUP:${pickupBranchId}`,
+        couponCode: normalizedCoupon || undefined,
+        customerName: normalizedName || undefined,
+        customerPhone: normalizedPhone || undefined,
+        shippingAddress: fulfillmentMethod === 'DELIVERY' ? (normalizedAddress || undefined) : `PICKUP:${pickupBranchId}`,
         note: `fulfillment=${fulfillmentMethod};delivery=${deliveryMethod};pickupBranch=${pickupBranchId || ''};prescriptionCount=${prescriptionDraft.length}`,
       });
       if (requiresPrescription && res.orderId) {
@@ -151,7 +156,11 @@ const CheckoutPage: React.FC = () => {
         navigate(`${ROUTE_PATHS.LOGIN}?redirect=${encodeURIComponent(redirect)}`, { replace: true });
         return;
       }
-      setError('Khong the tao don hang. Vui long thu lai.');
+      const backendMessage = e?.response?.data?.message;
+      const normalizedMessage = Array.isArray(backendMessage)
+        ? backendMessage.join(', ')
+        : backendMessage;
+      setError(normalizedMessage || 'Khong the tao don hang. Vui long thu lai.');
       userNotificationService.push({
         title: 'Dat hang that bai',
         message: 'Don hang chua duoc tao. Vui long thu lai.',
@@ -194,8 +203,8 @@ const CheckoutPage: React.FC = () => {
 
           <div className="public-checkout-section-title">Thong tin khach hang</div>
           <div className="grid gap-3 sm:grid-cols-2">
-          <input data-testid="checkout-customer-name-input" className="rounded border px-3 py-2" placeholder="Ten khach hang" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
-          <input data-testid="checkout-phone-input" className="rounded border px-3 py-2" placeholder="So dien thoai" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+          <input data-testid="checkout-customer-name-input" className="rounded border px-3 py-2" placeholder="Ten khach hang" value={customerName} onChange={(e) => { setCustomerName(e.target.value); if (error) setError(null); }} />
+          <input data-testid="checkout-phone-input" className="rounded border px-3 py-2" placeholder="So dien thoai" value={customerPhone} onChange={(e) => { setCustomerPhone(e.target.value); if (error) setError(null); }} />
           </div>
 
           <div className="mt-4 public-checkout-section-title">Phuong thuc giao nhan</div>
@@ -236,7 +245,7 @@ const CheckoutPage: React.FC = () => {
           </div>
 
           {fulfillmentMethod === 'DELIVERY' ? (
-            <input data-testid="checkout-address-input" className="mt-3 rounded border px-3 py-2" placeholder="Dia chi giao hang" value={shippingAddress} onChange={(e) => setShippingAddress(e.target.value)} />
+            <input data-testid="checkout-address-input" className="mt-3 rounded border px-3 py-2" placeholder="Dia chi giao hang" value={shippingAddress} onChange={(e) => { setShippingAddress(e.target.value); if (error) setError(null); }} />
           ) : (
             <select
               data-testid="checkout-pickup-branch-select"

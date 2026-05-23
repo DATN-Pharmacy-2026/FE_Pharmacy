@@ -19,6 +19,18 @@ interface ProductFiltersProps {
 const PRODUCT_STATUSES = ['ACTIVE', 'INACTIVE', 'DRAFT', 'DISCONTINUED'] as const;
 const ALL_VALUE = '__ALL__';
 
+const normalizePriceInput = (value: string): string => value.replace(/[^\d]/g, '');
+const formatPriceDisplay = (value: string): string => {
+  const digits = normalizePriceInput(value);
+  if (!digits) return '';
+  return Number(digits).toLocaleString('vi-VN');
+};
+const parsePriceValue = (value: string): number | undefined => {
+  const digits = normalizePriceInput(value);
+  if (!digits) return undefined;
+  return Number(digits);
+};
+
 const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) => {
   const { t } = useTranslation('catalog');
   const location = useLocation();
@@ -57,9 +69,9 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
 
   useEffect(() => {
     if (isAdminPage) return;
-    setSearch(searchParams.get('q') || '');
-    setCategoryId(searchParams.get('categoryId') || '');
-    setBrandId(searchParams.get('brandId') || '');
+    setSearch(searchParams.get('q') || searchParams.get('useCase') || '');
+    setCategoryId('');
+    setBrandId('');
   }, [isAdminPage, searchParams]);
 
   const buildParams = useCallback((): QueryProductsParams => {
@@ -67,14 +79,15 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
       page: 1,
       search: search.trim() || undefined,
       sku: isAdminPage ? (sku.trim() || undefined) : undefined,
+      useCase: !isAdminPage ? (search.trim() || undefined) : undefined,
       barcode: isAdminPage ? (barcode.trim() || undefined) : undefined,
       activeIngredient: isAdminPage ? (activeIngredient.trim() || undefined) : undefined,
       status: isAdminPage ? (status || undefined) : undefined,
       categoryId: categoryId || undefined,
       brandId: brandId || undefined,
       requiresPrescription: requiresPrescription || undefined,
-      minPrice: minPrice ? Number(minPrice) : undefined,
-      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      minPrice: parsePriceValue(minPrice),
+      maxPrice: parsePriceValue(maxPrice),
       availability: availability ? (availability as 'in_stock' | 'out_of_stock' | 'consult') : undefined,
       sortBy,
       sortOrder,
@@ -86,6 +99,7 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
     if (!isAdminPage) {
       const next = new URLSearchParams();
       if (params.search) next.set('q', String(params.search));
+      if (params.useCase) next.set('useCase', String(params.useCase));
       if (params.categoryId) next.set('categoryId', String(params.categoryId));
       if (params.brandId) next.set('brandId', String(params.brandId));
       if (params.minPrice !== undefined) next.set('minPrice', String(params.minPrice));
@@ -163,8 +177,20 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
 
           {!isAdminPage && (
             <>
-              <Input type="number" min={0} placeholder={t('products.filters.minPrice')} value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
-              <Input type="number" min={0} placeholder={t('products.filters.maxPrice')} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder={t('products.filters.minPrice')}
+                value={minPrice}
+                onChange={(e) => setMinPrice(formatPriceDisplay(e.target.value))}
+              />
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder={t('products.filters.maxPrice')}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(formatPriceDisplay(e.target.value))}
+              />
               <div>
                 <Select value={availability || ALL_VALUE} onValueChange={(val) => setAvailability(val === ALL_VALUE ? '' : val)}>
                   <SelectTrigger className="w-full"><SelectValue placeholder={t('products.filters.availability')} /></SelectTrigger>

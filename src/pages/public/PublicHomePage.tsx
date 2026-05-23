@@ -150,7 +150,7 @@ const PublicHomePage: React.FC = () => {
               key={item}
               data-testid="home-needs-suggestions"
               className="public-concern-card"
-              to={`${ROUTE_PATHS.PRODUCTS}?q=${encodeURIComponent(item)}`}
+              to={`${ROUTE_PATHS.PRODUCTS}?useCase=${encodeURIComponent(item)}`}
             >
               <h3 className="text-base">{item}</h3>
               <p className="mt-1 text-sm">Goi y san pham phu hop theo nhu cau cham soc.</p>
@@ -174,7 +174,7 @@ const PublicHomePage: React.FC = () => {
               <button
                 type="button"
                 data-testid="home-best-selling-add-to-cart"
-                className="mt-3 rounded border border-slate-300 bg-white px-3 py-1 text-sm font-semibold hover:bg-slate-50"
+                className="btn btn--primary btn--block mt-3"
                 onClick={() => void onAddToCart(item)}
                 disabled={addingId === item.id}
               >

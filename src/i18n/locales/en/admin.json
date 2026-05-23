@@ -57,15 +57,53 @@
     "dashboard":  {
                       "title":  "Dashboard",
                       "empty":  "No KPI data",
-                      "emptyDescription":  "No KPI snapshot available for dashboard."
+                      "emptyDescription":  "No KPI snapshot available for dashboard.",
+                      "pendingOnlineOrders": "Pending Online Orders",
+                      "totalProducts": "Total Products",
+                      "pendingPurchaseOrders": "Pending Purchase Orders",
+                      "pendingGoodsReceipts": "Pending Goods Receipts",
+                      "detailTitle": "KPI Details",
+                      "detailFields": {
+                        "key": "Key",
+                        "label": "Label",
+                        "value": "Value",
+                        "branch": "Branch",
+                        "warehouse": "Warehouse",
+                        "date": "Date",
+                        "generated": "Generated"
+                      }
                   },
     "branches":  {
                      "title":  "Branches",
-                     "description":  "Manage pharmacy branches."
+                     "description":  "Manage pharmacy branches.",
+                     "actions": {
+                       "create": "Create branch",
+                       "edit": "Update branch"
+                     },
+                     "fields": {
+                       "name": "Name",
+                       "code": "Code",
+                       "address": "Address",
+                       "phone": "Phone"
+                     }
                  },
     "warehouses":  {
                        "title":  "Warehouses",
                        "description":  "Manage warehouses by branch and operation status.",
+                       "filterTitle": "Filters",
+                       "allBranches": "All branches",
+                       "searchPlaceholder": "Enter warehouse name or code...",
+                       "actions": {
+                         "create": "Create warehouse",
+                         "edit": "Update warehouse"
+                       },
+                       "fields": {
+                         "name": "Name",
+                         "code": "Code",
+                         "branch": "Branch",
+                         "address": "Address",
+                         "location": "Location"
+                       },
                        "branchContext":  "Branch",
                        "warehouseContext":  "Warehouse Name/Code",
                        "noBranch":  "No branch selected",
@@ -82,7 +120,12 @@
                    "title":  "Orders",
                    "loadFailed":  "Failed to load orders list.",
                    "empty":  "No orders",
-                   "emptyFiltered":  "No orders for current filters."
+                   "emptyFiltered":  "No orders for current filters.",
+                   "fields": {
+                     "orderNo": "Order No",
+                     "paymentStatus": "Payment Status",
+                     "prescriptionReviewStatus": "Prescription Review"
+                   }
                },
     "payments":  {
                      "title":  "Payments",
@@ -189,9 +232,26 @@
                                     }
                     },
     "auditLogs":  {
-                      "title":  "Audit logs",
-                      "empty":  "No audit logs"
-                  },
+                        "title":  "Audit logs",
+                        "description": "Audit trail and user action logs.",
+                        "filterTitle": "Filters",
+                        "detailTitle": "Detail",
+                        "empty":  "No audit logs",
+                        "filters": {
+                          "serviceName": "Service name",
+                          "servicePlaceholder": "Enter service name...",
+                          "module": "Module",
+                          "modulePlaceholder": "Enter module name..."
+                        },
+                        "columns": {
+                          "service": "Service",
+                          "module": "Module",
+                          "action": "Action",
+                          "entity": "Entity",
+                          "created": "Created",
+                          "detail": "Detail"
+                        }
+                    },
     "batches":  {
                     "title":  "Batches/Expiry",
                     "loadFailed":  "Failed to load batches/expiry.",
@@ -199,19 +259,166 @@
                 },
     "purchaseOrders":  {
                            "title":  "Purchase Orders",
+                           "description":  "Track and manage purchase request notes from suppliers.",
+                           "create":  "Create purchase note",
+                           "actions": {
+                             "createTitle": "Create purchase request",
+                             "addRow": "Add row",
+                             "removeRow": "Remove row"
+                           },
+                           "form": {
+                             "supplier": "Supplier",
+                             "branch": "Branch",
+                             "warehouse": "Warehouse",
+                             "expectedDate": "Expected date",
+                             "product": "Product",
+                             "quantity": "Quantity",
+                             "unitCost": "Unit cost"
+                           },
+                           "messages": {
+                             "invalidForm": "Please select supplier and products.",
+                             "createSuccess": "Purchase order created successfully.",
+                             "createFailed": "Failed to create purchase order."
+                           },
                            "loadFailed":  "Failed to load purchase orders.",
-                           "empty":  "No purchase orders"
+                           "empty":  "No purchase orders",
+                           "filterTitle":  "Filters",
+                           "searchPlaceholder":  "Search by order no, supplier...",
+                           "filters":  {
+                                           "allStatuses":  "All statuses",
+                                           "fromDate":  "From date",
+                                           "toDate":  "To date"
+                                       },
+                           "statuses":  {
+                                            "draft":  "Draft",
+                                            "pendingApproval":  "Pending approval",
+                                            "approved":  "Approved",
+                                            "partialReceived":  "Partially received",
+                                            "received":  "Received",
+                                            "cancelled":  "Cancelled"
+                                        },
+                           "columns":  {
+                                           "orderNo":  "Order no",
+                                           "supplier":  "Supplier",
+                                           "totalAmount":  "Total amount",
+                                           "expectedDate":  "Expected date",
+                                           "detail":  "Detail"
+                                       }
                        },
     "goodsReceipts":  {
                           "title":  "Goods Receipts",
+                          "description":  "Track and manage goods receipt notes.",
+                          "create":  "Create goods receipt",
+                          "actions": {
+                            "createTitle": "Create goods receipt",
+                            "receive": "Receive",
+                            "cancelReceipt": "Cancel receipt",
+                            "addRow": "Add row",
+                            "removeRow": "Remove row"
+                          },
+                          "form": {
+                            "purchaseOrder": "Purchase order",
+                            "supplier": "Supplier",
+                            "branch": "Branch",
+                            "warehouse": "Warehouse",
+                            "receivedAt": "Received date",
+                            "note": "Note",
+                            "product": "Product",
+                            "quantity": "Quantity",
+                            "unitCost": "Unit cost",
+                            "batchNo": "Batch no",
+                            "manufactureDate": "MFG",
+                            "expiryDate": "EXP"
+                          },
+                          "messages": {
+                            "updateStatusSuccess": "Goods receipt status updated successfully.",
+                            "updateStatusFailed": "Failed to update goods receipt status.",
+                            "confirmReceive": "Confirm receiving this goods receipt?",
+                            "confirmCancel": "Confirm cancel this goods receipt?",
+                            "cancelSuccess": "Goods receipt has been cancelled.",
+                            "cancelFailed": "Failed to cancel goods receipt.",
+                            "invalidForm": "Please complete all product rows.",
+                            "createSuccess": "Goods receipt created successfully.",
+                            "createFailed": "Failed to create goods receipt."
+                          },
                           "loadFailed":  "Failed to load goods receipts.",
-                          "empty":  "No goods receipts"
+                          "empty":  "No goods receipts",
+                          "filterTitle":  "Filters",
+                          "searchPlaceholder":  "Search by receipt no...",
+                          "receiptNo":  "Receipt no",
+                          "receiptNoPlaceholder":  "Enter receipt code...",
+                          "columns": {
+                            "receiptNo": "Receipt no",
+                            "purchaseOrder": "Linked PO",
+                            "supplier": "Supplier",
+                            "receivedDate": "Received date",
+                            "note": "Note",
+                            "detail": "Detail"
+                          },
+                          "filters":  {
+                                          "allStatuses":  "All statuses",
+                                          "fromDate":  "From date",
+                                          "toDate":  "To date"
+                                      },
+                          "statuses":  {
+                                           "draft":  "Draft",
+                                           "received":  "Received",
+                                           "cancelled":  "Cancelled"
+                                       }
                       },
     "stockTransfers":  {
                            "title":  "Stock Transfers",
+                           "description": "Track and manage stock transfer requests.",
+                           "create": "Create transfer note",
+                           "filterTitle": "Filters",
+                           "searchPlaceholder": "Search by transfer no, warehouse...",
+                           "transferNo": "Transfer no",
+                           "transferNoPlaceholder": "Enter transfer code...",
+                           "filters": {
+                             "allStatuses": "All statuses",
+                             "fromDate": "From date",
+                             "toDate": "To date"
+                           },
+                           "statuses": {
+                             "draft": "Draft",
+                             "pendingApproval": "Pending approval",
+                             "approved": "Approved",
+                             "shipped": "Shipped",
+                             "received": "Received",
+                             "cancelled": "Cancelled"
+                           },
+                           "columns": {
+                             "transferNo": "Transfer no",
+                             "fromWarehouse": "From warehouse",
+                             "toWarehouse": "To warehouse",
+                             "detail": "Detail"
+                           },
+                           "actions": {
+                             "createTitle": "Create transfer note",
+                             "addRow": "Add row",
+                             "removeRow": "Remove row"
+                           },
+                           "form": {
+                             "fromWarehouse": "Source warehouse",
+                             "toWarehouse": "Destination warehouse",
+                             "product": "Product",
+                             "batch": "Batch",
+                             "quantity": "Quantity"
+                           },
+                           "messages": {
+                             "invalidForm": "Please select warehouses and product rows.",
+                             "createSuccess": "Stock transfer created successfully.",
+                             "createFailed": "Failed to create stock transfer."
+                           },
                            "loadFailed":  "Failed to load stock transfers.",
                            "empty":  "No stock transfers"
                        },
+    "reportExports":  {
+                          "title":  "Export reports",
+                          "columns":  {
+                                          "fileName":  "File name"
+                                      }
+                      },
     "notifications":  {
                           "title":  "Notifications",
                           "description":  "View notifications and system alerts.",

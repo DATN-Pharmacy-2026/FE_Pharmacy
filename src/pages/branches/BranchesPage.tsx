@@ -23,9 +23,6 @@ import type { Branch, BranchMutationPayload } from '@services/operation/operatio
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useToast } from '@stores/toast.store';
 
-const unsupportedMessage = 'Chuc nang chua ho tro trong demo.';
-const failedMessage = 'Thao tac that bai. Vui long thu lai.';
-
 const BranchesPage: React.FC = () => {
   const { t } = useTranslation(['common', 'admin']);
   const toast = useToast();
@@ -77,7 +74,12 @@ const BranchesPage: React.FC = () => {
       await load();
     } catch (e: any) {
       const status = e?.response?.status;
-      toast.push(status === 404 || status === 405 ? unsupportedMessage : failedMessage, 'error');
+      toast.push(
+        status === 404 || status === 405
+          ? t('common:states.unavailable')
+          : t('common:states.failure'),
+        'error',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -102,7 +104,12 @@ const BranchesPage: React.FC = () => {
       await load();
     } catch (e: any) {
       const status = e?.response?.status;
-      toast.push(status === 404 || status === 405 ? unsupportedMessage : failedMessage, 'error');
+      toast.push(
+        status === 404 || status === 405
+          ? t('common:states.unavailable')
+          : t('common:states.failure'),
+        'error',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -211,20 +218,20 @@ const BranchesPage: React.FC = () => {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent data-testid={editing ? 'branch-edit-dialog' : 'branch-create-dialog'}>
           <DialogHeader>
-            <DialogTitle>{editing ? 'Cap nhat chi nhanh' : 'Tao chi nhanh'}</DialogTitle>
+            <DialogTitle>{editing ? t('admin:branches.actions.edit') : t('admin:branches.actions.create')}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 gap-3">
-            <AppInput label="Ten" required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
-            <AppInput label="Ma" value={form.code || ''} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} />
-            <AppInput label="Dia chi" value={form.address || ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
-            <AppInput label="So dien thoai" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
+            <AppInput label={t('admin:branches.fields.name')} required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+            <AppInput label={t('admin:branches.fields.code')} value={form.code || ''} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} />
+            <AppInput label={t('admin:branches.fields.address')} value={form.address || ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
+            <AppInput label={t('admin:branches.fields.phone')} value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <AppButton variant="ghost" onClick={() => setDialogOpen(false)}>
-              Huy
+              {t('common:actions.cancel')}
             </AppButton>
             <AppButton variant="default" loading={submitting} onClick={() => void save()}>
-              {editing ? 'Cap nhat' : 'Tao moi'}
+              {editing ? t('common:actions.edit') : t('common:actions.create')}
             </AppButton>
           </div>
         </DialogContent>

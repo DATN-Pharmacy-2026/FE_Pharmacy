@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Check, Pencil, Trash2, SlidersHorizontal } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Pencil, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { branchApi, warehouseApi } from '@services/operation/operation.api';
 import {
@@ -10,13 +10,13 @@ import {
   AppInput,
   AppPageHeader,
   AppPagination,
-  RowActions,
   AppSelect,
   AppTable,
   ConfirmDialog,
   EmptyState,
   ErrorState,
   LoadingState,
+  RowActions,
   StatusBadge,
   type AppTableColumn,
 } from '@components/common';
@@ -24,9 +24,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import type { Warehouse, WarehouseMutationPayload } from '@services/operation/operation.types';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useToast } from '@stores/toast.store';
-
-const unsupportedMessage = 'Chuc nang chua ho tro trong demo.';
-const failedMessage = 'Thao tac that bai. Vui long thu lai.';
 
 const resolveWarehouseType = (warehouse: Warehouse): string => {
   const code = (warehouse.code || '').toUpperCase();
@@ -109,7 +106,12 @@ const WarehousesPage: React.FC = () => {
       await load();
     } catch (e: any) {
       const status = e?.response?.status;
-      toast.push(status === 404 || status === 405 ? unsupportedMessage : failedMessage, 'error');
+      toast.push(
+        status === 404 || status === 405
+          ? t('common:states.unavailable')
+          : t('common:states.failure'),
+        'error',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -134,7 +136,12 @@ const WarehousesPage: React.FC = () => {
       await load();
     } catch (e: any) {
       const status = e?.response?.status;
-      toast.push(status === 404 || status === 405 ? unsupportedMessage : failedMessage, 'error');
+      toast.push(
+        status === 404 || status === 405
+          ? t('common:states.unavailable')
+          : t('common:states.failure'),
+        'error',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -167,7 +174,7 @@ const WarehousesPage: React.FC = () => {
       cell: (w) => (
         <RowActions>
           <AppIconButton
-            variant="edit"
+            variant='edit'
             icon={<Pencil size={16} />}
             onClick={() => {
               setEditing(w);
@@ -183,14 +190,9 @@ const WarehousesPage: React.FC = () => {
             }}
             title={t('actions.edit')}
           />
+          <AppIconButton variant='delete' icon={<Trash2 size={16} />} onClick={() => setDeleteTarget(w)} title={t('actions.delete')} />
           <AppIconButton
-            variant="delete"
-            icon={<Trash2 size={16} />}
-            onClick={() => setDeleteTarget(w)}
-            title={t('actions.delete')}
-          />
-          <AppIconButton
-            variant="success"
+            variant='success'
             icon={<Check size={16} />}
             onClick={() => {
               setSelectedWarehouse(w.id);
@@ -203,17 +205,17 @@ const WarehousesPage: React.FC = () => {
     },
   ];
 
-  if (isLoading) return <LoadingState variant="table" />;
+  if (isLoading) return <LoadingState variant='table' />;
   if (error) return <ErrorState title={t('pages.warehouses')} message={error} retry={load} />;
 
   return (
-    <div data-testid="warehouse-page" className="space-y-4">
+    <div data-testid='warehouse-page' className='space-y-4'>
       <AppPageHeader
         title={t('pages.warehouses')}
         description={t('admin:warehouses.description')}
         actions={
           <AppButton
-            variant="default"
+            variant='default'
             onClick={() => {
               setEditing(null);
               setForm({ name: '', code: '', branchId: '', address: '', location: '', isActive: true });
@@ -226,15 +228,15 @@ const WarehousesPage: React.FC = () => {
       />
 
       <AppCard noPadding>
-        <div className="p-4">
-          <div className="mb-4 flex items-center gap-2">
-            <SlidersHorizontal size={16} className="text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+        <div className='p-4'>
+          <div className='mb-4 flex items-center gap-2'>
+            <SlidersHorizontal size={16} className='text-muted-foreground' />
+            <span className='text-sm font-semibold text-foreground'>{t('admin:warehouses.filterTitle')}</span>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
             <AppSelect
               label={t('admin:warehouses.branchContext')}
-              options={[{ value: 'ALL', label: 'Tất cả chi nhánh' }, ...branchOptions]}
+              options={[{ value: 'ALL', label: t('admin:warehouses.allBranches') }, ...branchOptions]}
               value={selectedBranchId || 'ALL'}
               onValueChange={(val) => {
                 void setSelectedBranch(val === 'ALL' ? null : val);
@@ -244,18 +246,18 @@ const WarehousesPage: React.FC = () => {
               label={t('admin:warehouses.warehouseContext')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Nhập tên hoặc mã kho..."
+              placeholder={t('admin:warehouses.searchPlaceholder')}
             />
           </div>
         </div>
       </AppCard>
 
       {filteredItems.length === 0 ? (
-        <EmptyState title={t('states.empty')} className="m-4" />
+        <EmptyState title={t('states.empty')} className='m-4' />
       ) : (
-        <div className="space-y-4">
-          <div className="glass-card overflow-x-auto rounded-2xl">
-            <AppTable<Warehouse> tableTestId="warehouse-table" columns={cols} data={filteredItems} rowKey={(w) => w.id} />
+        <div className='space-y-4'>
+          <div className='glass-card overflow-x-auto rounded-2xl'>
+            <AppTable<Warehouse> tableTestId='warehouse-table' columns={cols} data={filteredItems} rowKey={(w) => w.id} />
           </div>
           {total > 0 && (
             <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
@@ -269,7 +271,7 @@ const WarehousesPage: React.FC = () => {
         description={t('confirm.deleteDescription')}
         confirmText={t('actions.delete')}
         cancelText={t('actions.cancel')}
-        variant="danger"
+        variant='danger'
         onConfirm={remove}
         onClose={() => setDeleteTarget(null)}
         loading={submitting}
@@ -278,21 +280,27 @@ const WarehousesPage: React.FC = () => {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent data-testid={editing ? 'warehouse-edit-dialog' : 'warehouse-create-dialog'}>
           <DialogHeader>
-            <DialogTitle>{editing ? 'Cap nhat kho' : 'Tao kho'}</DialogTitle>
+            <DialogTitle>{editing ? t('admin:warehouses.actions.edit') : t('admin:warehouses.actions.create')}</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-1 gap-3">
-            <AppInput label="Ten" required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
-            <AppInput label="Ma" value={form.code || ''} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} />
-            <AppSelect label="Chi nhanh" options={branchOptions} value={form.branchId} onValueChange={(value) => setForm((p) => ({ ...p, branchId: value }))} />
-            <AppInput label="Dia chi" value={form.address || ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
-            <AppInput label="Vi tri" value={form.location || ''} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} />
+          <div className='grid grid-cols-1 gap-3'>
+            <AppInput label={t('admin:warehouses.fields.name')} required value={form.name || ''} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+            <AppInput label={t('admin:warehouses.fields.code')} value={form.code || ''} onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))} />
+            <AppSelect
+              label={t('admin:warehouses.fields.branch')}
+              placeholder={t('common:actions.selectBranch')}
+              options={branchOptions}
+              value={form.branchId}
+              onValueChange={(value) => setForm((p) => ({ ...p, branchId: value }))}
+            />
+            <AppInput label={t('admin:warehouses.fields.address')} value={form.address || ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
+            <AppInput label={t('admin:warehouses.fields.location')} value={form.location || ''} onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))} />
           </div>
-          <div className="mt-4 flex justify-end gap-2">
-            <AppButton variant="ghost" onClick={() => setDialogOpen(false)}>
-              Huy
+          <div className='mt-4 flex justify-end gap-2'>
+            <AppButton variant='ghost' onClick={() => setDialogOpen(false)}>
+              {t('common:actions.cancel')}
             </AppButton>
-            <AppButton variant="default" loading={submitting} onClick={() => void save()}>
-              {editing ? 'Cap nhat' : 'Tao moi'}
+            <AppButton variant='default' loading={submitting} onClick={() => void save()}>
+              {editing ? t('common:actions.edit') : t('common:actions.create')}
             </AppButton>
           </div>
         </DialogContent>

@@ -42,17 +42,17 @@ const OrdersPage: React.FC = () => {
 
   const renderOrderStatusBadge = (statusValue?: string) => {
     const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'COMPLETED') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>COMPLETED</AppBadge>;
-    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>CONFIRMED</AppBadge>;
-    if (value === 'CANCELED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>CANCELED</AppBadge>;
-    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>PENDING</AppBadge>;
+    if (value === 'COMPLETED') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{t('common:status.COMPLETED')}</AppBadge>;
+    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>{t('common:status.CONFIRMED')}</AppBadge>;
+    if (value === 'CANCELED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{t('common:status.CANCELED')}</AppBadge>;
+    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{t('common:status.PENDING')}</AppBadge>;
   };
 
   const renderPaymentStatusBadge = (statusValue?: string) => {
     const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'PAID') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>PAID</AppBadge>;
-    if (value === 'FAILED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>FAILED</AppBadge>;
-    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>PENDING</AppBadge>;
+    if (value === 'PAID') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{t('common:status.PAID')}</AppBadge>;
+    if (value === 'FAILED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{t('common:status.FAILED')}</AppBadge>;
+    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{t('common:status.PENDING')}</AppBadge>;
   };
 
   const load = async () => {

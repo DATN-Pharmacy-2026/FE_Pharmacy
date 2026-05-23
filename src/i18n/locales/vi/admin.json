@@ -57,15 +57,53 @@
     "dashboard":  {
                       "title":  "Tổng quan",
                       "empty":  "Chưa có dữ liệu KPI",
-                      "emptyDescription":  "Dashboard chưa có snapshot KPI."
+                      "emptyDescription":  "Dashboard chưa có snapshot KPI.",
+                      "pendingOnlineOrders": "Đơn hàng online chờ xử lý",
+                      "totalProducts": "Tổng sản phẩm",
+                      "pendingPurchaseOrders": "Phiếu đề xuất mua chờ duyệt",
+                      "pendingGoodsReceipts": "Phiếu nhập kho chờ xử lý",
+                      "detailTitle": "Chi tiết KPI",
+                      "detailFields": {
+                        "key": "Mã KPI",
+                        "label": "Nhãn",
+                        "value": "Giá trị",
+                        "branch": "Chi nhánh",
+                        "warehouse": "Kho",
+                        "date": "Ngày",
+                        "generated": "Thời điểm tạo"
+                      }
                   },
     "branches":  {
                      "title":  "Chi nhánh",
-                     "description":  "Quản lý hệ thống chi nhánh nhà thuốc."
+                     "description":  "Quản lý hệ thống chi nhánh nhà thuốc.",
+                     "actions": {
+                       "create": "Tạo chi nhánh",
+                       "edit": "Cập nhật chi nhánh"
+                     },
+                     "fields": {
+                       "name": "Tên",
+                       "code": "Mã",
+                       "address": "Địa chỉ",
+                       "phone": "Số điện thoại"
+                     }
                  },
     "warehouses":  {
                        "title":  "Kho",
                        "description":  "Quản lý kho theo chi nhánh và trạng thái vận hành.",
+                       "filterTitle": "Bộ lọc",
+                       "allBranches": "Tất cả chi nhánh",
+                       "searchPlaceholder": "Nhập tên hoặc mã kho...",
+                       "actions": {
+                         "create": "Tạo kho",
+                         "edit": "Cập nhật kho"
+                       },
+                       "fields": {
+                         "name": "Tên",
+                         "code": "Mã",
+                         "branch": "Chi nhánh",
+                         "address": "Địa chỉ",
+                         "location": "Vị trí"
+                       },
                        "branchContext":  "Chi nhánh",
                        "warehouseContext":  "Tên hoặc mã kho",
                        "noBranch":  "Chưa chọn chi nhánh",
@@ -82,7 +120,12 @@
                    "title":  "Đơn hàng",
                    "loadFailed":  "Không tải được danh sách đơn hàng.",
                    "empty":  "Không có đơn hàng",
-                   "emptyFiltered":  "Chưa có dữ liệu đơn hàng theo bộ lọc hiện tại."
+                   "emptyFiltered":  "Chưa có dữ liệu đơn hàng theo bộ lọc hiện tại.",
+                   "fields": {
+                     "orderNo": "Mã đơn hàng",
+                     "paymentStatus": "Trạng thái thanh toán",
+                     "prescriptionReviewStatus": "Duyệt đơn thuốc"
+                   }
                },
     "payments":  {
                      "title":  "Thanh toán",
@@ -189,9 +232,26 @@
                                     }
                     },
     "auditLogs":  {
-                      "title":  "Nhật ký hoạt động",
-                      "empty":  "Không có nhật ký hoạt động"
-                  },
+                        "title":  "Nhật ký hoạt động",
+                        "description": "Nhật ký hoạt động và kiểm toán hành động người dùng.",
+                        "filterTitle": "Bộ lọc",
+                        "detailTitle": "Chi tiết",
+                        "empty":  "Không có nhật ký hoạt động",
+                        "filters": {
+                          "serviceName": "Tên service",
+                          "servicePlaceholder": "Nhập tên service...",
+                          "module": "Module",
+                          "modulePlaceholder": "Nhập tên module..."
+                        },
+                        "columns": {
+                          "service": "Dịch vụ",
+                          "module": "Phân hệ",
+                          "action": "Hành động",
+                          "entity": "Đối tượng",
+                          "created": "Ngày tạo",
+                          "detail": "Chi tiết"
+                        }
+                    },
     "batches":  {
                     "title":  "Lô/Hạn dùng",
                     "loadFailed":  "Không tải được lô/hạn dùng.",
@@ -199,19 +259,166 @@
                 },
     "purchaseOrders":  {
                            "title":  "Phiếu đề xuất mua",
+                           "description":  "Theo dõi và quản lý danh sách phiếu đề xuất mua hàng từ nhà cung cấp.",
+                           "create":  "Tạo phiếu mua",
+                           "actions": {
+                             "createTitle": "Tạo phiếu đề xuất mua",
+                             "addRow": "Thêm dòng",
+                             "removeRow": "Xóa dòng"
+                           },
+                           "form": {
+                             "supplier": "Nhà cung cấp",
+                             "branch": "Chi nhánh",
+                             "warehouse": "Kho nhập",
+                             "expectedDate": "Ngày dự kiến",
+                             "product": "Sản phẩm",
+                             "quantity": "Số lượng",
+                             "unitCost": "Đơn giá"
+                           },
+                           "messages": {
+                             "invalidForm": "Vui lòng chọn đủ nhà cung cấp và sản phẩm.",
+                             "createSuccess": "Tạo phiếu mua thành công.",
+                             "createFailed": "Tạo phiếu mua thất bại."
+                           },
                            "loadFailed":  "Không tải được danh sách phiếu đề xuất mua.",
-                           "empty":  "Không có phiếu đề xuất mua"
+                           "empty":  "Không có phiếu đề xuất mua",
+                           "filterTitle":  "Bộ lọc",
+                           "searchPlaceholder":  "Tìm theo số phiếu, nhà cung cấp...",
+                           "filters":  {
+                                           "allStatuses":  "Tất cả trạng thái",
+                                           "fromDate":  "Từ ngày",
+                                           "toDate":  "Đến ngày"
+                                       },
+                           "statuses":  {
+                                            "draft":  "Bản nháp",
+                                            "pendingApproval":  "Chờ duyệt",
+                                            "approved":  "Đã duyệt",
+                                            "partialReceived":  "Nhận một phần",
+                                            "received":  "Đã nhận",
+                                            "cancelled":  "Đã hủy"
+                                        },
+                           "columns":  {
+                                           "orderNo":  "Số phiếu",
+                                           "supplier":  "Nhà cung cấp",
+                                           "totalAmount":  "Tổng tiền",
+                                           "expectedDate":  "Ngày dự kiến",
+                                           "detail":  "Chi tiết"
+                                       }
                        },
     "goodsReceipts":  {
                           "title":  "Phiếu nhập kho",
+                          "description":  "Theo dõi và quản lý danh sách phiếu nhập kho.",
+                          "create":  "Tạo phiếu nhập",
+                          "actions": {
+                            "createTitle": "Tạo phiếu nhập kho",
+                            "receive": "Nhập kho",
+                            "cancelReceipt": "Hủy phiếu",
+                            "addRow": "Thêm dòng",
+                            "removeRow": "Xóa dòng"
+                          },
+                          "form": {
+                            "purchaseOrder": "Phiếu mua",
+                            "supplier": "Nhà cung cấp",
+                            "branch": "Chi nhánh",
+                            "warehouse": "Kho nhập",
+                            "receivedAt": "Ngày nhận",
+                            "note": "Ghi chú",
+                            "product": "Sản phẩm",
+                            "quantity": "Số lượng",
+                            "unitCost": "Đơn giá",
+                            "batchNo": "Mã lô",
+                            "manufactureDate": "NSX",
+                            "expiryDate": "HSD"
+                          },
+                          "messages": {
+                            "updateStatusSuccess": "Cập nhật trạng thái phiếu nhập thành công.",
+                            "updateStatusFailed": "Cập nhật trạng thái phiếu nhập thất bại.",
+                            "confirmReceive": "Xác nhận nhập kho phiếu này?",
+                            "confirmCancel": "Xác nhận hủy phiếu nhập kho này?",
+                            "cancelSuccess": "Đã hủy phiếu nhập kho.",
+                            "cancelFailed": "Hủy phiếu nhập kho thất bại.",
+                            "invalidForm": "Vui lòng nhập đủ dòng sản phẩm.",
+                            "createSuccess": "Tạo phiếu nhập thành công.",
+                            "createFailed": "Tạo phiếu nhập thất bại."
+                          },
                           "loadFailed":  "Không tải được danh sách phiếu nhập kho.",
-                          "empty":  "Không có phiếu nhập kho"
+                          "empty":  "Không có phiếu nhập kho",
+                          "filterTitle":  "Bộ lọc",
+                          "searchPlaceholder":  "Tìm theo số phiếu...",
+                          "receiptNo":  "Số phiếu nhập",
+                          "receiptNoPlaceholder":  "Nhập mã phiếu...",
+                          "columns": {
+                            "receiptNo": "Số phiếu",
+                            "purchaseOrder": "PO liên kết",
+                            "supplier": "Nhà cung cấp",
+                            "receivedDate": "Ngày nhận",
+                            "note": "Ghi chú",
+                            "detail": "Chi tiết"
+                          },
+                          "filters":  {
+                                          "allStatuses":  "Tất cả trạng thái",
+                                          "fromDate":  "Từ ngày",
+                                          "toDate":  "Đến ngày"
+                                      },
+                          "statuses":  {
+                                           "draft":  "Bản nháp",
+                                           "received":  "Đã nhập kho",
+                                           "cancelled":  "Đã hủy"
+                                       }
                       },
     "stockTransfers":  {
                            "title":  "Chuyển kho",
+                           "description": "Theo dõi và quản lý phiếu chuyển kho.",
+                           "create": "Tạo phiếu chuyển kho",
+                           "filterTitle": "Bộ lọc",
+                           "searchPlaceholder": "Tìm theo số phiếu, kho...",
+                           "transferNo": "Số phiếu chuyển",
+                           "transferNoPlaceholder": "Nhập mã phiếu...",
+                           "filters": {
+                             "allStatuses": "Tất cả trạng thái",
+                             "fromDate": "Từ ngày",
+                             "toDate": "Đến ngày"
+                           },
+                           "statuses": {
+                             "draft": "Bản nháp",
+                             "pendingApproval": "Chờ duyệt",
+                             "approved": "Đã duyệt",
+                             "shipped": "Đang vận chuyển",
+                             "received": "Đã nhận",
+                             "cancelled": "Đã hủy"
+                           },
+                           "columns": {
+                             "transferNo": "Số phiếu",
+                             "fromWarehouse": "Từ kho",
+                             "toWarehouse": "Đến kho",
+                             "detail": "Chi tiết"
+                           },
+                           "actions": {
+                             "createTitle": "Tạo phiếu chuyển kho",
+                             "addRow": "Thêm dòng",
+                             "removeRow": "Xóa dòng"
+                           },
+                           "form": {
+                             "fromWarehouse": "Kho xuất",
+                             "toWarehouse": "Kho nhận",
+                             "product": "Sản phẩm",
+                             "batch": "Lô",
+                             "quantity": "Số lượng"
+                           },
+                           "messages": {
+                             "invalidForm": "Vui lòng chọn đủ kho và dòng sản phẩm.",
+                             "createSuccess": "Tạo phiếu chuyển kho thành công.",
+                             "createFailed": "Tạo phiếu chuyển kho thất bại."
+                           },
                            "loadFailed":  "Không tải được danh sách lệnh chuyển kho.",
                            "empty":  "Không có lệnh chuyển kho"
                        },
+    "reportExports":  {
+                          "title":  "Xuất báo cáo",
+                          "columns":  {
+                                          "fileName":  "Tên file"
+                                      }
+                      },
     "notifications":  {
                           "title":  "Thông báo",
                           "description":  "Xem danh sách thông báo và cảnh báo từ hệ thống.",

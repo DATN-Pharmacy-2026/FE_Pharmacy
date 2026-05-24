@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Eye, SlidersHorizontal } from 'lucide-react';
 import {
@@ -25,7 +25,7 @@ import AccountNav from '@components/public/AccountNav';
 import { useTranslation } from 'react-i18next';
 
 const OrdersPage: React.FC = () => {
-  const { t } = useTranslation(['admin', 'common']);
+  const { t } = useTranslation(['admin', 'public', 'common']);
   const location = useLocation();
   const isPublicOrders = location.pathname.startsWith('/my-orders');
   const [items, setItems] = useState<Order[]>([]);
@@ -115,25 +115,25 @@ const OrdersPage: React.FC = () => {
   ];
 
   if (isLoading) return <LoadingState variant='table' />;
-  if (error) return <ErrorState title={t('admin:orders.title')} message={error} retry={load} />;
+  if (error) return <ErrorState title={isPublicOrders ? t('publicAccount.ordersPage.title') : t('admin:orders.title')} message={error} retry={load} />;
 
   const content = (
     <div className='space-y-4'>
       <AppPageHeader
-        title={isPublicOrders ? 'Don hang cua toi' : t('admin:orders.title')}
+        title={isPublicOrders ? t('publicAccount.ordersPage.title') : t('admin:orders.title')}
         description={
           isPublicOrders
-            ? 'Theo doi trang thai don hang va thanh toan cua ban.'
-            : 'Theo doi don hang, trang thai xu ly va thanh toan.'
+            ? t('publicAccount.ordersPage.description')
+            : t('admin:orders.description', { defaultValue: 'Theo dõi đơn hàng, trạng thái xử lý và thanh toán.' })
         }
       />
       <AppCard noPadding>
-        <div className="p-4">
-          <div className="mb-4 flex items-center gap-2">
-            <SlidersHorizontal size={16} className="text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Bộ lọc</span>
+        <div className='p-4'>
+          <div className='mb-4 flex items-center gap-2'>
+            <SlidersHorizontal size={16} className='text-muted-foreground' />
+            <span className='text-sm font-semibold text-foreground'>Bộ lọc</span>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
             <AppSelect
               placeholder={t('common:labels.status')}
               value={status || 'ALL'}
@@ -146,7 +146,7 @@ const OrdersPage: React.FC = () => {
                 { value: 'PENDING', label: 'Chờ xử lý' },
                 { value: 'CONFIRMED', label: 'Đã xác nhận' },
                 { value: 'COMPLETED', label: 'Hoàn tất' },
-                { value: 'CANCELED', label: 'Đã hủy' }
+                { value: 'CANCELED', label: 'Đã hủy' },
               ]}
             />
             <AppSelect
@@ -160,14 +160,14 @@ const OrdersPage: React.FC = () => {
                 { value: 'ALL', label: 'Tất cả thanh toán' },
                 { value: 'PENDING', label: 'Đang chờ' },
                 { value: 'PAID', label: 'Đã thanh toán' },
-                { value: 'FAILED', label: 'Thất bại' }
+                { value: 'FAILED', label: 'Thất bại' },
               ]}
             />
           </div>
-          <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
+          <div className='mt-4 flex justify-end gap-2 border-t border-border pt-4'>
             <AppButton
-              variant="ghost"
-              size="sm"
+              variant='ghost'
+              size='sm'
               onClick={() => {
                 setStatus('');
                 setPaymentStatus('');
@@ -183,8 +183,8 @@ const OrdersPage: React.FC = () => {
       {items.length === 0 ? (
         <EmptyState title={t('admin:orders.empty')} description={t('admin:orders.emptyFiltered')} className='m-4' />
       ) : (
-        <div className="space-y-4">
-          <div className="glass-card overflow-x-auto rounded-2xl">
+        <div className='space-y-4'>
+          <div className='glass-card overflow-x-auto rounded-2xl'>
             <div data-testid={isPublicOrders ? 'public-order-list' : undefined}>
               <AppTable<Order>
                 tableTestId='order-table'

@@ -94,11 +94,11 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.PRODUCT_DETAIL} element={<ProductDetailPage />} />
           <Route path={ROUTE_PATHS.STORES} element={<StoresPage />} />
           <Route path={ROUTE_PATHS.CART} element={<CartPage />} />
-          <Route path={ROUTE_PATHS.CHECKOUT} element={<CheckoutPage />} />
+          <Route path={ROUTE_PATHS.CHECKOUT} element={<ProtectedRoute>{withPermissions(ROUTE_PATHS.CHECKOUT, <CheckoutPage />)}</ProtectedRoute>} />
           <Route path={ROUTE_PATHS.PAYMENT_SUCCESS} element={<PaymentSuccessPage />} />
           <Route path={ROUTE_PATHS.PAYMENT_FAILED} element={<PaymentFailedPage />} />
-          <Route path={ROUTE_PATHS.MY_ORDERS} element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
-          <Route path={ROUTE_PATHS.MY_ORDER_DETAIL} element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.MY_ORDERS} element={<ProtectedRoute>{withPermissions(ROUTE_PATHS.MY_ORDERS, <OrdersPage />)}</ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.MY_ORDER_DETAIL} element={<ProtectedRoute>{withPermissions(ROUTE_PATHS.MY_ORDER_DETAIL, <OrderDetailPage />)}</ProtectedRoute>} />
           <Route path={ROUTE_PATHS.MY_ACCOUNT} element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
           <Route path={ROUTE_PATHS.WISHLIST} element={<ProtectedRoute><WishlistPage /></ProtectedRoute>} />
           <Route path={ROUTE_PATHS.MY_NOTIFICATIONS} element={<ProtectedRoute><UserNotificationsPage /></ProtectedRoute>} />

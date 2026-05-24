@@ -62,6 +62,7 @@ export interface OrderQuery {
 export interface Payment {
   id: string;
   orderId?: string;
+  orderCode?: string | null;
   status?: string;
   method?: string;
   provider?: string;

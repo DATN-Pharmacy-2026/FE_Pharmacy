@@ -22,3 +22,34 @@ export const getStatusBadgeClassName = (value?: string | null): string => {
   if (variant === 'danger') return 'bg-red-50 text-red-700 border border-red-200';
   return 'bg-slate-100 text-slate-700 border border-slate-200';
 };
+
+const normalizeEnumValue = (value?: string | null): string => {
+  if (!value) return '';
+  const normalized = String(value).trim();
+  const statusPrefix = 'status.';
+  if (normalized.toLowerCase().startsWith(statusPrefix)) {
+    return normalized.slice(statusPrefix.length).toUpperCase();
+  }
+  return normalized.toUpperCase();
+};
+
+export const formatPaymentMethod = (value?: string | null): string => {
+  const method = normalizeEnumValue(value);
+  if (!method) return '-';
+  if (method === 'COD' || method === 'CASH_ON_DELIVERY') return 'Thanh toan khi nhan hang';
+  if (method === 'BANK_TRANSFER') return 'Chuyen khoan ngan hang';
+  if (method === 'VNPAY') return 'VNPAY';
+  if (method === 'MOMO') return 'MoMo';
+  return getStatusLabel(method);
+};
+
+export const formatPaymentStatus = (value?: string | null): string => {
+  const status = normalizeEnumValue(value);
+  if (!status) return '-';
+  if (status === 'PENDING') return 'Cho xu ly';
+  if (status === 'PAID' || status === 'COMPLETED' || status === 'SUCCESS') return 'Da thanh toan';
+  if (status === 'FAILED') return 'That bai';
+  if (status === 'CANCELLED' || status === 'CANCELED') return 'Da huy';
+  if (status === 'REFUNDED') return 'Da hoan tien';
+  return getStatusLabel(status);
+};

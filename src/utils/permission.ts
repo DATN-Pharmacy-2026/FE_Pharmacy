@@ -6,7 +6,9 @@ import { AuthUser } from '@services/auth/auth.types';
 export const normalizeRoles = (roles: any): string[] => {
   if (!roles) return [];
   if (Array.isArray(roles)) {
-    return roles.map((r: any) => (typeof r === 'string' ? r : r.name || r.code)).filter(Boolean);
+    return roles
+      .map((r: any) => (typeof r === 'string' ? r : r.code || r.name))
+      .filter(Boolean);
   }
   return [];
 };
@@ -17,12 +19,19 @@ export const normalizeRoles = (roles: any): string[] => {
 export const normalizePermissions = (permissions: any): string[] => {
   if (!permissions) return [];
   if (Array.isArray(permissions)) {
-    return permissions.map((p: any) => (typeof p === 'string' ? p : p.name || p.code)).filter(Boolean);
+    return permissions
+      .map((p: any) => (typeof p === 'string' ? p : p.code || p.name))
+      .filter(Boolean);
   }
   return [];
 };
 
 const dedupe = (values: string[]): string[] => [...new Set(values.filter(Boolean))];
+const splitPermissionExpression = (permissionExpression: string): string[] =>
+  permissionExpression
+    .split('|')
+    .map((item) => item.trim())
+    .filter(Boolean);
 
 const getUserRoleCodes = (user: AuthUser | null): string[] => {
   if (!user) return [];
@@ -66,7 +75,11 @@ export const hasAnyPermission = (user: AuthUser | null, permissions: string | st
   if (requiredPermissions.length === 0) return true;
   if (userPermissions.includes('*')) return true;
 
-  return requiredPermissions.some((permission) => userPermissions.includes(permission));
+  return requiredPermissions.some((permissionExpression) => {
+    const alternatives = splitPermissionExpression(permissionExpression);
+    if (alternatives.length === 0) return false;
+    return alternatives.some((permission) => userPermissions.includes(permission));
+  });
 };
 
 /**
@@ -82,7 +95,11 @@ export const hasAllPermissions = (user: AuthUser | null, permissions: string | s
   if (requiredPermissions.length === 0) return true;
   if (userPermissions.includes('*')) return true;
 
-  return requiredPermissions.every((permission) => userPermissions.includes(permission));
+  return requiredPermissions.every((permissionExpression) => {
+    const alternatives = splitPermissionExpression(permissionExpression);
+    if (alternatives.length === 0) return true;
+    return alternatives.some((permission) => userPermissions.includes(permission));
+  });
 };
 
 /**

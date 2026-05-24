@@ -9,7 +9,7 @@ interface AdminRouteProps {
 }
 
 const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin } = useAuth();
+  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin, hasRole } = useAuth();
   const location = useLocation();
 
   if (isLoadingCurrentUser) {
@@ -25,7 +25,8 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
     return <Navigate to={`${ROUTE_PATHS.LOGIN}?redirect=${encodeURIComponent(redirect)}`} replace />;
   }
 
-  if (!canAccessAdmin()) {
+  const isPharmacist = hasRole('PHARMACIST');
+  if (!canAccessAdmin() && !isPharmacist) {
     return <AccessDeniedPage />;
   }
 

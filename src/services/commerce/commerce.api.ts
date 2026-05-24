@@ -87,6 +87,7 @@ const normalizeOrder = (order: any): Order => ({
 const normalizePayment = (payment: any): Payment => ({
   ...payment,
   orderId: payment.orderId ?? payment.onlineOrderId,
+  orderCode: payment.orderCode ?? null,
   amount: Number(payment.amount ?? 0),
 });
 
@@ -186,10 +187,17 @@ export const orderApi = {
     const res = await apiClient.patch(`${API_ENDPOINTS.commerce.orders}/${id}/cancel`, payload || {});
     return normalizeOrder(unwrapResponse<any>(res.data));
   },
+  async updateStatus(
+    id: string,
+    payload: { status?: string; paymentStatus?: string; fulfillmentStatus?: string },
+  ): Promise<Order> {
+    const res = await apiClient.patch(`${API_ENDPOINTS.commerce.orders}/${id}/status`, payload);
+    return normalizeOrder(unwrapResponse<any>(res.data));
+  },
 };
 
 export const paymentApi = {
-  async list(params: { page?: number; limit?: number; status?: string; method?: string; provider?: string }): Promise<PaginatedPayments> {
+  async list(params: { page?: number; limit?: number; status?: string; method?: string; provider?: string; q?: string }): Promise<PaginatedPayments> {
     const res = await apiClient.get(API_ENDPOINTS.commerce.payments, { params });
     const payload = unwrapPaginatedResponse<any>(res.data);
     return { ...payload, items: payload.items.map(normalizePayment) };

@@ -6,6 +6,7 @@ import { AppButton, AppInput, AppCard, ErrorState } from '@components/common';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from 'react-i18next';
+import { resolvePostLoginRoute } from '@utils/post-login-redirect';
 
 const LoginForm: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -33,19 +34,7 @@ const LoginForm: React.FC = () => {
         return;
       }
 
-      const permissions = user.permissions ?? [];
-      const canAdmin = Boolean(user.access?.canAccessAdmin) || user.isSystemAdmin || permissions.includes('*') || permissions.includes('admin.access');
-      const canPos = Boolean(user.access?.canAccessPos) || user.isSystemAdmin || permissions.includes('*') || permissions.includes('pos.access');
-
-      if (canAdmin) {
-        navigate(ROUTE_PATHS.ADMIN_DASHBOARD);
-        return;
-      }
-      if (canPos) {
-        navigate(ROUTE_PATHS.POS);
-        return;
-      }
-      navigate(ROUTE_PATHS.HOME);
+      navigate(resolvePostLoginRoute(user));
     } catch {
       // Error is handled by AuthContext
     }

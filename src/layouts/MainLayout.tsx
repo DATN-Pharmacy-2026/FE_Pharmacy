@@ -6,7 +6,12 @@ import {
   Menu,
   User,
   Settings,
-  ChevronDown
+  ChevronDown,
+  MonitorSmartphone,
+  ClipboardList,
+  CreditCard,
+  PackageSearch,
+  BarChart3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -63,7 +68,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ to, icon, label, testId }) =>
 const MainLayout: React.FC = () => {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const { user, logout } = useAuth();
-  const { hasAllPermissions } = usePermission();
+  const { hasAllPermissions, hasRole } = usePermission();
   const navigate = useNavigate();
   const { t } = useTranslation(['common', 'navigation', 'auth']);
 
@@ -72,9 +77,44 @@ const MainLayout: React.FC = () => {
     navigate(ROUTE_PATHS.LOGIN);
   };
 
-  const filteredNavItems = NAVIGATION_ITEMS.filter((item) =>
-    item.permissions.length === 0 || hasAllPermissions(item.permissions)
-  );
+  const isPharmacist = hasRole('PHARMACIST');
+  const pharmacistMenuItems = [
+    {
+      path: ROUTE_PATHS.POS_SALE,
+      labelKey: 'posSale',
+      icon: MonitorSmartphone,
+      permissions: ['pos.access', 'pos.sell|pos_order.create'],
+    },
+    {
+      path: ROUTE_PATHS.POS_RECEIPTS,
+      labelKey: 'posOrders',
+      icon: ClipboardList,
+      permissions: ['pos.access', 'pos_order.view'],
+    },
+    {
+      path: ROUTE_PATHS.ADMIN_PAYMENTS,
+      labelKey: 'posPayments',
+      icon: CreditCard,
+      permissions: ['pos.access', 'pos_payment.view'],
+    },
+    {
+      path: ROUTE_PATHS.ADMIN_INVENTORY,
+      labelKey: 'inventoryLookup',
+      icon: PackageSearch,
+      permissions: ['inventory.view|inventory.lookup'],
+    },
+    {
+      path: ROUTE_PATHS.POS_SHIFT,
+      labelKey: 'shiftRevenue',
+      icon: BarChart3,
+      permissions: ['pos.access', 'pos.shift.view', 'report.shift_revenue'],
+    },
+  ];
+  const filteredNavItems = isPharmacist
+    ? pharmacistMenuItems.filter((item) => hasAllPermissions(item.permissions))
+    : NAVIGATION_ITEMS.filter(
+        (item) => item.permissions.length === 0 || hasAllPermissions(item.permissions),
+      );
   const navTestIdMap: Record<string, string> = {
     [ROUTE_PATHS.ADMIN_DASHBOARD]: 'admin-menu-item-dashboard',
     [ROUTE_PATHS.USERS]: 'admin-menu-item-users',
@@ -88,6 +128,9 @@ const MainLayout: React.FC = () => {
     [ROUTE_PATHS.ADMIN_WAREHOUSES]: 'admin-menu-item-warehouses',
     [ROUTE_PATHS.ADMIN_INVENTORY]: 'admin-menu-item-inventory',
     [ROUTE_PATHS.POS]: 'admin-menu-item-pos',
+    [ROUTE_PATHS.POS_SALE]: 'admin-menu-item-pos-sale',
+    [ROUTE_PATHS.POS_RECEIPTS]: 'admin-menu-item-pos-orders',
+    [ROUTE_PATHS.POS_SHIFT]: 'admin-menu-item-shift-revenue',
     [ROUTE_PATHS.ADMIN_REPORTS]: 'admin-menu-item-reports',
     [ROUTE_PATHS.ADMIN_NOTIFICATIONS]: 'admin-menu-item-notifications',
     [ROUTE_PATHS.ADMIN_AUDIT_LOGS]: 'admin-menu-item-audit-logs',

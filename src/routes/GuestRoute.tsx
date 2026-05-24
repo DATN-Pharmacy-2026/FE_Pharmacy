@@ -1,14 +1,14 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@hooks/useAuth';
-import { ROUTE_PATHS } from './route-paths';
+import { resolvePostLoginRoute } from '@utils/post-login-redirect';
 
 interface GuestRouteProps {
   children: React.ReactNode;
 }
 
 const GuestRoute: React.FC<GuestRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin, canAccessPos } = useAuth();
+  const { isAuthenticated, isLoadingCurrentUser, user } = useAuth();
   const location = useLocation();
 
   if (isLoadingCurrentUser) {
@@ -24,13 +24,7 @@ const GuestRoute: React.FC<GuestRouteProps> = ({ children }) => {
     if (from) {
       return <Navigate to={from} replace />;
     }
-    if (canAccessAdmin()) {
-      return <Navigate to={ROUTE_PATHS.ADMIN_DASHBOARD} replace />;
-    }
-    if (canAccessPos()) {
-      return <Navigate to={ROUTE_PATHS.POS} replace />;
-    }
-    return <Navigate to={ROUTE_PATHS.HOME} replace />;
+    return <Navigate to={resolvePostLoginRoute(user!)} replace />;
   }
 
   return <>{children}</>;

@@ -10,6 +10,7 @@ import { useBranchContext } from '@hooks/useBranchContext';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import '@styles/pos/sale.css';
+import type { AdminUser } from '@/api/user.api';
 
 type PosCartItem = {
   productId: string;
@@ -27,6 +28,17 @@ type HeldPosCart = {
   name: string;
   customerName: string;
   customerPhone: string;
+  doctorName: string;
+  doctorNote: string;
+  manualOrderNo: string;
+  loyaltyPoints: string;
+  taxPercent: string;
+  saleChannel: string;
+  priceTier: string;
+  paymentReference: string;
+  isWholesale: boolean;
+  isSampleOrder: boolean;
+  isDestroyed: boolean;
   paymentMethod: string;
   cashReceived: string;
   discountType: 'AMOUNT' | 'PERCENT';
@@ -37,9 +49,15 @@ type HeldPosCart = {
 };
 
 const POS_HELD_CARTS_KEY = 'pharmplus_pos_held_carts_v1';
-
 const inputClass =
   'w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring dark:bg-card';
+
+const parseMoneyInput = (value: string) => Number((value || '').replace(/[^\d]/g, '') || 0);
+const formatMoneyInput = (value: string) => {
+  const digits = (value || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
 
 const POSPage: React.FC = () => {
   const { t } = useTranslation('pos');
@@ -54,6 +72,23 @@ const POSPage: React.FC = () => {
   const [cashReceived, setCashReceived] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [doctorName, setDoctorName] = useState('');
+  const [doctorNote, setDoctorNote] = useState('');
+  const [manualOrderNo, setManualOrderNo] = useState('');
+  const [loyaltyPoints, setLoyaltyPoints] = useState('0');
+  const [taxPercent, setTaxPercent] = useState('0');
+  const [saleChannel, setSaleChannel] = useState('OFFLINE_COUNTER');
+  const [priceTier, setPriceTier] = useState('RETAIL');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [isWholesale, setIsWholesale] = useState(false);
+  const [isSampleOrder, setIsSampleOrder] = useState(false);
+  const [isDestroyed, setIsDestroyed] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | undefined>(undefined);
+  const [customerSuggestions, setCustomerSuggestions] = useState<AdminUser[]>([]);
+  const [showCustomerSuggest, setShowCustomerSuggest] = useState(false);
+  const [isLoadingCustomerSuggest, setIsLoadingCustomerSuggest] = useState(false);
+  const [showProductSuggest, setShowProductSuggest] = useState(false);
+  const [isLoadingProductSuggest, setIsLoadingProductSuggest] = useState(false);
   const [discountType, setDiscountType] = useState<'AMOUNT' | 'PERCENT'>('AMOUNT');
   const [discountValue, setDiscountValue] = useState('');
   const [orderNote, setOrderNote] = useState('');
@@ -78,12 +113,19 @@ const POSPage: React.FC = () => {
     return Math.min(total, raw);
   }, [discountType, discountValue, total]);
   const finalTotal = useMemo(() => Math.max(0, total - discountAmount), [total, discountAmount]);
+  const taxTotal = useMemo(() => {
+    const tax = Number(taxPercent || 0);
+    if (tax <= 0) return 0;
+    return (finalTotal * tax) / 100;
+  }, [taxPercent, finalTotal]);
+  const payableTotal = useMemo(() => Math.max(0, finalTotal + taxTotal), [finalTotal, taxTotal]);
+  const cashReceivedAmount = useMemo(() => parseMoneyInput(cashReceived), [cashReceived]);
 
   const changeAmount = useMemo(() => {
     if (paymentMethod !== 'CASH') return 0;
-    const cash = Number(cashReceived || 0);
-    return Math.max(0, cash - finalTotal);
-  }, [cashReceived, paymentMethod, finalTotal]);
+    const cash = cashReceivedAmount;
+    return Math.max(0, cash - payableTotal);
+  }, [cashReceivedAmount, paymentMethod, payableTotal]);
 
   const loadHeldCarts = () => {
     try {
@@ -147,6 +189,116 @@ const POSPage: React.FC = () => {
     loadHeldCarts();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const q = query.trim();
+    const b = barcode.trim();
+    if (!q && !b) {
+      setShowProductSuggest(false);
+      setResults([]);
+      return () => {
+        active = false;
+      };
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsLoadingProductSuggest(true);
+        const data = await catalogService.getProducts({
+          page: 1,
+          limit: 8,
+          search: q || undefined,
+          barcode: b || undefined,
+        });
+        const rawItems = data.items;
+        if (!selectedWarehouseId) {
+          if (!active) return;
+          setResults(rawItems);
+          setShowProductSuggest(true);
+          return;
+        }
+
+        const stockChecks = await Promise.all(
+          rawItems.map(async (product) => {
+            const inv = await inventoryApi.list({
+              page: 1,
+              limit: 100,
+              warehouseId: selectedWarehouseId,
+              productId: product.id,
+            });
+            const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
+            return { productId: product.id, available };
+          }),
+        );
+
+        const nextAvailableMap: Record<string, number> = {};
+        stockChecks.forEach((entry) => {
+          nextAvailableMap[entry.productId] = entry.available;
+        });
+        if (!active) return;
+        setProductAvailableMap((prev) => ({ ...prev, ...nextAvailableMap }));
+        setResults(rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0));
+        setShowProductSuggest(true);
+      } catch {
+        if (!active) return;
+        setResults([]);
+        setShowProductSuggest(true);
+      } finally {
+        if (active) setIsLoadingProductSuggest(false);
+      }
+    }, 220);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, barcode, selectedWarehouseId]);
+
+  useEffect(() => {
+    let active = true;
+    const keyword = customerName.trim().toLowerCase();
+
+    if (!keyword) {
+      setCustomerSuggestions([]);
+      setShowCustomerSuggest(false);
+      setSelectedCustomerId(undefined);
+      return () => {
+        active = false;
+      };
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsLoadingCustomerSuggest(true);
+        const res = await userApi.list({ page: 1, limit: 20, search: customerName.trim() });
+        const apiItems = (res.items || []).filter(
+          (u) => (u.roleCode === 'CUSTOMER' || u.role === 'CUSTOMER' || !u.roleCode) && (u.fullName || u.name || u.phone),
+        );
+        if (!active) return;
+        setCustomerSuggestions(apiItems.slice(0, 8));
+        setShowCustomerSuggest(true);
+      } catch {
+        if (!active) return;
+        setCustomerSuggestions([]);
+        setShowCustomerSuggest(true);
+      } finally {
+        if (active) setIsLoadingCustomerSuggest(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [customerName]);
+
+  const pickCustomer = (user: AdminUser) => {
+    setSelectedCustomerId(user.id);
+    setCustomerName(user.fullName || user.name || '');
+    setCustomerPhone(user.phone || '');
+    setShowCustomerSuggest(false);
+  };
+
   const addProduct = (product: Product) => {
     const available = productAvailableMap[product.id];
     if (available !== undefined && available <= 0) {
@@ -207,9 +359,30 @@ const POSPage: React.FC = () => {
     setCashReceived('');
     setCustomerName('');
     setCustomerPhone('');
+    setDoctorName('');
+    setDoctorNote('');
+    setManualOrderNo('');
+    setLoyaltyPoints('0');
+    setTaxPercent('0');
+    setSaleChannel('OFFLINE_COUNTER');
+    setPriceTier('RETAIL');
+    setPaymentReference('');
+    setIsWholesale(false);
+    setIsSampleOrder(false);
+    setIsDestroyed(false);
+    setSelectedCustomerId(undefined);
+    setCustomerSuggestions([]);
+    setShowCustomerSuggest(false);
     setDiscountType('AMOUNT');
     setDiscountValue('');
     setOrderNote('');
+  };
+
+  const pickProduct = (product: Product) => {
+    setQuery(product.name || '');
+    setBarcode(product.barcode || product.sku || '');
+    addProduct(product);
+    setShowProductSuggest(false);
   };
 
   const holdCurrentCart = () => {
@@ -223,6 +396,17 @@ const POSPage: React.FC = () => {
         name: `Don tam ${heldCarts.length + 1}`,
         customerName,
         customerPhone,
+        doctorName,
+        doctorNote,
+        manualOrderNo,
+        loyaltyPoints,
+        taxPercent,
+        saleChannel,
+        priceTier,
+        paymentReference,
+        isWholesale,
+        isSampleOrder,
+        isDestroyed,
         paymentMethod,
         cashReceived,
         discountType,
@@ -244,6 +428,18 @@ const POSPage: React.FC = () => {
     setCartItems(found.items);
     setCustomerName(found.customerName);
     setCustomerPhone(found.customerPhone);
+    setDoctorName(found.doctorName || '');
+    setDoctorNote(found.doctorNote || '');
+    setManualOrderNo(found.manualOrderNo || '');
+    setLoyaltyPoints(found.loyaltyPoints || '0');
+    setTaxPercent(found.taxPercent || '0');
+    setSaleChannel(found.saleChannel || 'OFFLINE_COUNTER');
+    setPriceTier(found.priceTier || 'RETAIL');
+    setPaymentReference(found.paymentReference || '');
+    setIsWholesale(Boolean(found.isWholesale));
+    setIsSampleOrder(Boolean(found.isSampleOrder));
+    setIsDestroyed(Boolean(found.isDestroyed));
+    setSelectedCustomerId(undefined);
     setPaymentMethod(found.paymentMethod);
     setCashReceived(found.cashReceived);
     setDiscountType(found.discountType);
@@ -293,7 +489,7 @@ const POSPage: React.FC = () => {
       setSaleError(t('sale.validationEmptyCart'));
       return;
     }
-    if (paymentMethod === 'CASH' && Number(cashReceived || 0) < finalTotal) {
+    if (paymentMethod === 'CASH' && cashReceivedAmount < payableTotal) {
       setSaleError(t('sale.validationNotEnoughCash'));
       return;
     }
@@ -301,6 +497,21 @@ const POSPage: React.FC = () => {
     try {
       setIsSubmitting(true);
       const customerUserId = await ensureCustomerUserId();
+      const meta = {
+        doctorName,
+        doctorNote,
+        manualOrderNo,
+        loyaltyPoints: Number(loyaltyPoints || 0),
+        taxPercent: Number(taxPercent || 0),
+        saleChannel,
+        priceTier,
+        paymentReference,
+        flags: {
+          isWholesale,
+          isSampleOrder,
+          isDestroyed,
+        },
+      };
       const payload = {
         items: cartItems.map((item) => ({
           productId: item.productId,
@@ -308,9 +519,14 @@ const POSPage: React.FC = () => {
           unitPrice: item.unitPrice,
         })),
         paymentMethod,
-        customerUserId,
-        discountAmount,
-        note: orderNote || undefined,
+        customerUserId: selectedCustomerId || customerUserId,
+        discountTotal: discountAmount,
+        taxTotal,
+        amountPaid: paymentMethod === 'CASH' ? cashReceivedAmount : payableTotal,
+        note: JSON.stringify({
+          freeText: orderNote || '',
+          ...meta,
+        }),
       };
       const result = await posApi.submit(payload);
       setSaleSuccess({ receiptId: result.receiptId, orderId: result.id });
@@ -333,224 +549,242 @@ const POSPage: React.FC = () => {
   }
 
   return (
-    <div data-testid='pos-sale-page' className='space-y-5 pos-sale-page'>
-      <h1 className='text-3xl font-bold text-foreground'>{t('sale.title')}</h1>
-      <AppCard className='p-4'>
-        <div className='flex flex-wrap items-center gap-2'>
-          <AppButton variant='outline' size='sm' onClick={resetCurrentCartState}>
-            Don moi
-          </AppButton>
-          <AppButton variant='outline' size='sm' onClick={holdCurrentCart}>
-            Giu don tam
-          </AppButton>
-          <span className='text-xs text-muted-foreground'>Don tam: {heldCarts.length}</span>
-        </div>
-        {heldCarts.length > 0 && (
-          <div className='mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
-            {heldCarts.map((held) => (
-              <div key={held.id} className='rounded-lg border border-border p-2 text-xs'>
-                <p className='font-semibold text-foreground'>{held.name}</p>
-                <p className='text-muted-foreground'>{held.customerName || 'Khach le'} - {held.items.length} SP</p>
-                <div className='mt-2 flex gap-2'>
-                  <AppButton size='sm' onClick={() => restoreHeldCart(held.id)}>Mo</AppButton>
-                  <AppButton size='sm' variant='outline' onClick={() => removeHeldCart(held.id)}>Xoa</AppButton>
-                </div>
+    <div data-testid='pos-sale-page' className='pos-detail-page'>
+      <div className='pos-detail-topbar'>
+        <div className='pos-detail-tab is-active'>Hoa don 1</div>
+        <button className='pos-detail-tab-add' onClick={resetCurrentCartState}>+</button>
+      </div>
+
+      <AppCard className='pos-detail-shell'>
+        <div className='pos-detail-form-grid'>
+          <label className='pos-detail-field pos-customer-field'>
+            <span>Tim khach hang</span>
+            <input
+              className={inputClass}
+              value={customerName}
+              onChange={(e) => {
+                setCustomerName(e.target.value);
+                setSelectedCustomerId(undefined);
+              }}
+              onFocus={() => customerSuggestions.length && setShowCustomerSuggest(true)}
+              onBlur={() => setTimeout(() => setShowCustomerSuggest(false), 120)}
+            />
+            {showCustomerSuggest && (
+              <div className='pos-customer-suggest'>
+                {isLoadingCustomerSuggest && <div className='pos-customer-suggest-item muted'>Dang tim...</div>}
+                {!isLoadingCustomerSuggest && customerSuggestions.length === 0 && (
+                  <div className='pos-customer-suggest-item muted'>Khong co khach hang phu hop</div>
+                )}
+                {!isLoadingCustomerSuggest &&
+                  customerSuggestions.map((user) => (
+                    <button
+                      key={user.id}
+                      type='button'
+                      className='pos-customer-suggest-item'
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => pickCustomer(user)}
+                    >
+                      <span>{user.fullName || user.name || 'Khach le'}</span>
+                      <small>{user.phone || '-'}</small>
+                    </button>
+                  ))}
               </div>
-            ))}
-          </div>
-        )}
-      </AppCard>
-      <div className='grid grid-cols-1 gap-5 lg:grid-cols-2'>
-        <AppCard className='space-y-4 p-5 pos-sale-card'>
-          <h2 className='text-lg font-semibold text-foreground'>{t('sale.searchTitle')}</h2>
-          <div className='space-y-3'>
+            )}
+          </label>
+          <label className='pos-detail-field small'><span>Diem</span><input className={inputClass} value='1' readOnly /></label>
+          <label className='pos-detail-field'><span>Diem</span><input className={inputClass} value={loyaltyPoints} onChange={(e) => setLoyaltyPoints(e.target.value)} /></label>
+          <label className='pos-detail-field'><span>So phieu</span><input className={inputClass} value={manualOrderNo || saleSuccess?.orderId || ''} onChange={(e) => setManualOrderNo(e.target.value)} /></label>
+          <label className='pos-detail-field'><span>Ngay ban</span><input className={inputClass} value={new Date().toLocaleString('vi-VN')} readOnly /></label>
+          <label className='pos-detail-field'><span>HTTT</span><input className={inputClass} value={paymentMethod} readOnly /></label>
+          <label className='pos-detail-field'><span>Nguoi ban</span><input className={inputClass} value='Duoc si POS' readOnly /></label>
+        </div>
+        <div className='pos-detail-form-grid' style={{ marginTop: 8 }}>
+          <label className='pos-detail-field'><span>Bac si ke don</span><input className={inputClass} value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder='Nhap ten bac si' /></label>
+          <label className='pos-detail-field'><span>Loai gia</span>
+            <select className={inputClass} value={priceTier} onChange={(e) => setPriceTier(e.target.value)}>
+              <option value='RETAIL'>Ban le</option>
+              <option value='WHOLESALE'>Ban buon</option>
+              <option value='INSURANCE'>Bao hiem</option>
+            </select>
+          </label>
+          <label className='pos-detail-field'><span>Kenh ban</span>
+            <select className={inputClass} value={saleChannel} onChange={(e) => setSaleChannel(e.target.value)}>
+              <option value='OFFLINE_COUNTER'>Tai quay</option>
+              <option value='PHONE_ORDER'>Dien thoai</option>
+              <option value='SOCIAL_CHAT'>Zalo/Facebook</option>
+            </select>
+          </label>
+          <label className='pos-detail-field'><span>VAT %</span><input className={inputClass} type='number' min={0} value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} /></label>
+          <label className='pos-detail-field'><span>Ma tham chieu TT</span><input className={inputClass} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder='VD: MomoRef...' /></label>
+          <label className='pos-detail-field'><span>Chi dan / ghi chu BS</span><input className={inputClass} value={doctorNote} onChange={(e) => setDoctorNote(e.target.value)} placeholder='Lieu dung, canh bao...' /></label>
+        </div>
+
+        <div className='pos-detail-search-row'>
+          <div className='pos-detail-field'>
             <input
               ref={searchRef}
               data-testid='pos-product-search-input'
               className={inputClass}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => results.length && setShowProductSuggest(true)}
+              onBlur={() => setTimeout(() => setShowProductSuggest(false), 120)}
               onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-              placeholder={t('sale.searchByName')}
+              placeholder='Tim kiem san pham (F3)'
             />
+          </div>
+          <div className='pos-detail-field'>
             <input
               data-testid='pos-barcode-input'
               className={inputClass}
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
+              onFocus={() => results.length && setShowProductSuggest(true)}
+              onBlur={() => setTimeout(() => setShowProductSuggest(false), 120)}
               onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-              placeholder={t('sale.searchByBarcode')}
+              placeholder='Ma vach / SKU'
             />
           </div>
-          <div className='pt-1'>
-            <AppButton data-testid='pos-product-search-button' onClick={() => void searchProducts()} loading={isSearching} className='min-w-[110px]'>
-              {t('sale.search')}
-            </AppButton>
-          </div>
+          <input className={inputClass} value={cartItems[0]?.quantity || 1} readOnly />
+          <input className={inputClass} value={cartItems[0]?.unitPrice || ''} readOnly />
+          <AppButton data-testid='pos-product-search-button' onClick={() => void searchProducts()} loading={isSearching}>Tim don thuoc</AppButton>
+          <AppButton variant='outline' onClick={holdCurrentCart}>Giu don</AppButton>
+        </div>
 
-          <div className='pos-sale-table-wrap' data-testid='pos-product-result-list'>
-            <table className='pos-sale-table'>
-              <thead>
-                <tr>
-                  <th>Ten SP</th>
-                  <th>SKU</th>
-                  <th>Ton</th>
-                  <th>Them</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((product) => (
-                  <tr key={product.id} data-testid='pos-product-result-item'>
-                    <td>{product.name}</td>
-                    <td>{product.sku || '-'}</td>
-                    <td data-testid='pos-stock-status'>{productAvailableMap[product.id] ?? 0}</td>
-                    <td>
-                      <AppButton data-testid='pos-add-product-button' size='sm' onClick={() => addProduct(product)}>
-                        {t('sale.add')}
-                      </AppButton>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </AppCard>
-
-        <AppCard className='space-y-4 p-5 pos-sale-card'>
-          <h2 className='text-lg font-semibold text-foreground'>{t('sale.cart')}</h2>
-          <div className='pos-sale-table-wrap' data-testid='pos-cart'>
-            <table className='pos-sale-table'>
-              <thead>
-                <tr>
-                  <th>Ten SP</th>
-                  <th>SL</th>
-                  <th>Don gia</th>
-                  <th>Thanh tien</th>
-                  <th>Xoa</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cartItems.map((item) => (
-                  <tr key={item.productId} data-testid='pos-cart-item'>
-                    <td>{item.name}</td>
-                    <td>
-                      <div className='col-span-2 flex items-center gap-1'>
-                        <button type='button' className='rounded border border-border px-2 py-1 text-sm' onClick={() => updateQuantity(item.productId, item.quantity - 1)}>-</button>
-                        <input
-                          data-testid='pos-cart-quantity-input'
-                          className='w-14 rounded-lg border border-border bg-card text-foreground px-2 py-1.5 text-center text-sm'
-                          type='number'
-                          min={1}
-                          value={item.quantity}
-                          onChange={(e) => updateQuantity(item.productId, Number(e.target.value || 1))}
-                        />
-                        <button type='button' className='rounded border border-border px-2 py-1 text-sm' onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
-                      </div>
-                    </td>
-                    <td>{formatCurrencyVnd(item.unitPrice)}</td>
-                    <td>{formatCurrencyVnd(item.subtotal)}</td>
-                    <td>
-                      <button data-testid='pos-cart-remove-button' className='text-sm font-medium text-red-600 hover:text-red-700' onClick={() => removeItem(item.productId)}>
-                        {t('actions.delete', { ns: 'common' })}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className='space-y-1.5 pt-1'>
-            <div data-testid='pos-cart-subtotal' className='text-sm text-muted-foreground'>
-              {t('sale.quantity')}: {totalQuantity}
-            </div>
-            <div data-testid='pos-cart-total' className='text-2xl font-bold text-primary'>
-              {t('sale.total')}: {formatCurrencyVnd(total)}
-            </div>
-            <div className='text-sm text-foreground'>Giam gia: {formatCurrencyVnd(discountAmount)}</div>
-            <div className='text-2xl font-bold text-primary'>Can thanh toan: {formatCurrencyVnd(finalTotal)}</div>
-          </div>
-
-          <div className='space-y-3'>
-            <input
-              data-testid='pos-customer-name-input'
-              className={inputClass}
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder={t('sale.customerName')}
-            />
-            <input
-              data-testid='pos-customer-phone-input'
-              className={inputClass}
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder={t('sale.customerPhone')}
-            />
-            <div className='grid grid-cols-2 gap-2'>
-              {['CASH', 'COD', 'MOMO', 'VNPAY', 'ZALOPAY', 'MOCK'].map((method) => (
+        {showProductSuggest && (
+          <div className='pos-product-suggest'>
+            {isLoadingProductSuggest && <div className='pos-customer-suggest-item muted'>Dang tim...</div>}
+            {!isLoadingProductSuggest && results.length === 0 && (
+              <div className='pos-customer-suggest-item muted'>Khong co san pham phu hop</div>
+            )}
+            {!isLoadingProductSuggest &&
+              results.map((product) => (
                 <button
-                  key={method}
+                  key={product.id}
                   type='button'
-                  className={`rounded-xl border px-3 py-2 text-sm ${paymentMethod === method ? 'border-primary bg-primary/10 text-primary' : 'border-border text-foreground'}`}
-                  onClick={() => setPaymentMethod(method)}
+                  className='pos-customer-suggest-item'
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pickProduct(product)}
                 >
+                  <span>{product.name}</span>
+                  <small>{product.barcode || product.sku || '-'} | Ton: {productAvailableMap[product.id] ?? 0}</small>
+                </button>
+              ))}
+          </div>
+        )}
+
+        {results.length > 0 && (
+          <div className='pos-detail-result-strip' data-testid='pos-product-result-list'>
+            {results.slice(0, 6).map((product) => (
+              <button key={product.id} data-testid='pos-product-result-item' className='pos-result-pill' onClick={() => addProduct(product)}>
+                {product.name} ({productAvailableMap[product.id] ?? 0})
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className='pos-detail-table-wrap' data-testid='pos-cart'>
+          <table className='pos-detail-table'>
+            <thead>
+              <tr>
+                <th>Ma SP</th>
+                <th>Ten san pham</th>
+                <th>DVT</th>
+                <th>So luong</th>
+                <th>Gia ban</th>
+                <th>Tong tien</th>
+                <th>%CK</th>
+                <th>Chiet khau</th>
+                <th>Con lai</th>
+                <th>Xoa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cartItems.map((item) => (
+                <tr key={item.productId} data-testid='pos-cart-item'>
+                  <td>{item.sku || '-'}</td>
+                  <td>{item.name}</td>
+                  <td>Hop</td>
+                  <td>
+                    <div className='pos-qty-inline'>
+                      <button type='button' onClick={() => updateQuantity(item.productId, item.quantity - 1)}>-</button>
+                      <input data-testid='pos-cart-quantity-input' type='number' min={1} value={item.quantity} onChange={(e) => updateQuantity(item.productId, Number(e.target.value || 1))} />
+                      <button type='button' onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
+                    </div>
+                  </td>
+                  <td>{formatCurrencyVnd(item.unitPrice)}</td>
+                  <td>{formatCurrencyVnd(item.subtotal)}</td>
+                  <td>{discountType === 'PERCENT' ? discountValue || 0 : 0}</td>
+                  <td>{formatCurrencyVnd(discountType === 'AMOUNT' ? Number(discountValue || 0) : (item.subtotal * Number(discountValue || 0)) / 100)}</td>
+                  <td>{formatCurrencyVnd(Math.max(0, item.subtotal - (discountType === 'AMOUNT' ? Number(discountValue || 0) : (item.subtotal * Number(discountValue || 0)) / 100)))}</td>
+                  <td><button data-testid='pos-cart-remove-button' className='pos-delete' onClick={() => removeItem(item.productId)}>Xoa</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className='pos-detail-bottom'>
+          <div className='pos-bottom-fields'>
+            <input className={inputClass} placeholder='Chiet khau / ghi chu' value={orderNote} onChange={(e) => setOrderNote(e.target.value)} />
+            <div className='pos-summary-box'>Tong tien: {formatCurrencyVnd(total)}</div>
+            <div className='pos-summary-box'>Giam: {formatCurrencyVnd(discountAmount)}</div>
+            <div className='pos-summary-box'>VAT: {formatCurrencyVnd(taxTotal)}</div>
+            <div className='pos-summary-box strong'>Tien phai thu: {formatCurrencyVnd(payableTotal)}</div>
+            <input
+              data-testid='pos-cash-received-input'
+              className={inputClass}
+              type='text'
+              inputMode='numeric'
+              value={formatMoneyInput(cashReceived)}
+              onChange={(e) => setCashReceived(e.target.value.replace(/[^\d]/g, ''))}
+              placeholder='Khach dua (VD: 1.000.000)'
+            />
+            <div data-testid='pos-change-amount' className='pos-summary-box'>Tien thua: {formatCurrencyVnd(changeAmount)}</div>
+          </div>
+
+          <div className='pos-flags-row'>
+            <label><input type='checkbox' checked={isDestroyed} onChange={(e) => setIsDestroyed(e.target.checked)} /> Xuat huy</label>
+            <label><input type='checkbox' checked={isWholesale} onChange={(e) => setIsWholesale(e.target.checked)} /> Gia ban buon</label>
+            <label><input type='checkbox' checked={isSampleOrder} onChange={(e) => setIsSampleOrder(e.target.checked)} /> Tao don mau</label>
+          </div>
+
+          <div className='pos-bottom-actions'>
+            <div className='pos-pay-methods'>
+              {['CASH', 'COD', 'MOMO', 'VNPAY', 'ZALOPAY', 'MOCK'].map((method) => (
+                <button key={method} type='button' className={`pos-pay-btn ${paymentMethod === method ? 'is-active' : ''}`} onClick={() => setPaymentMethod(method)}>
                   {method}
                 </button>
               ))}
             </div>
-
-            <div className='grid grid-cols-3 gap-2'>
-              <select className={inputClass} value={discountType} onChange={(e) => setDiscountType(e.target.value as 'AMOUNT' | 'PERCENT')}>
-                <option value='AMOUNT'>Giam tien</option>
-                <option value='PERCENT'>Giam %</option>
-              </select>
-              <input className={inputClass} type='number' min={0} value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} placeholder='Gia tri giam' />
-              <input className={inputClass} value={orderNote} onChange={(e) => setOrderNote(e.target.value)} placeholder='Ghi chu don' />
+            <div className='pos-main-actions'>
+              <AppButton data-testid='pos-cart-clear-button' variant='outline' onClick={() => setConfirmClear(true)}>Xoa gio</AppButton>
+              <AppButton data-testid='pos-submit-sale-button' onClick={() => void submitSale()} loading={isSubmitting}>Luu & In (F7)</AppButton>
             </div>
-
-            {paymentMethod === 'CASH' && (
-              <>
-                <input
-                  data-testid='pos-cash-received-input'
-                  className={inputClass}
-                  type='number'
-                  min={0}
-                  value={cashReceived}
-                  onChange={(e) => setCashReceived(e.target.value)}
-                  placeholder={t('sale.cashReceived')}
-                />
-                <div data-testid='pos-change-amount' className='text-sm text-foreground'>
-                  {t('sale.changeAmount')}: {formatCurrencyVnd(changeAmount)}
-                </div>
-              </>
-            )}
           </div>
+        </div>
 
-          <div data-testid='pos-payment-status' className='text-xs text-muted-foreground'>
-            {t('sale.paymentStatusHint')}
+        {heldCarts.length > 0 && (
+          <div className='pos-held-list'>
+            {heldCarts.map((held) => (
+              <div key={held.id} className='pos-held-item'>
+                <span>{held.name}</span>
+                <button onClick={() => restoreHeldCart(held.id)}>Mo</button>
+                <button onClick={() => removeHeldCart(held.id)}>Xoa</button>
+              </div>
+            ))}
           </div>
+        )}
 
-          <div className='flex flex-wrap gap-3 pt-1'>
-            <AppButton data-testid='pos-cart-clear-button' variant='outline' className='min-w-[120px]' onClick={() => setConfirmClear(true)}>
-              {t('sale.clearCart')}
-            </AppButton>
-            <AppButton data-testid='pos-submit-sale-button' className='min-w-[170px]' onClick={() => void submitSale()} loading={isSubmitting}>
-              {t('sale.submitSale')}
-            </AppButton>
+        {saleError && <div data-testid='pos-sale-error-message' className='text-sm text-red-600'>{saleError}</div>}
+        {saleSuccess && (
+          <div data-testid='pos-sale-success-message' className='rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-700 dark:text-sky-300'>
+            {t('sale.saleSuccess')}
+            <div data-testid='pos-created-order-code'>{t('sale.orderCode')}: {saleSuccess.orderId || '-'}</div>
+            {saleSuccess.receiptId && <Link data-testid='pos-view-receipt-button' className='underline' to={`/pos/receipts/${saleSuccess.receiptId}`}>{t('sale.viewReceipt')}</Link>}
           </div>
-          {saleError && <div data-testid='pos-sale-error-message' className='text-sm text-red-600'>{saleError}</div>}
-          {saleSuccess && (
-            <div data-testid='pos-sale-success-message' className='rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-700 dark:text-sky-300'>
-              {t('sale.saleSuccess')}
-              <div data-testid='pos-created-order-code'>{t('sale.orderCode')}: {saleSuccess.orderId || '-'}</div>
-              {saleSuccess.receiptId && (
-                <Link data-testid='pos-view-receipt-button' className='underline' to={`/pos/receipts/${saleSuccess.receiptId}`}>
-                  {t('sale.viewReceipt')}
-                </Link>
-              )}
-            </div>
-          )}
-        </AppCard>
-      </div>
+        )}
+      </AppCard>
 
       <ConfirmDialog
         isOpen={confirmClear}

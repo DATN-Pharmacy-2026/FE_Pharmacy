@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AppButton,
   AppCard,
@@ -18,15 +18,18 @@ import { prescriptionService } from '@services/public/prescription.service';
 import { cartApi } from '@services/commerce/commerce.api';
 import { useCartState } from '@stores/cart.store';
 import AccountNav from '@components/public/AccountNav';
+import { ROUTE_PATHS } from '@routes/route-paths';
 
 const OrderDetailPage: React.FC = () => {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   const location = useLocation();
   const isPublicOrders = location.pathname.startsWith('/my-orders');
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { refreshCart } = useCartState();
 
   const load = async () => {
@@ -63,8 +66,27 @@ const OrderDetailPage: React.FC = () => {
     { header: 'Thanh tien', cell: (i) => formatCurrencyVnd(i.lineTotal ?? i.unitPrice * i.quantity) },
   ];
 
+  const upperStatus = (order.status || '').toUpperCase();
+  const canCancelByAdmin = ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(upperStatus);
+  const getNextStatus = (status?: string): string | null => {
+    const current = (status || '').toUpperCase();
+    if (current === 'PENDING') return 'CONFIRMED';
+    if (current === 'CONFIRMED') return 'PROCESSING';
+    if (current === 'PROCESSING') return 'COMPLETED';
+    return null;
+  };
+  const nextStatus = getNextStatus(order.status);
+
   const content = (
     <div className='space-y-4'>
+      <div className='flex items-center justify-between gap-2'>
+        <AppButton
+          variant='outline'
+          onClick={() => navigate(isPublicOrders ? ROUTE_PATHS.MY_ORDERS : ROUTE_PATHS.ADMIN_ORDERS)}
+        >
+          Quay lại danh sách
+        </AppButton>
+      </div>
       <AppPageHeader title={`Chi tiet don hang ${order.code || order.id}`} />
       {isPublicOrders && <div data-testid='public-order-code' className='text-sm text-slate-600'>Ma don: {order.code || order.id}</div>}
       <AppCard className={isPublicOrders ? 'border-slate-200 shadow-none' : ''}>
@@ -98,10 +120,42 @@ const OrderDetailPage: React.FC = () => {
 
       {!isPublicOrders && (
         <div className='flex gap-2'>
-          <AppButton data-testid='order-cancel-button' variant='outline' disabled>
+          <AppButton
+            data-testid='order-cancel-button'
+            variant='outline'
+            disabled={!canCancelByAdmin || isSubmitting}
+            onClick={async () => {
+              try {
+                setIsSubmitting(true);
+                const updated = await orderApi.cancel(order.id);
+                setOrder((prev) => (prev ? { ...prev, ...updated } : prev));
+                setMessage('Don hang da duoc huy.');
+              } catch {
+                setMessage('Khong the huy don hang luc nay.');
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+          >
             Huy don
           </AppButton>
-          <AppButton data-testid='order-update-status-button' disabled>
+          <AppButton
+            data-testid='order-update-status-button'
+            disabled={!nextStatus || isSubmitting}
+            onClick={async () => {
+              if (!nextStatus) return;
+              try {
+                setIsSubmitting(true);
+                const updated = await orderApi.updateStatus(order.id, { status: nextStatus });
+                setOrder((prev) => (prev ? { ...prev, ...updated } : prev));
+                setMessage('Da cap nhat trang thai don hang.');
+              } catch {
+                setMessage('Khong the cap nhat trang thai don hang.');
+              } finally {
+                setIsSubmitting(false);
+              }
+            }}
+          >
             Cap nhat trang thai
           </AppButton>
         </div>
@@ -140,6 +194,14 @@ const OrderDetailPage: React.FC = () => {
         </div>
       )}
       {message && <p className='text-sm text-slate-600'>{message}</p>}
+      <div className='pt-1'>
+        <AppButton
+          variant='outline'
+          onClick={() => navigate(isPublicOrders ? ROUTE_PATHS.MY_ORDERS : ROUTE_PATHS.ADMIN_ORDERS)}
+        >
+          Về danh sách đơn hàng
+        </AppButton>
+      </div>
     </div>
   );
 

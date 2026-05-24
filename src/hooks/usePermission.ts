@@ -21,7 +21,10 @@ export const usePermission = () => {
     permissions: normalizePermissions(user?.permissions),
     
     hasRole: (roles: string | string[]) => hasRole(user, roles),
-    hasPermission: (permissions: string | string[]) => hasPermission(user, permissions),
+    hasPermission: (permissions: string | string[]) =>
+      Array.isArray(permissions)
+        ? hasAnyPermission(user, permissions)
+        : hasPermission(user, permissions),
     hasAnyPermission: (permissions: string | string[]) => hasAnyPermission(user, permissions),
     hasAllPermissions: (permissions: string | string[]) => hasAllPermissions(user, permissions),
     canAccess: (options: CanAccessOptions) => canAccess(user, options),

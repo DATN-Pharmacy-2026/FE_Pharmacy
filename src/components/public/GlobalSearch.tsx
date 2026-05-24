@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppInput } from '@components/common';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -6,12 +6,14 @@ import { catalogService } from '@services/catalog/catalog.service';
 import type { Product } from '@services/catalog/catalog.types';
 import { POPULAR_KEYWORDS } from '@constants/search';
 import { formatCurrencyVnd } from '@utils/formatters';
+import { useTranslation } from 'react-i18next';
 
 const normalize = (value: string) => value.trim().toLowerCase();
 const RECENT_KEY = 'public_recent_searches';
 const MAX_RECENT = 6;
 
 const GlobalSearch: React.FC = () => {
+  const { t } = useTranslation('public');
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState('');
   const [suggestions, setSuggestions] = useState<Product[]>([]);
@@ -84,7 +86,7 @@ const GlobalSearch: React.FC = () => {
       <AppInput
         className="public-search-input"
         data-testid="public-global-search-input"
-        placeholder="Tim thuoc theo ten hoac hoat chat..."
+        placeholder={t('publicLayout.search.placeholder')}
         value={keyword}
         onFocus={() => setIsOpen(true)}
         onChange={(event) => {
@@ -100,8 +102,8 @@ const GlobalSearch: React.FC = () => {
         <div data-testid="public-search-suggestion" className="public-search-dropdown">
           {hasKeyword && (
             <div className="public-search-section">
-              <p className="public-search-title">Goi y san pham</p>
-              {isLoading && <p className="px-2 py-1 text-xs text-slate-500">Dang tim...</p>}
+              <p className="public-search-title">{t('publicLayout.search.suggestProducts')}</p>
+              {isLoading && <p className="px-2 py-1 text-xs text-slate-500">{t('publicLayout.search.searching')}</p>}
               {!isLoading && suggestions.map((item) => (
                 <button
                   key={item.id}
@@ -117,20 +119,20 @@ const GlobalSearch: React.FC = () => {
                   )}
                   <span>
                     <span className="public-search-name">{item.name}</span>
-                    <span className="public-search-meta">{item.activeIngredient || item.category?.name || 'San pham cham soc suc khoe'}</span>
+                    <span className="public-search-meta">{item.activeIngredient || item.category?.name || t('publicLayout.search.fallbackMeta')}</span>
                   </span>
                   <span className="public-search-price">{formatCurrencyVnd(item.basePrice)}</span>
                 </button>
               ))}
               {!isLoading && hasKeyword && suggestions.length === 0 && (
-                <p className="px-2 py-1 text-xs text-slate-500">Khong co goi y phu hop.</p>
+                <p className="px-2 py-1 text-xs text-slate-500">{t('publicLayout.search.noSuggestion')}</p>
               )}
             </div>
           )}
 
           {!!recentKeywords.length && (
             <div className="public-search-section border-t">
-              <p className="public-search-title">Tim kiem gan day</p>
+              <p className="public-search-title">{t('publicLayout.search.recent')}</p>
               <div className="public-search-tags">
                 {recentKeywords.map((item) => (
                   <button
@@ -147,7 +149,7 @@ const GlobalSearch: React.FC = () => {
           )}
 
           <div className="public-search-section border-t">
-            <p className="public-search-title">Tu khoa pho bien</p>
+            <p className="public-search-title">{t('publicLayout.search.popular')}</p>
             <div className="public-search-tags">
               {(popularKeywords.length ? popularKeywords : POPULAR_KEYWORDS).map((item) => (
                 <button

@@ -11,6 +11,7 @@ import viErrors from './locales/vi/errors.json';
 import viCatalog from './locales/vi/catalog.json';
 import viPos from './locales/vi/pos.json';
 import viAdmin from './locales/vi/admin.json';
+import viPublic from './locales/vi/public.json';
 
 // Import en
 import enCommon from './locales/en/common.json';
@@ -21,6 +22,7 @@ import enErrors from './locales/en/errors.json';
 import enCatalog from './locales/en/catalog.json';
 import enPos from './locales/en/pos.json';
 import enAdmin from './locales/en/admin.json';
+import enPublic from './locales/en/public.json';
 
 const resources = {
   vi: {
@@ -32,6 +34,7 @@ const resources = {
     catalog: viCatalog,
     pos: viPos,
     admin: viAdmin,
+    public: viPublic,
   },
   en: {
     common: enCommon,
@@ -42,6 +45,7 @@ const resources = {
     catalog: enCatalog,
     pos: enPos,
     admin: enAdmin,
+    public: enPublic,
   },
 };
 
@@ -67,7 +71,7 @@ i18n
     resources,
     supportedLngs: ['vi', 'en'],
     fallbackLng: 'vi',
-    ns: ['common', 'auth', 'navigation', 'dashboard', 'errors', 'catalog', 'pos', 'admin'],
+    ns: ['common', 'auth', 'navigation', 'dashboard', 'errors', 'catalog', 'pos', 'admin', 'public'],
     defaultNS: 'common',
     fallbackNS: 'common',
     returnEmptyString: false,

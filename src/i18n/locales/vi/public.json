@@ -1,0 +1,305 @@
+{
+  "publicHome": {
+    "seoTitle": "Nha thuoc truc tuyen | PharmPlus",
+    "seoDescription": "Tim kiem thuoc, kiem tra chi nhanh gan ban va dat mua nhanh.",
+    "messages": {
+      "addCartSuccess": "Da them san pham vao gio.",
+      "addCartFailed": "Khong the them vao gio hang.",
+      "addCartFailedWithReason": "Khong the them vao gio: {{reason}}"
+    },
+    "hero": {
+      "switchBanner": "Chuyen den banner {{index}}",
+      "shortcuts": {
+        "buyMedicine": "Can mua thuoc",
+        "consultPharmacist": "Tu van voi Duoc si",
+        "myOrders": "Don cua toi",
+        "findStore": "Tim nha thuoc",
+        "vaccine": "Tiem Vac xin",
+        "verifyDrug": "Tra thuoc chinh hang"
+      }
+    },
+    "sections": {
+      "quickCategories": "Danh muc nhanh",
+      "monthPromoTitle": "Khuyen mai suc khoe thang nay",
+      "monthPromoDesc": "Giam den 30% cho nhom vitamin va san pham cham soc gia dinh.",
+      "featuredProducts": "San pham noi bat",
+      "concernGroups": "Nhom van de suc khoe",
+      "bestSelling": "San pham ban chay",
+      "brands": "Thuong hieu duoc pham",
+      "findNearestStore": "Tim chi nhanh gan ban",
+      "findNearestStoreDesc": "Kiem tra chi nhanh con hang va chon nhan tai nha thuoc theo khu vuc."
+    },
+    "actions": {
+      "viewNow": "Xem ngay",
+      "adding": "Dang them...",
+      "findStore": "Tim chi nhanh",
+      "checkStock": "Kiem tra ton kho"
+    },
+    "card": {
+      "quickCategoryDesc": "San pham chinh hang, tu van dung thuoc dung cach.",
+      "featuredFallbackMeta": "San pham noi bat tu nha thuoc"
+    },
+    "states": {
+      "tryLater": "Vui long thu lai sau.",
+      "categoryLoadFail": "Khong tai duoc danh muc",
+      "categoryEmpty": "Chua co danh muc",
+      "productLoadFail": "Khong tai duoc san pham",
+      "productEmpty": "Chua co san pham",
+      "bestSellingLoadFail": "Khong tai duoc san pham ban chay",
+      "bestSellingEmpty": "Chua co san pham ban chay",
+      "brandLoadFail": "Khong tai duoc thuong hieu",
+      "brandEmpty": "Chua co thuong hieu"
+    },
+    "labels": {
+      "productCount": "{{count}} san pham"
+    },
+    "concerns": {
+      "thanKinhNao": "Than kinh nao",
+      "vitaminKhoangChat": "Vitamin & Khoang chat",
+      "sinhLyNoiTietTo": "Sinh ly - Noi tiet to",
+      "timMachHuyetAp": "Tim mach - Huyet ap",
+      "mienDichDeKhang": "Mien dich - De khang",
+      "tieuHoa": "Tieu hoa",
+      "giaiPhapLanDa": "Giai phap lan da",
+      "chamSocDaMat": "Cham soc da mat",
+      "hoTroLamDep": "Ho tro lam dep",
+      "hoTroTinhDuc": "Ho tro tinh duc",
+      "sua": "Sua",
+      "dungCuTheoDoi": "Dung cu theo doi"
+    },
+    "bestSelling": {
+      "origin": {
+        "jpNhatBan": "JP Nhat Ban",
+        "deDuc": "DE Duc",
+        "vnVietNam": "VN Viet Nam",
+        "auUc": "AU Uc",
+        "krHanQuoc": "KR Han Quoc",
+        "ukAnh": "UK Anh"
+      },
+      "pack": {
+        "hop60Vien": "Hop 60 vien",
+        "tuyp20Vien": "Tuyp 20 vien",
+        "hop30Vien": "Hop 30 vien",
+        "hop10Chai120ml": "Hop 10 chai x 120ml",
+        "hop15ml": "Hop x 15ml"
+      }
+    }
+  },
+  "publicLayout": {
+    "brand": "PharmPlus",
+    "top": {
+      "freeConsulting": "Duoc si tu van mien phi - Giao nhanh trong ngay",
+      "hotline": "Hotline: 1800 6868"
+    },
+    "regions": {
+      "all": "Tat ca khu vuc",
+      "hcm": "TP.HCM",
+      "hn": "Ha Noi",
+      "dn": "Da Nang",
+      "other": "Khu vuc khac"
+    },
+    "nearestBranch": "Chi nhanh gan ban",
+    "account": "Tai khoan",
+    "customerCart": "Customer cart",
+    "guestCart": "Guest cart",
+    "auth": {
+      "login": "Dang nhap",
+      "register": "Dang ky",
+      "notifications": "Thong bao"
+    },
+    "nav": {
+      "products": "San pham",
+      "categories": "Danh muc",
+      "promotions": "Khuyen mai",
+      "stores": "Nha thuoc",
+      "wishlist": "Yeu thich"
+    },
+    "search": {
+      "placeholder": "Tim thuoc theo ten hoac hoat chat...",
+      "suggestProducts": "Goi y san pham",
+      "searching": "Dang tim...",
+      "fallbackMeta": "San pham cham soc suc khoe",
+      "noSuggestion": "Khong co goi y phu hop.",
+      "recent": "Tim kiem gan day",
+      "popular": "Tu khoa pho bien"
+    },
+    "cart": {
+      "label": "Gio hang ({{count}})",
+      "title": "Gio hang",
+      "empty": "Chua co san pham trong gio.",
+      "qty": "SL",
+      "total": "Tong",
+      "viewCart": "Xem gio",
+      "checkout": "Thanh toan",
+      "updateFail": "Khong the cap nhat so luong."
+    },
+    "footer": {
+      "brandTitle": "PharmPlus Pharmacy",
+      "brandDesc": "He thong nha thuoc chinh hang, tu van duoc si va giao thuoc nhanh.",
+      "email": "Email: support@pharmplus.vn",
+      "supportTitle": "Ho tro khach hang",
+      "myAccount": "Tai khoan cua toi",
+      "trackOrder": "Tra cuu don hang",
+      "storeSystem": "He thong nha thuoc",
+      "policyTitle": "Chinh sach",
+      "promoVoucher": "Khuyen mai va voucher",
+      "shippingPolicy": "Chinh sach giao nhan",
+      "returnRefund": "Doi tra va hoan tien",
+      "branchPaymentTitle": "Chi nhanh & thanh toan",
+      "cities": "TP.HCM - Ha Noi - Da Nang",
+      "copyright": "(c) 2026 PharmPlus. All rights reserved."
+    }
+  },
+  "publicAccount": {
+    "title": "Tai khoan",
+    "seoTitle": "Tai khoan ca nhan | PharmPlus",
+    "seoDescription": "Quan ly thong tin, dia chi va lich su mua hang.",
+    "myAccount": "Tai khoan cua toi",
+    "nav": {
+      "profile": "Ho so ca nhan",
+      "orders": "Don hang cua toi",
+      "wishlist": "San pham yeu thich",
+      "notifications": "Thong bao"
+    },
+    "profile": {
+      "title": "Thong tin ca nhan",
+      "fullName": "Ho va ten",
+      "email": "Email",
+      "phone": "So dien thoai"
+    },
+    "addressBook": {
+      "title": "So dia chi",
+      "empty": "Chua co dia chi nao.",
+      "labelPlaceholder": "Nhan dia chi",
+      "receiverPlaceholder": "Nguoi nhan",
+      "phonePlaceholder": "So dien thoai",
+      "addressPlaceholder": "Dia chi chi tiet"
+    },
+    "actions": {
+      "saveProfile": "Luu thong tin",
+      "addAddress": "Them dia chi",
+      "deleteAddress": "Xoa"
+    },
+    "messages": {
+      "profileUpdated": "Da cap nhat thong tin."
+    },
+    "ordersPage": {
+      "title": "Don hang cua toi",
+      "description": "Theo doi trang thai don hang va thanh toan cua ban."
+    }
+  },
+  "publicWishlist": {
+    "seoTitle": "San pham yeu thich | PharmPlus",
+    "seoDescription": "Luu va quan ly danh sach san pham quan tam.",
+    "title": "San pham yeu thich",
+    "emptyTitle": "Chua co san pham yeu thich",
+    "emptyDescription": "Hay them tu trang chi tiet san pham.",
+    "actions": {
+      "view": "Xem",
+      "remove": "Xoa"
+    }
+  },
+  "publicNotifications": {
+    "seoTitle": "Thong bao cua toi | PharmPlus",
+    "seoDescription": "Theo doi cap nhat don hang va thanh toan.",
+    "title": "Thong bao cua toi",
+    "emptyTitle": "Chua co thong bao",
+    "emptyDescription": "Thong bao don hang/thanh toan se hien thi tai day.",
+    "actions": {
+      "markAllRead": "Danh dau da doc",
+      "markRead": "Da doc"
+    }
+  },
+  "publicCheckout": {
+    "seoTitle": "Thanh toan don hang | PharmPlus",
+    "seoDescription": "Hoan tat thong tin giao hang va dat don thuoc an toan.",
+    "title": "Thanh toan",
+    "steps": {
+      "info": "1. Thong tin",
+      "delivery": "2. Giao nhan",
+      "payment": "3. Thanh toan",
+      "confirm": "4. Xac nhan"
+    },
+    "sections": {
+      "customerInfo": "Thong tin khach hang",
+      "fulfillment": "Phuong thuc giao nhan",
+      "paymentMethod": "Phuong thuc thanh toan"
+    },
+    "placeholders": {
+      "customerName": "Ten khach hang",
+      "customerPhone": "So dien thoai",
+      "shippingAddress": "Dia chi giao hang",
+      "pickupBranch": "Chon chi nhanh nhan hang",
+      "coupon": "Nhap ma coupon"
+    },
+    "fulfillment": {
+      "delivery": "Giao tan noi",
+      "deliveryDesc": "Phu hop don can giao nhanh",
+      "pickup": "Nhan tai chi nhanh",
+      "pickupDesc": "Tiet kiem phi va chu dong thoi gian"
+    },
+    "deliveryMethod": {
+      "standard": "Giao tieu chuan",
+      "express": "Giao nhanh"
+    },
+    "payment": {
+      "cod": "COD - Thanh toan khi nhan hang",
+      "vnpay": "VNPAY (sandbox)",
+      "momo": "MOMO (sandbox)",
+      "zalopay": "ZALOPAY (sandbox)",
+      "mock": "MOCK"
+    },
+    "validation": {
+      "customerName": "Vui long nhap ten khach hang",
+      "customerPhone": "Vui long nhap so dien thoai",
+      "paymentMethod": "Vui long chon phuong thuc thanh toan",
+      "shippingAddress": "Vui long nhap dia chi giao hang",
+      "pickupBranch": "Vui long chon chi nhanh nhan hang",
+      "prescriptionRequired": "Don hang co thuoc ke don. Vui long tai len toa thuoc."
+    },
+    "summary": {
+      "total": "Tong",
+      "discount": "Giam gia",
+      "pay": "Thanh toan",
+      "receive": "Nhan hang",
+      "shipping": "Van chuyen"
+    },
+    "states": {
+      "noPickupBranch": "Chua co chi nhanh kha dung"
+    },
+    "prescription": {
+      "uploadHint": "Tai anh toa thuoc (bat buoc voi thuoc ke don)",
+      "warning": "Don hang co thuoc ke don, can toa thuoc de duoc si xac minh."
+    },
+    "actions": {
+      "applyCoupon": "Ap dung",
+      "placeOrder": "Dat hang",
+      "goProducts": "Den trang san pham",
+      "openPaymentUrl": "Mo URL thanh toan",
+      "viewOrderDetail": "Xem chi tiet don hang"
+    },
+    "empty": {
+      "unsupportedTitle": "Checkout chua ho tro trong demo",
+      "unsupportedDescription": "Backend checkout endpoint chua san sang.",
+      "cartEmptyTitle": "Gio hang trong",
+      "cartEmptyDescription": "Vui long them san pham truoc khi thanh toan."
+    },
+    "messages": {
+      "loadFailed": "Khong tai duoc du lieu checkout.",
+      "enterCoupon": "Vui long nhap ma coupon",
+      "couponApplied": "Ap dung coupon thanh cong",
+      "invalidCoupon": "Coupon khong hop le",
+      "couponUnsupported": "Coupon chua ho tro trong demo",
+      "stockConfirm": "He thong se xac nhan ton kho o backend khi tao don.",
+      "errorTitle": "Loi checkout",
+      "submitFailed": "Khong the tao don hang. Vui long thu lai.",
+      "orderSuccessTitle": "Dat hang thanh cong",
+      "orderSuccessBody": "Don {{orderId}} da duoc tao. He thong se gui email xac nhan neu backend email duoc bat.",
+      "orderFailedTitle": "Dat hang that bai",
+      "orderFailedBody": "Don hang chua duoc tao. Vui long thu lai.",
+      "createdSuccess": "Tao don hang thanh cong.",
+      "orderCode": "Ma don",
+      "status": "Trang thai"
+    }
+  }
+}

@@ -105,7 +105,15 @@ const CartPage: React.FC = () => {
     <div data-testid='public-cart-page' className='public-cart-page'>
       <div className='flex items-center justify-between'>
         <h1 className='text-2xl font-bold'>Gio hang</h1>
-        <AppButton data-testid='cart-clear-button' variant='outline' onClick={() => setConfirmClear(true)} disabled={items.length === 0}>Xoa tat ca</AppButton>
+        <AppButton
+          data-testid='cart-clear-button'
+          variant='outline'
+          className='public-cart-clear-btn'
+          onClick={() => setConfirmClear(true)}
+          disabled={items.length === 0}
+        >
+          Xoa tat ca
+        </AppButton>
       </div>
 
       {items.length === 0 ? (
@@ -155,16 +163,23 @@ const CartPage: React.FC = () => {
               <AppButton
                 data-testid='cart-apply-voucher-button'
                 variant='outline'
+                className='public-cart-apply-btn'
                 onClick={() => push('Voucher se duoc ap dung o buoc checkout.', 'info')}
               >
                 Ap dung
               </AppButton>
             </div>
             <div className='mt-3'>
-              <Link to={ROUTE_PATHS.CHECKOUT}>
-                <button className='public-cart-checkout-btn' data-testid='checkout-button' disabled={items.length === 0 || missingPrescription}>
-                  Thanh toan
-                </button>
+              <Link
+                to={ROUTE_PATHS.CHECKOUT}
+                data-testid='checkout-button'
+                aria-disabled={items.length === 0 || missingPrescription}
+                className={`public-cart-checkout-btn ${items.length === 0 || missingPrescription ? 'is-disabled' : ''}`}
+                onClick={(e) => {
+                  if (items.length === 0 || missingPrescription) e.preventDefault();
+                }}
+              >
+                Thanh toan
               </Link>
             </div>
 

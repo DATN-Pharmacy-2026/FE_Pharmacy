@@ -4,7 +4,12 @@ export const PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE =
   'Thong tin ton kho theo nha thuoc chua ho tro trong ban demo nay.';
 export type BranchAvailabilityStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
-const normalizeText = (value?: string) => (value || '').toLowerCase();
+const normalizeText = (value?: string) =>
+  (value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
 
 const inferRegion = (branch: Branch): string => {
   const text = `${normalizeText(branch.name)} ${normalizeText(branch.address)}`;
@@ -19,7 +24,9 @@ export const availabilityService = {
     const res = await branchApi.list({ page: 1, limit: 100 });
     const branches = (res.items || []).filter((item) => item.isActive !== false);
     if (!region || region === 'all') return branches;
-    return branches.filter((branch) => inferRegion(branch) === region);
+    const filtered = branches.filter((branch) => inferRegion(branch) === region);
+    // Fallback for inconsistent branch addresses in demo data.
+    return filtered.length ? filtered : branches;
   },
   regionOf(branch: Branch) {
     return inferRegion(branch);

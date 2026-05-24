@@ -1,4 +1,4 @@
-.public-site .btn {
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -12,57 +12,62 @@
   transition: transform 120ms ease, filter 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
-.public-site .btn:hover {
+.btn:hover {
   filter: brightness(1.02);
 }
 
-.public-site .btn:active {
+.btn:active {
   transform: translateY(1px);
 }
 
-.public-site .btn:disabled,
-.public-site .btn[aria-disabled='true'] {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
 }
 
-.public-site .btn.is-loading {
+.btn.is-loading {
   cursor: wait;
   opacity: 0.8;
 }
 
-.public-site .btn--primary {
+.btn--primary {
   color: #fff;
-  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 80%);
-  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+  background: #a3cce6;
+  border-color: #8bb8d8;
 }
 
-.public-site .btn--secondary {
+.btn--primary:hover {
+  background: #94bfdc;
+}
+
+
+.btn--secondary {
   color: #fff;
   background: linear-gradient(135deg, #0f766e 0%, var(--color-secondary) 80%);
   border-color: color-mix(in srgb, var(--color-secondary) 35%, var(--color-border));
 }
 
-.public-site .btn--outline {
+.btn--outline {
   color: var(--color-primary-dark);
   background: var(--color-surface);
   border-color: var(--color-border);
 }
 
-.public-site .btn--ghost {
+.btn--ghost {
   color: var(--color-text);
   background: transparent;
   border-color: transparent;
 }
 
-.public-site .btn--danger {
+.btn--danger {
   color: #fff;
   background: linear-gradient(135deg, #b91c1c 0%, var(--color-danger) 80%);
   border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
 }
 
-.public-site .btn--block {
+.btn--block {
   width: 100%;
 }
 

@@ -21,11 +21,14 @@ import type {
 
 const FALLBACK_PAGE_LIMIT = 20;
 const CART_SESSION_KEY = 'pharmacy_cart_session_id';
+const fallbackSessionId = () => `web-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 
 export const getCartSessionId = () => {
   let sessionId = localStorage.getItem(CART_SESSION_KEY);
   if (!sessionId) {
-    sessionId = `web-${crypto.randomUUID()}`;
+    const canUseRandomUuid =
+      typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function';
+    sessionId = canUseRandomUuid ? `web-${globalThis.crypto.randomUUID()}` : fallbackSessionId();
     localStorage.setItem(CART_SESSION_KEY, sessionId);
   }
   return sessionId;

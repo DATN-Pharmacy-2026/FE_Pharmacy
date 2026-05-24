@@ -52,12 +52,28 @@
   background: #f8fbff;
   padding: var(--space-3);
   text-align: left;
+  color: #0f172a;
+  min-height: 76px;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.public-choice-card strong {
+  font-weight: 500;
+}
+
+.public-choice-card:hover {
+  border-color: #93c5fd;
+  background: #f3f9ff;
 }
 
 .public-choice-card--active {
   border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 15%, transparent);
   background: #f1f9ff;
+}
+
+.public-choice-card--active strong {
+  font-weight: 500;
 }
 
 .public-validation-message {
@@ -79,13 +95,54 @@
 
 .public-checkout-final-cta {
   width: 100%;
-  border-radius: 12px;
-  background: #0068ff;
-  color: #ffffff;
+  border-radius: 12px !important;
+  min-height: 44px;
 }
 
-.public-checkout-final-cta:hover {
-  background: #0052cc;
+.public-checkout-coupon-row .public-checkout-apply-btn {
+  min-width: 130px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #eaf4ff !important;
+  color: #0052cc !important;
+  border-color: #8fc3ff !important;
+  box-shadow: 0 4px 10px rgba(59, 130, 246, 0.15);
+}
+
+.public-checkout-coupon-row .public-checkout-apply-btn:hover {
+  background: #dbeeff !important;
+  color: #0047b3 !important;
+}
+
+.public-checkout-remove-file-btn {
+  min-height: 34px;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.public-checkout-form .btn,
+.public-checkout-form button {
+  font-weight: 600;
+}
+
+.public-checkout-final-cta {
+  background: #0068ff !important;
+  color: #ffffff !important;
+  border-color: #0052cc !important;
+  box-shadow: 0 8px 18px rgba(0, 104, 255, 0.28);
+}
+
+.public-checkout-final-cta:hover:not(:disabled) {
+  background: #0052cc !important;
+  color: #ffffff !important;
+}
+
+.public-checkout-final-cta:disabled {
+  background: #9fc2ff !important;
+  border-color: #9fc2ff !important;
+  color: #ffffff !important;
+  opacity: 1;
 }
 
 @media (min-width: 768px) {

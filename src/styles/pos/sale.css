@@ -1,0 +1,35 @@
+.pos-sale-page .pos-sale-card {
+  border: 1px solid #dbeafe;
+}
+
+.pos-sale-table-wrap {
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  overflow: auto;
+  background: #fff;
+}
+
+.pos-sale-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+}
+
+.pos-sale-table th,
+.pos-sale-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 8px 10px;
+  font-size: 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.pos-sale-table thead th {
+  background: #f0f7ff;
+  color: #1e3a8a;
+  font-weight: 700;
+}
+
+.pos-sale-table tbody tr:hover {
+  background: #f8fbff;
+}

@@ -6,7 +6,9 @@ import {
   LoginResponse, 
   AuthUser, 
   TokenResponse,
-  UserRole
+  UserRole,
+  RegisterRequest,
+  RegisterResponse,
 } from './auth.types';
 
 const normalizeUser = (raw: AuthUser): AuthUser => {
@@ -45,6 +47,11 @@ const normalizeUser = (raw: AuthUser): AuthUser => {
 };
 
 export const authService = {
+  register: async (payload: RegisterRequest): Promise<RegisterResponse> => {
+    const { data } = await apiClient.post<RegisterResponse>(API_ENDPOINTS.auth.register, payload);
+    return unwrapResponse<RegisterResponse>(data);
+  },
+
   login: async (payload: LoginRequest): Promise<LoginResponse> => {
     const { data } = await apiClient.post<LoginResponse>(API_ENDPOINTS.auth.login, payload);
     const normalized = unwrapResponse<LoginResponse>(data);

@@ -76,6 +76,21 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
+  const normalizeAuthErrorMessage = (error: any): string => {
+    const raw = error?.response?.data?.message;
+    const firstMessage = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof firstMessage !== 'string' || !firstMessage.trim()) {
+      return 'Invalid username or password';
+    }
+
+    const lower = firstMessage.toLowerCase();
+    if (lower.includes('password must be longer than or equal to 6')) {
+      return 'Mật khẩu phải có ít nhất 6 ký tự';
+    }
+
+    return firstMessage;
+  };
+
   const loadMe = useCallback(async () => {
     const token = storage.getAccessToken();
     if (!token) {
@@ -108,7 +123,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       dispatch({ type: 'AUTH_SUCCESS', payload: response.user });
       return response.user;
     } catch (error: any) {
-      const message = error.response?.data?.message || 'Invalid username or password';
+      const message = normalizeAuthErrorMessage(error);
       dispatch({ type: 'AUTH_FAILURE', payload: message });
       throw error;
     }

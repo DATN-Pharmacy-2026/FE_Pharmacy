@@ -74,6 +74,24 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  username?: string;
+  phone?: string;
+}
+
+export interface RegisterResponse {
+  message: string;
+  user: {
+    id: string;
+    username: string;
+    email: string;
+    fullName: string;
+  };
+}
+
 export interface LoginResponse {
   accessToken: string;
   refreshToken: string;

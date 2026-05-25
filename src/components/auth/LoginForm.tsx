@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@hooks/useAuth';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { AppButton, AppInput, AppCard, ErrorState } from '@components/common';
@@ -23,6 +23,10 @@ const LoginForm: React.FC = () => {
 
     if (!username || !password) {
       setLocalError(t('common:states.error'));
+      return;
+    }
+    if (password.length < 6) {
+      setLocalError(t('login.passwordMin'));
       return;
     }
 
@@ -55,7 +59,7 @@ const LoginForm: React.FC = () => {
           <p className="mt-2 text-sm text-muted-foreground">{t('login.subtitle')}</p>
         </div>
 
-        {displayError && <ErrorState message={displayError} className="p-0" />}
+        {displayError && <ErrorState title={t('login.failedTitle')} message={displayError} className="p-0" />}
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
@@ -96,6 +100,13 @@ const LoginForm: React.FC = () => {
           <AppButton type="submit" data-testid="login-submit-button" className="w-full h-12 text-lg" loading={isLoading}>
             {isLoading ? t('login.loading') : t('login.submit')}
           </AppButton>
+
+          <p className="text-center text-sm text-muted-foreground">
+            {t('login.noAccount')}{' '}
+            <Link to={ROUTE_PATHS.REGISTER} className="font-semibold text-primary hover:underline">
+              {t('login.registerNow')}
+            </Link>
+          </p>
         </form>
       </div>
     </AppCard>

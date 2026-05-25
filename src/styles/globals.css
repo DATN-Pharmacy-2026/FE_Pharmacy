@@ -17,6 +17,7 @@
 @import "./public/form-button.css";
 @import "./public/responsive.css";
 @import "./public/async-states.css";
+@import "./public/chatbot.css";
 @import "./admin/template.css";
 
 @plugin "tailwindcss-animate";

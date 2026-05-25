@@ -1,9 +1,10 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { usePublicSession } from '@stores/public-session.store';
 import GlobalSearch from '@components/public/GlobalSearch';
 import CartDrawer from '@components/public/CartDrawer';
+import OnlineChatbot from '@components/public/OnlineChatbot';
 import { availabilityService } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { useAuth } from '@hooks/useAuth';
@@ -19,9 +20,11 @@ const PublicLayout: React.FC = () => {
     { value: 'other', label: t('publicLayout.regions.other') },
   ];
 
-  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const { isAuthenticated, logout } = useAuth();
   const { selectedRegion, selectedBranchId, setSelectedRegion, setSelectedBranchId } = usePublicSession();
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   useEffect(() => {
     const run = async () => {
@@ -43,6 +46,10 @@ const PublicLayout: React.FC = () => {
   }, [branches, selectedBranchId, setSelectedBranchId]);
 
   const branchOptions = useMemo(() => branches.slice(0, 50), [branches]);
+  const handleLogout = async () => {
+    await logout();
+    navigate(ROUTE_PATHS.HOME, { replace: true });
+  };
 
   return (
     <div className="public-site public-bg min-h-screen" data-testid="public-layout">
@@ -88,7 +95,43 @@ const PublicLayout: React.FC = () => {
                 </select>
               </div>
               <CartDrawer />
-              <Link data-testid="public-nav-account" to={ROUTE_PATHS.MY_ACCOUNT} className="public-head-chip">{t('publicLayout.account')}</Link>
+              {isAuthenticated ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    data-testid="public-nav-account"
+                    className="public-head-chip"
+                    onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  >
+                    {t('publicLayout.account')}
+                  </button>
+                  {accountMenuOpen && (
+                    <div className="absolute right-0 top-12 z-40 min-w-44 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                      <Link
+                        to={ROUTE_PATHS.MY_ACCOUNT}
+                        className="block rounded px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                        onClick={() => setAccountMenuOpen(false)}
+                      >
+                        Tài khoản của tôi
+                      </Link>
+                      <button
+                        type="button"
+                        className="block w-full rounded px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          void handleLogout();
+                        }}
+                      >
+                        Đăng xuất
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link data-testid="public-nav-account" to={ROUTE_PATHS.LOGIN} className="public-head-chip">
+                  {t('publicLayout.account')}
+                </Link>
+              )}
             </div>
           </div>
 
@@ -98,8 +141,12 @@ const PublicLayout: React.FC = () => {
 
           <div className="public-inline public-subnav pb-2 text-xs">
             <span data-testid="public-cart-mode">{isAuthenticated ? t('publicLayout.customerCart') : t('publicLayout.guestCart')}</span>
-            <Link to={ROUTE_PATHS.LOGIN}>{t('publicLayout.auth.login')}</Link>
-            <Link to={ROUTE_PATHS.REGISTER}>{t('publicLayout.auth.register')}</Link>
+            {!isAuthenticated ? (
+              <>
+                <Link to={ROUTE_PATHS.LOGIN}>{t('publicLayout.auth.login')}</Link>
+                <Link to={ROUTE_PATHS.REGISTER}>{t('publicLayout.auth.register')}</Link>
+              </>
+            ) : null}
             <Link data-testid="public-nav-notifications" to={ROUTE_PATHS.MY_NOTIFICATIONS}>{t('publicLayout.auth.notifications')}</Link>
           </div>
 
@@ -169,6 +216,7 @@ const PublicLayout: React.FC = () => {
           </div>
         </div>
       </footer>
+      <OnlineChatbot />
     </div>
   );
 };

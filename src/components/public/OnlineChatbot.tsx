@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Bot, X } from 'lucide-react';
+import { chatbotService, type ChatbotSource } from '@services/public/chatbot.service';
 
 type ChatRole = 'bot' | 'user';
-type ChatMessage = { id: string; role: ChatRole; text: string };
+type ChatMessage = { id: string; role: ChatRole; text: string; sources?: ChatbotSource[] };
 
 const BOT_WELCOME =
   'Xin chào, tôi là trợ lý PharmaPlus. Bạn cần tìm thuốc, kiểm tra đơn hàng hay tư vấn giao hàng?';
@@ -12,38 +13,21 @@ const quickReplies = [
   'Giờ mở cửa',
   'Phí giao hàng',
   'Thanh toán thế nào?',
+  'Tôi cần gặp dược sĩ',
 ];
-
-const buildBotReply = (raw: string): string => {
-  const text = raw.toLowerCase();
-  if (text.includes('giờ') || text.includes('mở cửa')) {
-    return 'Hệ thống nhà thuốc phục vụ 7:00 - 22:00 hằng ngày. Bạn có thể đặt online 24/7.';
-  }
-  if (text.includes('giao hàng') || text.includes('phí ship') || text.includes('phí giao')) {
-    return 'Phí giao hàng tùy khu vực. Đơn từ 300.000đ thường được miễn phí giao nội thành.';
-  }
-  if (text.includes('thanh toán') || text.includes('payment')) {
-    return 'Bạn có thể thanh toán COD, chuyển khoản, ví điện tử hoặc cổng thanh toán online.';
-  }
-  if (text.includes('đơn') || text.includes('order')) {
-    return 'Bạn vào mục "Đơn hàng của tôi" để xem trạng thái đơn. Nếu cần, tôi có thể hướng dẫn chi tiết.';
-  }
-  if (text.includes('thuốc') || text.includes('cảm') || text.includes('ho')) {
-    return 'Bạn hãy nhập tên hoạt chất ở ô tìm kiếm. Ví dụ: paracetamol, dextromethorphan, loratadin.';
-  }
-  return 'Mình đã nhận câu hỏi. Bạn có thể nói rõ hơn để mình hỗ trợ chính xác hơn nhé.';
-};
 
 const OnlineChatbot: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isHandoffLoading, setIsHandoffLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 'm0', role: 'bot', text: BOT_WELCOME },
   ]);
 
   const canSend = useMemo(() => input.trim().length > 0, [input]);
 
-  const sendMessage = (rawText: string) => {
+  const sendMessage = async (rawText: string) => {
     const text = rawText.trim();
     if (!text) return;
 
@@ -52,13 +36,55 @@ const OnlineChatbot: React.FC = () => {
       role: 'user',
       text,
     };
-    const botMessage: ChatMessage = {
-      id: `b-${Date.now() + 1}`,
-      role: 'bot',
-      text: buildBotReply(text),
-    };
-    setMessages((prev) => [...prev, userMessage, botMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setInput('');
+    setIsLoading(true);
+    try {
+      const response = await chatbotService.ask(text, 3);
+      const botMessage: ChatMessage = {
+        id: `b-${Date.now() + 1}`,
+        role: 'bot',
+        text: response.answer,
+        sources: response.sources ?? [],
+      };
+      setMessages((prev) => [...prev, botMessage]);
+    } catch {
+      const fallback: ChatMessage = {
+        id: `b-${Date.now() + 1}`,
+        role: 'bot',
+        text: 'He thong dang ban. Ban vui long thu lai sau hoac chon chuyen duoc si.',
+      };
+      setMessages((prev) => [...prev, fallback]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const requestHandoff = async () => {
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.text ?? 'Can tu van duoc si';
+    setIsHandoffLoading(true);
+    try {
+      const response = await chatbotService.handoff(lastUserMessage);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `h-${Date.now()}`,
+          role: 'bot',
+          text: `Da tao yeu cau chuyen duoc si. Ma phieu: ${response.ticketCode ?? 'N/A'}. Du kien lien he trong 15 phut.`,
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `h-${Date.now()}`,
+          role: 'bot',
+          text: 'Chua tao duoc yeu cau chuyen duoc si. Ban vui long thu lai sau.',
+        },
+      ]);
+    } finally {
+      setIsHandoffLoading(false);
+    }
   };
 
   return (
@@ -74,15 +100,26 @@ const OnlineChatbot: React.FC = () => {
 
           <div className="online-chatbot-messages">
             {messages.map((message) => (
-              <div key={message.id} className={`online-chatbot-bubble ${message.role === 'user' ? 'is-user' : 'is-bot'}`}>
-                {message.text}
+              <div key={message.id} className="online-chatbot-message">
+                <div className={`online-chatbot-bubble ${message.role === 'user' ? 'is-user' : 'is-bot'}`}>{message.text}</div>
+                {message.role === 'bot' && message.sources?.length ? (
+                  <div className="online-chatbot-sources">
+                    {message.sources.map((source) => (
+                      <div key={source.id} className="online-chatbot-source-item">
+                        <strong>{source.title}</strong>
+                        <span>{source.category} | score {source.score}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ))}
+            {isLoading ? <div className="online-chatbot-loading">Dang tra loi...</div> : null}
           </div>
 
           <div className="online-chatbot-quick">
             {quickReplies.map((item) => (
-              <button key={item} type="button" onClick={() => sendMessage(item)}>
+              <button key={item} type="button" onClick={() => void sendMessage(item)}>
                 {item}
               </button>
             ))}
@@ -92,7 +129,7 @@ const OnlineChatbot: React.FC = () => {
             className="online-chatbot-input"
             onSubmit={(event) => {
               event.preventDefault();
-              sendMessage(input);
+              void sendMessage(input);
             }}
           >
             <input
@@ -104,6 +141,11 @@ const OnlineChatbot: React.FC = () => {
               Gui
             </button>
           </form>
+          <div className="online-chatbot-handoff">
+            <button type="button" disabled={isHandoffLoading} onClick={() => void requestHandoff()}>
+              {isHandoffLoading ? 'Dang chuyen...' : 'Chuyen duoc si'}
+            </button>
+          </div>
         </div>
       ) : null}
 

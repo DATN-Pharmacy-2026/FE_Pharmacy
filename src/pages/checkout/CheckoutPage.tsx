@@ -6,7 +6,7 @@ import type { Cart } from '@services/commerce/commerce.types';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { formatCurrencyVnd } from '@utils/formatters';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
+import { availabilityService } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { prescriptionService } from '@services/public/prescription.service';
 import { userNotificationService } from '@services/public/user-notification.service';
@@ -183,10 +183,6 @@ const CheckoutPage: React.FC = () => {
 
       <div className='public-checkout-layout'>
         <div className='public-checkout-form'>
-          <div className='alert alert--warning mb-3 text-xs'>
-            {PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE} {t('publicCheckout.messages.stockConfirm')}
-          </div>
-
           <div className='public-checkout-section-title'>{t('publicCheckout.sections.customerInfo')}</div>
           <div className='grid gap-3 sm:grid-cols-2'>
             <input data-testid='checkout-customer-name-input' className='rounded border px-3 py-2' placeholder={t('publicCheckout.placeholders.customerName')} value={customerName} onChange={(e) => { setCustomerName(e.target.value); if (error) setError(null); }} />
@@ -277,7 +273,6 @@ const CheckoutPage: React.FC = () => {
             {t('publicCheckout.summary.receive')}: {fulfillmentMethod === 'DELIVERY' ? t('publicCheckout.fulfillment.delivery') : t('publicCheckout.fulfillment.pickup')} | {t('publicCheckout.summary.shipping')}: {deliveryMethod}
           </div>
           {requiresPrescription && <div data-testid='checkout-prescription-warning' className='alert alert--warning text-xs'>{t('publicCheckout.prescription.warning')}</div>}
-          <div data-testid='checkout-final-inventory-warning' className='alert alert--warning text-xs'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</div>
         </aside>
       </div>
 

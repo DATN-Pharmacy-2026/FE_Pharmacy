@@ -7,10 +7,11 @@ import type { Product } from '@services/catalog/catalog.types';
 import { useToast } from '@stores/toast.store';
 import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
 import { useBranchContext } from '@hooks/useBranchContext';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import '@styles/pos/sale.css';
 import type { AdminUser } from '@/api/user.api';
+import { ROUTE_PATHS } from '@routes/route-paths';
 
 type PosCartItem = {
   productId: string;
@@ -22,6 +23,8 @@ type PosCartItem = {
   availableQuantity?: number;
   subtotal: number;
 };
+
+type UiPaymentMethod = 'CASH' | 'COD' | 'MOMO' | 'VNPAY' | 'ZALOPAY' | 'MOCK';
 
 type HeldPosCart = {
   id: string;
@@ -59,8 +62,18 @@ const formatMoneyInput = (value: string) => {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
+const mapPaymentMethodToBackend = (method: UiPaymentMethod): 'CASH' | 'COD' | 'BANK_TRANSFER' | 'E_WALLET' => {
+  if (method === 'CASH' || method === 'COD') return method;
+  if (method === 'VNPAY') return 'BANK_TRANSFER';
+  return 'E_WALLET';
+};
+
+const asUiPaymentMethod = (value: string): UiPaymentMethod =>
+  ['CASH', 'COD', 'MOMO', 'VNPAY', 'ZALOPAY', 'MOCK'].includes(value) ? (value as UiPaymentMethod) : 'CASH';
+
 const POSPage: React.FC = () => {
   const { t } = useTranslation('pos');
+  const navigate = useNavigate();
   const { push } = useToast();
   const { selectedBranchId, selectedWarehouseId } = useBranchContext();
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -68,7 +81,7 @@ const POSPage: React.FC = () => {
   const [barcode, setBarcode] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [cartItems, setCartItems] = useState<PosCartItem[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [paymentMethod, setPaymentMethod] = useState<UiPaymentMethod>('CASH');
   const [cashReceived, setCashReceived] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -160,23 +173,31 @@ const POSPage: React.FC = () => {
 
       const stockChecks = await Promise.all(
         rawItems.map(async (product) => {
-          const inv = await inventoryApi.list({
-            page: 1,
-            limit: 100,
-            warehouseId: selectedWarehouseId,
-            productId: product.id,
-          });
-          const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
-          return { productId: product.id, available };
+          try {
+            const inv = await inventoryApi.list({
+              page: 1,
+              limit: 100,
+              warehouseId: selectedWarehouseId,
+              productId: product.id,
+            });
+            const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
+            return { productId: product.id, available };
+          } catch (error: any) {
+            if (error?.response?.status === 403) {
+              return { productId: product.id, available: null as number | null };
+            }
+            throw error;
+          }
         }),
       );
 
       const nextAvailableMap: Record<string, number> = {};
+      const hasInventoryPermission = stockChecks.some((entry) => entry.available !== null);
       stockChecks.forEach((entry) => {
-        nextAvailableMap[entry.productId] = entry.available;
+        if (entry.available !== null) nextAvailableMap[entry.productId] = entry.available;
       });
       setProductAvailableMap(nextAvailableMap);
-      setResults(rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0));
+      setResults(hasInventoryPermission ? rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0) : rawItems);
     } catch (error) {
       push(getErrorMessage(error), 'error');
       setResults([]);
@@ -220,24 +241,32 @@ const POSPage: React.FC = () => {
 
         const stockChecks = await Promise.all(
           rawItems.map(async (product) => {
-            const inv = await inventoryApi.list({
-              page: 1,
-              limit: 100,
-              warehouseId: selectedWarehouseId,
-              productId: product.id,
-            });
-            const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
-            return { productId: product.id, available };
+            try {
+              const inv = await inventoryApi.list({
+                page: 1,
+                limit: 100,
+                warehouseId: selectedWarehouseId,
+                productId: product.id,
+              });
+              const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
+              return { productId: product.id, available };
+            } catch (error: any) {
+              if (error?.response?.status === 403) {
+                return { productId: product.id, available: null as number | null };
+              }
+              throw error;
+            }
           }),
         );
 
         const nextAvailableMap: Record<string, number> = {};
+        const hasInventoryPermission = stockChecks.some((entry) => entry.available !== null);
         stockChecks.forEach((entry) => {
-          nextAvailableMap[entry.productId] = entry.available;
+          if (entry.available !== null) nextAvailableMap[entry.productId] = entry.available;
         });
         if (!active) return;
         setProductAvailableMap((prev) => ({ ...prev, ...nextAvailableMap }));
-        setResults(rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0));
+        setResults(hasInventoryPermission ? rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0) : rawItems);
         setShowProductSuggest(true);
       } catch {
         if (!active) return;
@@ -440,7 +469,7 @@ const POSPage: React.FC = () => {
     setIsSampleOrder(Boolean(found.isSampleOrder));
     setIsDestroyed(Boolean(found.isDestroyed));
     setSelectedCustomerId(undefined);
-    setPaymentMethod(found.paymentMethod);
+    setPaymentMethod(asUiPaymentMethod(found.paymentMethod));
     setCashReceived(found.cashReceived);
     setDiscountType(found.discountType);
     setDiscountValue(found.discountValue);
@@ -518,7 +547,7 @@ const POSPage: React.FC = () => {
           quantity: item.quantity,
           unitPrice: item.unitPrice,
         })),
-        paymentMethod,
+        paymentMethod: mapPaymentMethodToBackend(paymentMethod),
         customerUserId: selectedCustomerId || customerUserId,
         discountTotal: discountAmount,
         taxTotal,
@@ -534,7 +563,15 @@ const POSPage: React.FC = () => {
       push(t('sale.submitSuccessToast'), 'success');
     } catch (error) {
       const message = getErrorMessage(error);
-      setSaleError(message);
+      const normalized = (message || '').toLowerCase();
+      if (normalized.includes('no open pos session')) {
+        const shiftMessage = 'Chua mo ca ban. Vui long mo ca truoc khi ban hang.';
+        setSaleError(shiftMessage);
+        push('Chuyen sang man hinh ca ban de mo ca.', 'info');
+        navigate(ROUTE_PATHS.POS_SHIFT);
+      } else {
+        setSaleError(message);
+      }
     } finally {
       setIsSubmitting(false);
     }

@@ -48,9 +48,9 @@ const PosLayout: React.FC = () => {
               </Link>
             </PermissionGate>
             <PermissionGate permissions={['pos.access', 'pos.shift.view']} hideWhenDenied>
-              <span data-testid='pos-menu-item-shift' className='text-muted-foreground'>
+              <Link data-testid='pos-menu-item-shift' to={ROUTE_PATHS.POS_SHIFT} className='text-muted-foreground hover:text-primary'>
                 {t('pos:layout.orders')}
-              </span>
+              </Link>
             </PermissionGate>
             <AppButton variant='ghost' onClick={() => void logout()}>
               {t('common:actions.logout')}

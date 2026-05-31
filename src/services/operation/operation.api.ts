@@ -244,6 +244,35 @@ export const posApi = {
   },
 };
 
+export const storeApi = {
+  async list(params: any = {}) {
+    const res = await apiClient.get(API_ENDPOINTS.operation.stores, { params });
+    return safePaginatedUnwrap<any>(res.data);
+  },
+};
+
+export const posTerminalApi = {
+  async list(params: any = {}) {
+    const res = await apiClient.get(API_ENDPOINTS.operation.posTerminals, { params });
+    return safePaginatedUnwrap<any>(res.data);
+  },
+};
+
+export const posSessionApi = {
+  async current(params: { branchId?: string; storeId?: string; posTerminalId?: string } = {}) {
+    const res = await apiClient.get(`${API_ENDPOINTS.operation.posSessions}/current`, { params });
+    return unwrapResponse<any>(res.data);
+  },
+  async open(payload: { branchId: string; storeId: string; posTerminalId: string; openingCash: number }) {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.posSessions}/open`, payload);
+    return unwrapResponse<any>(res.data);
+  },
+  async close(id: string, payload: { closingCash: number }) {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.posSessions}/${id}/close`, payload);
+    return unwrapResponse<any>(res.data);
+  },
+};
+
 export const receiptApi = {
   async list(params: any = {}): Promise<ReceiptList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.receipts, { params });

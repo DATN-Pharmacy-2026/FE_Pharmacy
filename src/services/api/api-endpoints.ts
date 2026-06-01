@@ -59,7 +59,10 @@ export const API_ENDPOINTS = {
     notificationTemplates: '/notification-templates',
   },
   chatbot: {
-    ask: '/chatbot/ask',
+    ask: '/chat',
+    conversationsByUser: '/chat/conversations',
+    conversationDetail: '/chat/conversations/detail',
+    handoffTickets: '/handoff/tickets',
     ingest: '/chatbot/ingest',
     handoff: '/chatbot/handoff',
     health: '/chatbot/health',

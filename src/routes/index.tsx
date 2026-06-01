@@ -45,6 +45,7 @@ const ReportsPage = lazy(() => import('@pages/reports/ReportsPage'));
 const ReportDetailPage = lazy(() => import('@pages/reports/ReportDetailPage'));
 const ReportExportsPage = lazy(() => import('@pages/report-exports/ReportExportsPage'));
 const NotificationsPage = lazy(() => import('@pages/notifications/NotificationsPage'));
+const ChatbotSupportTicketsPage = lazy(() => import('@pages/chatbot/ChatbotSupportTicketsPage'));
 const NotificationPreferencesPage = lazy(() => import('@pages/notifications/NotificationPreferencesPage'));
 const NotificationTemplatesPage = lazy(() => import('@pages/notifications/NotificationTemplatesPage'));
 const SettingsPage = lazy(() => import('@pages/settings/SettingsPage'));
@@ -131,6 +132,7 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.ADMIN_REPORT_DETAIL} element={withPermissions(ROUTE_PATHS.ADMIN_REPORT_DETAIL, <ReportDetailPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_REPORT_EXPORTS} element={withPermissions(ROUTE_PATHS.ADMIN_REPORT_EXPORTS, <ReportExportsPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_NOTIFICATIONS} element={withPermissions(ROUTE_PATHS.ADMIN_NOTIFICATIONS, <NotificationsPage />)} />
+          <Route path={ROUTE_PATHS.ADMIN_CHATBOT_TICKETS} element={withPermissions(ROUTE_PATHS.ADMIN_CHATBOT_TICKETS, <ChatbotSupportTicketsPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES} element={withPermissions(ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES, <NotificationPreferencesPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES} element={withPermissions(ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES, <NotificationTemplatesPage />)} />
           <Route path={ROUTE_PATHS.ADMIN_AUDIT_LOGS} element={withPermissions(ROUTE_PATHS.ADMIN_AUDIT_LOGS, <AuditLogsPage />)} />

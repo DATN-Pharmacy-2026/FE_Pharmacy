@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppButton, AppPageHeader, AppSelect, AppTable, type AppTableColumn } from '@components/common';
 import { chatbotHandoffService, type HandoffTicket, type HandoffTicketStatus } from '@services/public/chatbot-handoff.service';
 import { useToast } from '@stores/toast.store';
@@ -18,7 +18,7 @@ const ChatbotSupportTicketsPage: React.FC = () => {
   const [tickets, setTickets] = useState<HandoffTicket[]>([]);
   const [selected, setSelected] = useState<HandoffTicket | null>(null);
 
-  const loadTickets = async () => {
+  const loadTickets = useCallback(async () => {
     try {
       setLoading(true);
       const status =
@@ -31,13 +31,13 @@ const ChatbotSupportTicketsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [push, statusFilter]);
 
   useEffect(() => {
     void loadTickets();
-  }, [statusFilter]);
+  }, [loadTickets]);
 
-  const updateStatus = async (ticket: HandoffTicket, status: HandoffTicketStatus) => {
+  const updateStatus = useCallback(async (ticket: HandoffTicket, status: HandoffTicketStatus) => {
     try {
       const updated = await chatbotHandoffService.update(ticket.id, { status });
       setTickets((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
@@ -46,7 +46,7 @@ const ChatbotSupportTicketsPage: React.FC = () => {
     } catch (error) {
       push(getErrorMessage(error), 'error');
     }
-  };
+  }, [push, selected]);
 
   const columns: AppTableColumn<HandoffTicket>[] = useMemo(
     () => [
@@ -81,7 +81,7 @@ const ChatbotSupportTicketsPage: React.FC = () => {
         ),
       },
     ],
-    [selected],
+    [updateStatus],
   );
 
   return (
@@ -132,3 +132,4 @@ const ChatbotSupportTicketsPage: React.FC = () => {
 };
 
 export default ChatbotSupportTicketsPage;
+

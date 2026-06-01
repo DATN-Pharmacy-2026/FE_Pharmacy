@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
-export interface RowActionsProps extends React.HTMLAttributes<HTMLDivElement> {}
+export type RowActionsProps = React.HTMLAttributes<HTMLDivElement>;
 
 export const RowActions: React.FC<RowActionsProps> = ({ className, children, ...props }) => {
   return (
@@ -10,4 +10,3 @@ export const RowActions: React.FC<RowActionsProps> = ({ className, children, ...
     </div>
   );
 };
-

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { auditLogApi } from '@services/reporting/reporting.api';
 import {
@@ -40,7 +40,7 @@ const AuditLogsPage: React.FC = () => {
   const [serviceFilter, setServiceFilter] = useState('');
   const [moduleFilter, setModuleFilter] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoading(true);
       const res = await auditLogApi.list({
@@ -58,11 +58,11 @@ const AuditLogsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [moduleFilter, page, serviceFilter, t]);
 
   useEffect(() => {
     void load();
-  }, [page, serviceFilter, moduleFilter]);
+  }, [load]);
 
   const cols: AppTableColumn<any>[] = [
     { header: t('admin:auditLogs.columns.service', { defaultValue: 'Service' }), cell: (r) => r.serviceName || '-' },
@@ -164,4 +164,5 @@ const AuditLogsPage: React.FC = () => {
 };
 
 export default AuditLogsPage;
+
 

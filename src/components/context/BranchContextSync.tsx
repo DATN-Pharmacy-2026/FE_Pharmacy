@@ -7,7 +7,7 @@ import { useBranchContext } from '@hooks/useBranchContext';
  */
 const BranchContextSync: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
-  const { initializeFromUser, clearContext, isReady } = useBranchContext();
+  const { initializeFromUser, clearContext } = useBranchContext();
 
   useEffect(() => {
     if (isAuthenticated && user) {

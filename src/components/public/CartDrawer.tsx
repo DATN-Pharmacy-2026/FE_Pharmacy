@@ -13,7 +13,7 @@ const CartDrawer: React.FC = () => {
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const { itemCount, cart, refreshCart } = useCartState();
   const toast = useToast();
-  const items = cart?.items || [];
+  const items = useMemo(() => cart?.items ?? [], [cart?.items]);
   const total = useMemo(
     () => items.reduce((sum, item) => sum + (item.lineTotal ?? item.unitPrice * item.quantity), 0),
     [items],

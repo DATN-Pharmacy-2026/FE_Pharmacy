@@ -52,14 +52,14 @@ const resources = {
 const languageDetector = new LanguageDetector();
 languageDetector.addDetector({
   name: 'pharmacyDetector',
-  lookup(options) {
+  lookup() {
     let lang = localStorage.getItem('pharmacy_language');
     if (!lang) {
       lang = 'vi'; // Default to vi
     }
     return lang;
   },
-  cacheUserLanguage(lng, options) {
+  cacheUserLanguage(lng) {
     localStorage.setItem('pharmacy_language', lng);
   }
 });

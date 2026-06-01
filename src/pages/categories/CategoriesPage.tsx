@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Tags, Edit2, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { catalogService } from '@services/catalog/catalog.service';
@@ -21,7 +21,7 @@ const CategoriesPage: React.FC = () => {
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await catalogService.getCategories();
@@ -32,11 +32,11 @@ const CategoriesPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     void fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
   const filtered = useMemo(() => categories.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())), [categories, q]);
 
@@ -133,3 +133,4 @@ const CategoriesPage: React.FC = () => {
 };
 
 export default CategoriesPage;
+

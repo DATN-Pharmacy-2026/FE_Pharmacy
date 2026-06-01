@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { branchApi } from '@services/operation/operation.api';
 import {
   AppButton,
-  AppCard,
   AppIconButton,
   AppInput,
   AppPageHeader,
@@ -45,7 +44,7 @@ const BranchesPage: React.FC = () => {
     isActive: true,
   });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setIsLoading(true);
       const res = await branchApi.list({ page, limit: 20 });
@@ -58,11 +57,11 @@ const BranchesPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [page, t]);
 
   useEffect(() => {
     void load();
-  }, [page]);
+  }, [load]);
 
   const remove = async () => {
     if (!deleteTarget) return;

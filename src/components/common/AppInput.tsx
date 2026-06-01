@@ -12,7 +12,8 @@ export interface AppInputProps extends React.InputHTMLAttributes<HTMLInputElemen
 
 export const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
   ({ label, error, helperText, required, className, id, ...props }, ref) => {
-    const inputId = id || React.useId();
+    const reactId = React.useId();
+    const inputId = id ?? reactId;
     
     return (
       <div className={cn("grid w-full items-center gap-1.5", className)}>

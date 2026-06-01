@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Briefcase, Edit2, Globe, Plus, Search, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { catalogService } from '@services/catalog/catalog.service';
@@ -21,7 +21,7 @@ const BrandsPage: React.FC = () => {
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchBrands = async () => {
+  const fetchBrands = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await catalogService.getBrands();
@@ -32,11 +32,11 @@ const BrandsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     void fetchBrands();
-  }, []);
+  }, [fetchBrands]);
 
   const filtered = useMemo(() => brands.filter((b) => b.name.toLowerCase().includes(q.toLowerCase())), [brands, q]);
 
@@ -133,3 +133,4 @@ const BrandsPage: React.FC = () => {
 };
 
 export default BrandsPage;
+

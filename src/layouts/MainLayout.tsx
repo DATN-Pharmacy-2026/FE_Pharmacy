@@ -18,12 +18,10 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 import { useAuth } from '@hooks/useAuth';
 import { usePermission } from '@hooks/usePermission';
 import { NAVIGATION_ITEMS } from '@routes/route-meta';
-import { Separator } from '@/components/ui/separator';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"

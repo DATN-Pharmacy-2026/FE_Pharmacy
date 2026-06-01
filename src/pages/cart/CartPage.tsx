@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppButton, ConfirmDialog, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { cartApi } from '@services/commerce/commerce.api';
@@ -23,7 +23,7 @@ const CartPage: React.FC = () => {
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const [voucherCode, setVoucherCode] = useState('');
 
-  const loadCart = async () => {
+  const loadCart = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
@@ -41,9 +41,9 @@ const CartPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [refreshCart]);
 
-  useEffect(() => { loadCart(); }, []);
+  useEffect(() => { void loadCart(); }, [loadCart]);
 
   const updateQty = async (itemId: string, value: number) => {
     try {
@@ -233,3 +233,4 @@ const CartPage: React.FC = () => {
 };
 
 export default CartPage;
+

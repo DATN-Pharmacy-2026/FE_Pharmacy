@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AppButton, AppCard, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { cartApi, checkoutApi, couponApi } from '@services/commerce/commerce.api';
@@ -37,7 +37,7 @@ const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await cartApi.getCurrent();
@@ -53,11 +53,11 @@ const CheckoutPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
 
   useEffect(() => {
     const run = async () => {
@@ -290,3 +290,4 @@ const CheckoutPage: React.FC = () => {
 };
 
 export default CheckoutPage;
+

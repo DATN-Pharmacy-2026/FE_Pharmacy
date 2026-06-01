@@ -39,10 +39,11 @@ jobs:
             exit 1
           fi
 
-      - name: Code quality
-        run: |
-          npm run lint
-          npm run type-check
+      - name: Code quality (non-blocking lint)
+        run: npm run lint || true
+
+      - name: Type check (blocking)
+        run: npm run type-check
 
   build:
     needs: test

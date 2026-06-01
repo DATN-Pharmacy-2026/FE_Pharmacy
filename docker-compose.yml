@@ -2,9 +2,7 @@ name: pharmaplus-fe
 
 services:
   frontend:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: sonbuivan504/pharmaplus-fe:sha-1734d0dd
     container_name: pharmaplus-frontend
     ports:
       - "${FRONTEND_PORT:-8080}:80"
@@ -15,4 +13,3 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
-

@@ -8,45 +8,31 @@ on:
 
 jobs:
   test:
-    if: false
     runs-on: ubuntu-latest
-    env:
-      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'http://localhost:3000' }}
-      FRONTEND_BASE_URL: ${{ vars.FRONTEND_BASE_URL || 'http://localhost:5173' }}
-      API_BASE_URL: ${{ vars.API_BASE_URL || 'http://localhost:3000' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Check required variables
+      - name: Basic file check
         run: |
-          missing=0
-          for key in VITE_API_BASE_URL FRONTEND_BASE_URL API_BASE_URL; do
-            if [ -z "${!key}" ]; then
-              echo "Missing required variable: $key"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            exit 1
-          fi
+          test -f package.json
+          test -f Dockerfile
 
-      - name: Code quality (non-blocking lint)
-        run: npm run lint || true
+      - name: Compose syntax check
+        run: docker compose -f docker-compose.yml config
 
-      - name: Type check (blocking)
-        run: npm run type-check
+      - name: Docker build smoke test
+        run: docker build --target runtime -t pharmaplus-fe:ci-smoke .
+
+      - name: Runtime health smoke test
+        run: |
+          docker run -d --name fe-smoke -p 18080:80 pharmaplus-fe:ci-smoke
+          sleep 5
+          curl -fsS http://127.0.0.1:18080/healthz
+          docker rm -f fe-smoke
 
   build:
+    needs: test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

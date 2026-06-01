@@ -4,7 +4,7 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 import { usePublicSession } from '@stores/public-session.store';
 import GlobalSearch from '@components/public/GlobalSearch';
 import CartDrawer from '@components/public/CartDrawer';
-import OnlineChatbot from '@components/public/OnlineChatbot';
+import ChatbotWidget from '@components/public/chatbot/ChatbotWidget';
 import { availabilityService } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { useAuth } from '@hooks/useAuth';
@@ -216,7 +216,7 @@ const PublicLayout: React.FC = () => {
           </div>
         </div>
       </footer>
-      <OnlineChatbot />
+      <ChatbotWidget />
     </div>
   );
 };

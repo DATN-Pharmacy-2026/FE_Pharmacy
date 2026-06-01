@@ -1,5 +1,5 @@
 import { ROUTE_PATHS } from './route-paths';
-import { LayoutDashboard, Users, Shield, Package, Tags, Briefcase, ClipboardList, CreditCard, Building2, Warehouse, MonitorSmartphone, BarChart3, Bell, ScrollText, Settings, FilePlus2, ArrowRightLeft } from 'lucide-react';
+import { LayoutDashboard, Users, Shield, Package, Tags, Briefcase, ClipboardList, CreditCard, Building2, Warehouse, MonitorSmartphone, BarChart3, Bell, ScrollText, Settings, FilePlus2, ArrowRightLeft, MessageCircleWarning } from 'lucide-react';
 import React from 'react';
 import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
 
@@ -32,6 +32,7 @@ export const ROUTE_METADATA: Record<string, RouteMetadata> = {
   notifications: { path: ROUTE_PATHS.ADMIN_NOTIFICATIONS, labelKey: 'notifications', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATIONS] ?? [], icon: Bell },
   notificationPreferences: { path: ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES, labelKey: 'notificationPreferences', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES] ?? [], icon: Bell },
   notificationTemplates: { path: ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES, labelKey: 'notificationTemplates', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES] ?? [], icon: Bell },
+  chatbotTickets: { path: ROUTE_PATHS.ADMIN_CHATBOT_TICKETS, labelKey: 'chatbotTickets', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_CHATBOT_TICKETS] ?? [], icon: MessageCircleWarning },
   auditLogs: { path: ROUTE_PATHS.ADMIN_AUDIT_LOGS, labelKey: 'auditLogs', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_AUDIT_LOGS] ?? [], icon: ScrollText },
   settings: { path: ROUTE_PATHS.ADMIN_SETTINGS, labelKey: 'settings', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_SETTINGS] ?? [], icon: Settings },
 };

@@ -44,6 +44,7 @@ export const ROUTE_PATHS = {
   ADMIN_NOTIFICATIONS: '/admin/notifications',
   ADMIN_NOTIFICATION_PREFERENCES: '/admin/notification-preferences',
   ADMIN_NOTIFICATION_TEMPLATES: '/admin/notification-templates',
+  ADMIN_CHATBOT_TICKETS: '/admin/chatbot-tickets',
   ADMIN_SETTINGS: '/admin/settings',
 
   POS: '/pos',

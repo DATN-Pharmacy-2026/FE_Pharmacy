@@ -21,6 +21,10 @@ const PosReceiptsPage: React.FC = () => {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [cashOnly, setCashOnly] = useState(false);
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [appliedFromDate, setAppliedFromDate] = useState('');
+  const [appliedToDate, setAppliedToDate] = useState('');
+  const [appliedCashOnly, setAppliedCashOnly] = useState(false);
 
   const load = async () => {
     if (!selectedBranchId || !selectedWarehouseId) {
@@ -31,9 +35,20 @@ const PosReceiptsPage: React.FC = () => {
     }
     try {
       setLoading(true);
-      const res = await receiptApi.list({ page, limit: 20, branchId: selectedBranchId });
-      setItems(res.items);
-      setFiltered(res.items);
+      const res = await receiptApi.list({
+        page,
+        limit: 20,
+        branchId: selectedBranchId,
+        ...(appliedSearch ? { search: appliedSearch } : {}),
+        ...(appliedFromDate ? { dateFrom: appliedFromDate } : {}),
+        ...(appliedToDate ? { dateTo: `${appliedToDate}T23:59:59` } : {}),
+      });
+      const raw = res.items || [];
+      const next = appliedCashOnly
+        ? raw.filter((item) => (item.paymentMethod || '').toUpperCase() === 'CASH')
+        : raw;
+      setItems(raw);
+      setFiltered(next);
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
       setError(null);
@@ -52,27 +67,14 @@ const PosReceiptsPage: React.FC = () => {
 
   useEffect(() => {
     void load();
-  }, [page, selectedBranchId, selectedWarehouseId]);
-
-  useEffect(() => {
-    setFiltered(items);
-  }, [items]);
+  }, [page, selectedBranchId, selectedWarehouseId, appliedSearch, appliedFromDate, appliedToDate, appliedCashOnly]);
 
   const applyFilters = () => {
-    const keyword = search.trim().toLowerCase();
-    const next = items.filter((item) => {
-      const byKeyword =
-        !keyword ||
-        (item.code || '').toLowerCase().includes(keyword) ||
-        (item.cashierName || '').toLowerCase().includes(keyword) ||
-        item.id.toLowerCase().includes(keyword);
-      const created = item.createdAt ? new Date(item.createdAt) : null;
-      const byFrom = !fromDate || (created ? created >= new Date(fromDate) : false);
-      const byTo = !toDate || (created ? created <= new Date(`${toDate}T23:59:59`) : false);
-      const byPayment = !cashOnly || (item.paymentMethod || '').toUpperCase() === 'CASH';
-      return byKeyword && byFrom && byTo && byPayment;
-    });
-    setFiltered(next);
+    setPage(1);
+    setAppliedSearch(search.trim());
+    setAppliedFromDate(fromDate);
+    setAppliedToDate(toDate);
+    setAppliedCashOnly(cashOnly);
   };
 
   const resetFilters = () => {
@@ -80,7 +82,11 @@ const PosReceiptsPage: React.FC = () => {
     setFromDate('');
     setToDate('');
     setCashOnly(false);
-    setFiltered(items);
+    setPage(1);
+    setAppliedSearch('');
+    setAppliedFromDate('');
+    setAppliedToDate('');
+    setAppliedCashOnly(false);
   };
 
   if (loading) return <LoadingState />;
@@ -103,9 +109,12 @@ const PosReceiptsPage: React.FC = () => {
             placeholder='Tim KH, so phieu, ma...'
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') applyFilters();
+            }}
           />
-          <input className='pos-receipts-input' type='date' value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          <input className='pos-receipts-input' type='date' value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          <input className='pos-receipts-input' type='date' value={fromDate} onChange={(e) => setFromDate(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') applyFilters(); }} />
+          <input className='pos-receipts-input' type='date' value={toDate} onChange={(e) => setToDate(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') applyFilters(); }} />
           <label className='pos-receipts-check'>
             <input type='checkbox' checked={cashOnly} onChange={(e) => setCashOnly(e.target.checked)} />
             Chi tien mat

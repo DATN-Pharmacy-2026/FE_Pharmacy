@@ -11,9 +11,10 @@ import ProductFilters from './components/ProductFilters';
 import ProductListToolbar from './components/ProductListToolbar';
 import { useSeo } from '@hooks/useSeo';
 import PublicProductGrid from './components/PublicProductGrid';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ProductForm from './components/ProductForm';
 import { useToast } from '@stores/toast.store';
+import { getErrorMessage } from '@utils/formatters';
 
 const DEFAULT_LIMIT = 10;
 
@@ -57,8 +58,13 @@ const ProductsPage: React.FC = () => {
       setIsFormOpen(false);
       setEditingProduct(null);
       handleRefresh();
-    } catch {
-      toast.push('Thao tac that bai. Vui long thu lai.', 'error');
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (status === 403) {
+        toast.push('Ban khong co quyen tao/cap nhat san pham.', 'error');
+      } else {
+        toast.push(getErrorMessage(error), 'error');
+      }
     } finally {
       setIsFormSubmitting(false);
     }
@@ -294,6 +300,9 @@ const ProductsPage: React.FC = () => {
               <DialogTitle>
                 {editingProduct ? `Chinh sua san pham: ${editingProduct.name}` : 'Tao san pham moi'}
               </DialogTitle>
+              <DialogDescription>
+                Nhap day du thong tin san pham, sau do bam Luu de cap nhat du lieu.
+              </DialogDescription>
             </DialogHeader>
             <div className="mt-4">
               <ProductForm

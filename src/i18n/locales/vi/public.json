@@ -88,50 +88,52 @@
   "publicLayout": {
     "brand": "PharmPlus",
     "top": {
-      "freeConsulting": "Duoc si tu van mien phi - Giao nhanh trong ngay",
+      "freeConsulting": "Dược sĩ tư vấn miễn phí - Giao nhanh trong ngày",
       "hotline": "Hotline: 1800 6868"
     },
     "regions": {
-      "all": "Tat ca khu vuc",
+      "all": "Tất cả khu vực",
       "hcm": "TP.HCM",
-      "hn": "Ha Noi",
-      "dn": "Da Nang",
-      "other": "Khu vuc khac"
+      "hn": "Hà Nội",
+      "dn": "Đà Nẵng",
+      "other": "Khu vực khác"
     },
-    "nearestBranch": "Chi nhanh gan ban",
-    "account": "Tai khoan",
-    "customerCart": "Customer cart",
-    "guestCart": "Guest cart",
+    "nearestBranch": "Chi nhánh gần bạn",
+    "account": "Tài khoản",
+    "customerCart": "Giỏ hàng khách hàng",
+    "guestCart": "Giỏ hàng khách",
     "auth": {
-      "login": "Dang nhap",
-      "register": "Dang ky",
-      "notifications": "Thong bao"
+      "login": "Đăng nhập",
+      "register": "Đăng ký",
+      "notifications": "Thông báo",
+      "myAccount": "Tài khoản của tôi",
+      "logout": "Đăng xuất"
     },
     "nav": {
-      "products": "San pham",
-      "categories": "Danh muc",
-      "promotions": "Khuyen mai",
-      "stores": "Nha thuoc",
-      "wishlist": "Yeu thich"
+      "products": "Sản phẩm",
+      "categories": "Danh mục",
+      "promotions": "Khuyến mãi",
+      "stores": "Nhà thuốc",
+      "wishlist": "Yêu thích"
     },
     "search": {
-      "placeholder": "Tim thuoc theo ten hoac hoat chat...",
-      "suggestProducts": "Goi y san pham",
-      "searching": "Dang tim...",
-      "fallbackMeta": "San pham cham soc suc khoe",
-      "noSuggestion": "Khong co goi y phu hop.",
-      "recent": "Tim kiem gan day",
-      "popular": "Tu khoa pho bien"
+      "placeholder": "Tìm thuốc theo tên hoặc hoạt chất...",
+      "suggestProducts": "Gợi ý sản phẩm",
+      "searching": "Đang tìm...",
+      "fallbackMeta": "Sản phẩm chăm sóc sức khỏe",
+      "noSuggestion": "Không có gợi ý phù hợp.",
+      "recent": "Tìm kiếm gần đây",
+      "popular": "Từ khóa phổ biến"
     },
     "cart": {
-      "label": "Gio hang ({{count}})",
-      "title": "Gio hang",
-      "empty": "Chua co san pham trong gio.",
+      "label": "Giỏ hàng ({{count}})",
+      "title": "Giỏ hàng",
+      "empty": "Chưa có sản phẩm trong giỏ.",
       "qty": "SL",
-      "total": "Tong",
-      "viewCart": "Xem gio",
-      "checkout": "Thanh toan",
-      "updateFail": "Khong the cap nhat so luong."
+      "total": "Tổng",
+      "viewCart": "Xem giỏ",
+      "checkout": "Thanh toán",
+      "updateFail": "Không thể cập nhật số lượng."
     },
     "footer": {
       "brandTitle": "PharmPlus Pharmacy",

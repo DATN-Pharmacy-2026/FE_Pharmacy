@@ -105,7 +105,9 @@
     "auth": {
       "login": "Log in",
       "register": "Register",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "myAccount": "My account",
+      "logout": "Log out"
     },
     "nav": {
       "products": "Products",

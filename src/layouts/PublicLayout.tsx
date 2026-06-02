@@ -112,7 +112,7 @@ const PublicLayout: React.FC = () => {
                         className="block rounded px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
                         onClick={() => setAccountMenuOpen(false)}
                       >
-                        Tài khoản của tôi
+                        {t('publicLayout.auth.myAccount')}
                       </Link>
                       <button
                         type="button"
@@ -122,7 +122,7 @@ const PublicLayout: React.FC = () => {
                           void handleLogout();
                         }}
                       >
-                        Đăng xuất
+                        {t('publicLayout.auth.logout')}
                       </button>
                     </div>
                   )}

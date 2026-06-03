@@ -92,6 +92,29 @@ export interface RegisterResponse {
   };
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+  resetLink: string | null;
+  user?: {
+    email: string;
+    fullName: string;
+  };
+  expiresAt?: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+export interface ResetPasswordResponse {
+  message: string;
+}
+
 export interface LoginResponse {
   accessToken: string;
   refreshToken: string;

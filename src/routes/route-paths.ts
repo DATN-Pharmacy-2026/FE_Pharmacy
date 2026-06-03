@@ -1,6 +1,8 @@
 export const ROUTE_PATHS = {
   LOGIN: '/login',
   REGISTER: '/register',
+  FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD: '/reset-password',
 
   HOME: '/',
   STORES: '/stores',

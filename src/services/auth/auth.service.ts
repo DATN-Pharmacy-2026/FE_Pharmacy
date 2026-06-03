@@ -9,6 +9,10 @@ import {
   UserRole,
   RegisterRequest,
   RegisterResponse,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
 } from './auth.types';
 
 const normalizeUser = (raw: AuthUser): AuthUser => {
@@ -56,6 +60,16 @@ export const authService = {
     const { data } = await apiClient.post<LoginResponse>(API_ENDPOINTS.auth.login, payload);
     const normalized = unwrapResponse<LoginResponse>(data);
     return { ...normalized, user: normalizeUser(normalized.user) };
+  },
+
+  forgotPassword: async (payload: ForgotPasswordRequest): Promise<ForgotPasswordResponse> => {
+    const { data } = await apiClient.post<ForgotPasswordResponse>(API_ENDPOINTS.auth.forgotPassword, payload);
+    return unwrapResponse<ForgotPasswordResponse>(data);
+  },
+
+  resetPassword: async (payload: ResetPasswordRequest): Promise<ResetPasswordResponse> => {
+    const { data } = await apiClient.post<ResetPasswordResponse>(API_ENDPOINTS.auth.resetPassword, payload);
+    return unwrapResponse<ResetPasswordResponse>(data);
   },
 
   me: async (): Promise<AuthUser> => {

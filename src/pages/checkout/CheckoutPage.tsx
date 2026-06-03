@@ -10,6 +10,7 @@ import { availabilityService } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { prescriptionService } from '@services/public/prescription.service';
 import { userNotificationService } from '@services/public/user-notification.service';
+import { sendOrderSuccessEmail } from '@services/email/email.service';
 import { useSeo } from '@hooks/useSeo';
 import { useTranslation } from 'react-i18next';
 
@@ -31,7 +32,8 @@ const CheckoutPage: React.FC = () => {
   const [couponMessage, setCouponMessage] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<{ orderId?: string; paymentUrl?: string; status?: string } | null>(null);
+  const [emailWarning, setEmailWarning] = useState('');
+  const [result, setResult] = useState<{ orderId?: string; orderCode?: string; paymentUrl?: string; status?: string; totalAmount?: number; createdAt?: string } | null>(null);
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const { selectedRegion, pickupBranchId, setPickupBranchId } = usePublicSession();
   const navigate = useNavigate();
@@ -111,6 +113,7 @@ const CheckoutPage: React.FC = () => {
 
     try {
       setSubmitting(true);
+      setEmailWarning('');
       const res = await checkoutApi.submit({
         paymentMethod,
         couponCode: normalizedCoupon || undefined,
@@ -128,6 +131,18 @@ const CheckoutPage: React.FC = () => {
       setResult(res);
       setError(null);
       if (res.orderId) {
+        try {
+          await sendOrderSuccessEmail({
+            full_name: normalizedName,
+            order_code: res.orderCode || res.orderId,
+            total_amount: formatCurrencyVnd(res.totalAmount ?? finalTotal),
+            created_at: res.createdAt || new Date().toISOString(),
+            order_status: res.status || 'PENDING',
+          });
+        } catch (emailError) {
+          console.error('Order success email failed', emailError);
+          setEmailWarning('Email thong bao co the duoc gui cham hoac chua gui duoc.');
+        }
         userNotificationService.push({
           title: t('publicCheckout.messages.orderSuccessTitle'),
           message: t('publicCheckout.messages.orderSuccessBody', { orderId: res.orderId }),
@@ -279,7 +294,8 @@ const CheckoutPage: React.FC = () => {
       {result && (
         <AppCard>
           <div data-testid='checkout-success-message' className='font-medium text-green-700'>{t('publicCheckout.messages.createdSuccess')}</div>
-          {result.orderId && <div data-testid='checkout-order-code' className='mt-2 text-sm text-slate-700'>{t('publicCheckout.messages.orderCode')}: {result.orderId}</div>}
+          {emailWarning && <div data-testid='checkout-email-warning' className='mt-2 text-sm text-amber-700'>{emailWarning}</div>}
+          {result.orderId && <div data-testid='checkout-order-code' className='mt-2 text-sm text-slate-700'>{t('publicCheckout.messages.orderCode')}: {result.orderCode || result.orderId}</div>}
           {result.status && <div data-testid='checkout-order-status' className='mt-1 text-sm text-amber-700'>{t('publicCheckout.messages.status')}: {result.status}</div>}
           {result.paymentUrl && <a data-testid='checkout-payment-link' href={result.paymentUrl} target='_blank' rel='noreferrer' className='mt-2 inline-block text-sm text-blue-600 underline'>{t('publicCheckout.actions.openPaymentUrl')}</a>}
           {result.orderId && <Link className='mt-2 inline-block text-sm underline' to={ROUTE_PATHS.MY_ORDER_DETAIL.replace(':id', result.orderId)}>{t('publicCheckout.actions.viewOrderDetail')}</Link>}

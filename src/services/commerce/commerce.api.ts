@@ -8,6 +8,7 @@ import type {
   Cart,
   CartItem,
   CheckoutPayload,
+  CheckoutResult,
   Coupon,
   Order,
   OrderQuery,
@@ -145,7 +146,7 @@ export const cartApi = {
 };
 
 export const checkoutApi = {
-  async submit(payload: CheckoutPayload): Promise<{ orderId?: string; paymentUrl?: string; status?: string }> {
+  async submit(payload: CheckoutPayload): Promise<CheckoutResult> {
     const res = await apiClient.post(
       API_ENDPOINTS.commerce.checkout,
       {
@@ -160,10 +161,14 @@ export const checkoutApi = {
       { headers: { 'x-session-id': getCartSessionId() } },
     );
     const result = unwrapResponse<any>(res.data);
+    const order = result.order ?? {};
     return {
       ...result,
-      orderId: result.orderId ?? result.order?.id,
-      status: result.status ?? result.order?.status,
+      orderId: result.orderId ?? order.id,
+      orderCode: result.orderCode ?? result.code ?? order.orderNo ?? order.code,
+      status: result.status ?? order.status,
+      totalAmount: Number(result.totalAmount ?? order.grandTotal ?? order.totalAmount ?? 0),
+      createdAt: result.createdAt ?? order.createdAt,
     };
   },
 };

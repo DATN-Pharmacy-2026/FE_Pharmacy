@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AppButton, AppCard, AppInput } from '@components/common';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { authService } from '@services/auth/auth.service';
+import { sendRegisterSuccessEmail } from '@services/email/email.service';
 
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -10,11 +11,13 @@ const RegisterPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
+  const [emailWarning, setEmailWarning] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage('');
+    setEmailWarning('');
     if (!fullName || !email || !password) {
       setMessage('Vui lòng điền đầy đủ thông tin');
       return;
@@ -27,6 +30,16 @@ const RegisterPage: React.FC = () => {
     setIsLoading(true);
     try {
       const result = await authService.register({ fullName, email, password });
+      try {
+        await sendRegisterSuccessEmail({
+          full_name: result.user?.fullName || fullName,
+          user_email: result.user?.email || email,
+          created_at: new Date().toISOString(),
+        });
+      } catch (emailError) {
+        console.error('Register success email failed', emailError);
+        setEmailWarning('Email thong bao co the duoc gui cham hoac chua gui duoc.');
+      }
       setMessage(result.message || 'Đăng ký thành công. Vui lòng đăng nhập');
       setTimeout(() => navigate(ROUTE_PATHS.LOGIN), 900);
     } catch (error: any) {
@@ -64,6 +77,7 @@ const RegisterPage: React.FC = () => {
             </form>
 
             {message && <p className="text-sm text-slate-600">{message}</p>}
+            {emailWarning && <p data-testid="register-email-warning" className="text-sm text-amber-700">{emailWarning}</p>}
 
             <p className="text-center text-sm text-muted-foreground">
               Đã có tài khoản?{' '}

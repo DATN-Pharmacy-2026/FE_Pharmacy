@@ -28,6 +28,15 @@ export interface CheckoutPayload {
   note?: string;
 }
 
+export interface CheckoutResult {
+  orderId?: string;
+  orderCode?: string;
+  paymentUrl?: string;
+  status?: string;
+  totalAmount?: number;
+  createdAt?: string;
+}
+
 export interface OrderItem {
   id: string;
   productId: string;

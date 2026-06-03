@@ -6,16 +6,77 @@ import { AppButton, AppInput, AppCard, ErrorState } from '@components/common';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from 'react-i18next';
-import { resolvePostLoginRoute } from '@utils/post-login-redirect';
+import type { AuthUser } from '@services/auth/auth.types';
+
+type LoginPersona = 'customer' | 'employee' | 'admin';
+
+const getRoleCodes = (user: AuthUser): string[] =>
+  Array.isArray(user.roles)
+    ? user.roles.map((role) => (typeof role === 'string' ? role : role.code)).filter(Boolean)
+    : [];
+
+const getPermissions = (user: AuthUser): string[] =>
+  Array.isArray(user.permissions) ? user.permissions.filter(Boolean) : [];
+
+const canAccessPersona = (user: AuthUser, persona: LoginPersona): boolean => {
+  const roles = getRoleCodes(user);
+  const permissions = getPermissions(user);
+  const hasAnyRole = (values: string[]) => values.some((role) => roles.includes(role));
+  const hasAnyPermission = (values: string[]) => values.some((permission) => permissions.includes(permission));
+
+  if (persona === 'admin') {
+    return Boolean(user.isSystemAdmin || user.access?.canAccessAdmin || hasAnyRole(['SUPER_ADMIN', 'ADMIN']) || hasAnyPermission(['*', 'admin.access']));
+  }
+
+  if (persona === 'employee') {
+    return Boolean(
+      user.access?.canAccessPos ||
+        hasAnyRole(['EMPLOYEE', 'PHARMACIST', 'CASHIER', 'BRANCH_MANAGER', 'MANAGER', 'STAFF']) ||
+        hasAnyPermission(['pos.access']),
+    );
+  }
+
+  return hasAnyRole(['CUSTOMER']) || hasAnyPermission(['customer.order.view_self']);
+};
+
+const resolvePersonaRoute = (persona: LoginPersona): string => {
+  if (persona === 'admin') return ROUTE_PATHS.ADMIN_DASHBOARD;
+  if (persona === 'employee') return ROUTE_PATHS.POS_SALE;
+  return ROUTE_PATHS.MY_ORDERS;
+};
+
+const canUseRedirectForPersona = (redirect: string, persona: LoginPersona): boolean => {
+  if (persona === 'admin') return redirect.startsWith(ROUTE_PATHS.ADMIN);
+  if (persona === 'employee') return redirect.startsWith(ROUTE_PATHS.POS);
+  return !redirect.startsWith(ROUTE_PATHS.ADMIN) && !redirect.startsWith(ROUTE_PATHS.POS);
+};
 
 const LoginForm: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [persona, setPersona] = useState<LoginPersona>('customer');
   const [localError, setLocalError] = useState('');
-  const { login, isLoading, error: authError } = useAuth();
+  const { login, logout, isLoading, error: authError } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation(['auth', 'common']);
+  const personaOptions: Array<{ value: LoginPersona; label: string; description: string }> = [
+    {
+      value: 'customer',
+      label: t('login.persona.customer'),
+      description: t('login.persona.customerDescription'),
+    },
+    {
+      value: 'employee',
+      label: t('login.persona.employee'),
+      description: t('login.persona.employeeDescription'),
+    },
+    {
+      value: 'admin',
+      label: t('login.persona.admin'),
+      description: t('login.persona.adminDescription'),
+    },
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,13 +93,19 @@ const LoginForm: React.FC = () => {
 
     try {
       const user = await login({ username, password });
+      if (!canAccessPersona(user, persona)) {
+        await logout();
+        setLocalError(t(`login.personaDenied.${persona}`));
+        return;
+      }
+
       const redirect = searchParams.get('redirect');
-      if (redirect) {
+      if (redirect && canUseRedirectForPersona(redirect, persona)) {
         navigate(redirect);
         return;
       }
 
-      navigate(resolvePostLoginRoute(user));
+      navigate(resolvePersonaRoute(persona));
     } catch {
       // Error is handled by AuthContext
     }
@@ -62,6 +129,32 @@ const LoginForm: React.FC = () => {
         {displayError && <ErrorState title={t('login.failedTitle')} message={displayError} className="p-0" />}
 
         <form className="space-y-6" onSubmit={handleSubmit}>
+          <div className="space-y-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">{t('login.personaLabel')}</p>
+              <p className="text-xs text-muted-foreground">{t('login.personaHint')}</p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {personaOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={[
+                    'rounded-lg border px-3 py-3 text-left transition',
+                    persona === option.value
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-background text-foreground hover:border-primary/50',
+                  ].join(' ')}
+                  aria-pressed={persona === option.value}
+                  onClick={() => setPersona(option.value)}
+                >
+                  <span className="block text-sm font-semibold">{option.label}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{option.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-4">
             <AppInput
               label={t('login.username')}
@@ -90,11 +183,11 @@ const LoginForm: React.FC = () => {
             <div className="flex items-center space-x-2">
               <Checkbox id="remember-me" />
               <Label htmlFor="remember-me" className="text-sm cursor-pointer">
-                Remember me
+                {t('login.rememberMe')}
               </Label>
             </div>
 
-            <button type="button" className="text-sm font-semibold text-primary hover:underline">Forgot password? (Coming soon)</button>
+            <Link to={ROUTE_PATHS.FORGOT_PASSWORD} className="text-sm font-semibold text-primary hover:underline">{t('login.forgotPassword')}</Link>
           </div>
 
           <AppButton type="submit" data-testid="login-submit-button" className="w-full h-12 text-lg" loading={isLoading}>

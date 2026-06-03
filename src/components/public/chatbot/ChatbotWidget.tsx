@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Bot, X } from 'lucide-react';
 import { chatbotService, type ChatbotAskResponse } from '@services/public/chatbot.service';
+import { sendChatbotTicketEmail } from '@services/email/email.service';
 import ChatMessage, { type ChatMessageItem } from './ChatMessage';
 
 const QUICK_QUESTIONS = [
@@ -14,7 +15,10 @@ const createGuestUserId = (): string => {
   const key = 'chatbot_guest_user_id';
   const existing = localStorage.getItem(key);
   if (existing) return existing;
-  const generated = crypto.randomUUID();
+  const generated =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `guest-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   localStorage.setItem(key, generated);
   return generated;
 };
@@ -34,13 +38,15 @@ const ChatbotWidget: React.FC = () => {
 
   const canSend = useMemo(() => input.trim().length > 0 && !isLoading, [input, isLoading]);
 
-  const appendAssistant = (response: ChatbotAskResponse) => {
+  const appendAssistant = (response: ChatbotAskResponse, emailWarning?: string) => {
     setMessages((prev) => [
       ...prev,
       {
         id: `a-${Date.now()}`,
         role: 'assistant',
-        content: response.answer,
+        content: response.handoffTicketCode
+          ? `${response.answer} Ma ticket: ${response.handoffTicketCode}.${emailWarning ? ` ${emailWarning}` : ''}`
+          : response.answer,
         sources: response.sources,
         handoffRequired: response.handoffRequired,
       },
@@ -69,8 +75,24 @@ const ChatbotWidget: React.FC = () => {
         message: text,
         conversationId,
       });
-      appendAssistant(response);
-    } catch {
+      let emailWarning = '';
+      if (response.handoffRequired && response.handoffTicketCode) {
+        try {
+          await sendChatbotTicketEmail({
+            ticket_code: response.handoffTicketCode,
+            customer_name: 'Khach hang online',
+            customer_email: 'not-provided',
+            question: text,
+            created_at: new Date().toISOString(),
+          });
+        } catch (emailError) {
+          console.error('[chatbot] ticket email failed', emailError);
+          emailWarning = 'Email thong bao co the duoc gui cham hoac chua gui duoc.';
+        }
+      }
+      appendAssistant(response, emailWarning);
+    } catch (error) {
+      console.error('[chatbot] ask failed', error);
       setMessages((prev) => [
         ...prev,
         {

@@ -14,6 +14,8 @@ import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
 
 const LoginPage = lazy(() => import('@pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@pages/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@pages/auth/ResetPasswordPage'));
 const PublicHomePage = lazy(() => import('@pages/public/PublicHomePage'));
 const StoresPage = lazy(() => import('@pages/stores/StoresPage'));
 const ProductsPage = lazy(() => import('@pages/products/ProductsPage'));
@@ -84,6 +86,8 @@ const AppRoutes: React.FC = () => {
         <Route element={<GuestRoute><AuthLayout /></GuestRoute>}>
           <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
           <Route path={ROUTE_PATHS.REGISTER} element={<RegisterPage />} />
+          <Route path={ROUTE_PATHS.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+          <Route path={ROUTE_PATHS.RESET_PASSWORD} element={<ResetPasswordPage />} />
           <Route path={ROUTE_PATHS.POS_LOGIN} element={<PosLoginPage />} />
         </Route>
 

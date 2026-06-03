@@ -150,6 +150,7 @@ export const checkoutApi = {
     const res = await apiClient.post(
       API_ENDPOINTS.commerce.checkout,
       {
+        cartId: payload.cartId,
         sessionId: getCartSessionId(),
         customerName: payload.customerName ?? 'Demo Customer',
         customerPhone: payload.customerPhone ?? '0900000000',

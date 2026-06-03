@@ -115,6 +115,7 @@ const CheckoutPage: React.FC = () => {
       setSubmitting(true);
       setEmailWarning('');
       const res = await checkoutApi.submit({
+        cartId: cart?.id,
         paymentMethod,
         couponCode: normalizedCoupon || undefined,
         customerName: normalizedName || undefined,

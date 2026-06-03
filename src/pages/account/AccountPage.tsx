@@ -1,14 +1,33 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ClipboardCheck, PackageCheck, Star, Truck } from 'lucide-react';
 import { AppCard, AppInput } from '@components/common';
 import { useAuth } from '@hooks/useAuth';
 import { accountService, type UserAddress } from '@services/public/account.service';
+import { orderApi } from '@services/commerce/commerce.api';
+import { ROUTE_PATHS } from '@routes/route-paths';
 import { useSeo } from '@hooks/useSeo';
 import AccountNav from '@components/public/AccountNav';
 import PublicActionButton from '@components/public/PublicActionButton';
 import { useTranslation } from 'react-i18next';
 
+type OrderPlacedState = {
+  orderPlaced?: boolean;
+  orderCode?: string;
+  orderStatus?: string;
+};
+
+const purchaseStatuses = [
+  { label: 'Chờ xác nhận', status: 'PENDING', icon: ClipboardCheck },
+  { label: 'Chờ lấy hàng', status: 'CONFIRMED', icon: PackageCheck },
+  { label: 'Chờ giao hàng', status: 'PROCESSING', icon: Truck },
+  { label: 'Đánh giá', status: 'COMPLETED', icon: Star },
+];
+
 const AccountPage: React.FC = () => {
   const { t } = useTranslation('public');
+  const location = useLocation();
+  const orderPlacedState = (location.state || {}) as OrderPlacedState;
   useSeo(t('publicAccount.seoTitle'), t('publicAccount.seoDescription'));
 
   const { user } = useAuth();
@@ -21,9 +40,28 @@ const AccountPage: React.FC = () => {
     addressLine: '',
   });
   const [message, setMessage] = useState('');
+  const [orderCounts, setOrderCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     setAddresses(accountService.getAddresses());
+  }, []);
+
+  useEffect(() => {
+    const loadOrderCounts = async () => {
+      const entries = await Promise.all(
+        purchaseStatuses.map(async (item) => {
+          try {
+            const result = await orderApi.listMy({ page: 1, limit: 1, status: item.status });
+            return [item.status, result.meta.total] as const;
+          } catch {
+            return [item.status, 0] as const;
+          }
+        }),
+      );
+      setOrderCounts(Object.fromEntries(entries));
+    };
+
+    void loadOrderCounts();
   }, []);
 
   return (
@@ -31,6 +69,50 @@ const AccountPage: React.FC = () => {
       <AccountNav />
       <div className="public-account-content space-y-4">
         <h1 className="text-2xl font-bold">{t('publicAccount.myAccount')}</h1>
+
+        {orderPlacedState.orderPlaced ? (
+          <AppCard className="border-emerald-200 bg-emerald-50 text-emerald-800 shadow-none">
+            <div data-testid="account-order-success-message" className="font-semibold">
+              Đặt hàng thành công
+            </div>
+            <p className="mt-1 text-sm">
+              Mã đơn: {orderPlacedState.orderCode || '-'} · Trạng thái: {orderPlacedState.orderStatus || 'PENDING'}
+            </p>
+          </AppCard>
+        ) : null}
+
+        <AppCard className="border-slate-200 shadow-none">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Đơn mua</h2>
+            <Link to={ROUTE_PATHS.MY_ORDERS} className="text-sm font-medium text-primary hover:underline">
+              Xem lịch sử mua hàng
+            </Link>
+          </div>
+          <div data-testid="purchase-status-shortcuts" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {purchaseStatuses.map((item) => {
+              const Icon = item.icon;
+              const count = orderCounts[item.status] || 0;
+
+              return (
+                <Link
+                  key={item.status}
+                  to={`${ROUTE_PATHS.MY_ORDERS}?status=${item.status}`}
+                  className="relative flex flex-col items-center rounded-xl border border-slate-200 bg-white px-3 py-4 text-center transition hover:border-primary hover:bg-primary/5"
+                >
+                  <div className="relative">
+                    <Icon size={30} className="text-slate-800" />
+                    {count > 0 ? (
+                      <span className="absolute -right-3 -top-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
+                        {count > 99 ? '99+' : count}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="mt-2 text-sm font-medium text-slate-700">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </AppCard>
 
         <AppCard className="border-slate-200 shadow-none">
           <h2 className="text-lg font-semibold">{t('publicAccount.profile.title')}</h2>

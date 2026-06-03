@@ -17,6 +17,7 @@ import { useToast } from '@stores/toast.store';
 import { getErrorMessage } from '@utils/formatters';
 
 const DEFAULT_LIMIT = 10;
+const PUBLIC_DEFAULT_STATUS = 'ACTIVE';
 
 const ProductsPage: React.FC = () => {
   const { t } = useTranslation('catalog');
@@ -34,6 +35,7 @@ const ProductsPage: React.FC = () => {
   const [filterParams, setFilterParams] = useState<QueryProductsParams>({
     page: 1,
     limit: DEFAULT_LIMIT,
+    status: isAdminPage ? undefined : PUBLIC_DEFAULT_STATUS,
     sortBy: 'createdAt',
     sortOrder: 'desc',
   });
@@ -102,6 +104,7 @@ const ProductsPage: React.FC = () => {
       setFilterParams((prev) => ({
         ...prev,
         page: 1,
+        status: PUBLIC_DEFAULT_STATUS,
         categoryId: undefined,
         brandId: undefined,
         search: q || useCase || undefined,
@@ -117,7 +120,12 @@ const ProductsPage: React.FC = () => {
   }, [searchParams, isAdminPage]);
 
   const handleFilter = (params: QueryProductsParams) => {
-    const next = { ...params, page: 1, limit: DEFAULT_LIMIT };
+    const next = {
+      ...params,
+      page: 1,
+      limit: DEFAULT_LIMIT,
+      status: isAdminPage ? params.status : PUBLIC_DEFAULT_STATUS,
+    };
     setFilterParams(next);
   };
 

@@ -27,7 +27,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
   const location = useLocation();
   const isAdminPage = location.pathname.startsWith('/admin/');
   const toast = useToast();
-  const { refreshCart } = useCartState();
+  const { setCartFromResponse } = useCartState();
   const { selectedBranchId } = usePublicSession();
 
   const handleAddToCart = async (product: Product) => {
@@ -39,8 +39,8 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
       return;
     }
     try {
-      await cartApi.addItem(product.id, 1);
-      await refreshCart();
+      const updatedCart = await cartApi.addItem(product.id, 1);
+      setCartFromResponse(updatedCart);
       if (product.requiresPrescription) {
         toast.push('San pham can toa thuoc. Vui long cung cap toa khi checkout.', 'info');
       } else {

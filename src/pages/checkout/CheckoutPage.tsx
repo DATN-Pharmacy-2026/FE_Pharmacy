@@ -148,6 +148,15 @@ const CheckoutPage: React.FC = () => {
           message: t('publicCheckout.messages.orderSuccessBody', { orderId: res.orderId }),
           type: 'ORDER',
         });
+        navigate(ROUTE_PATHS.MY_ACCOUNT, {
+          state: {
+            orderPlaced: true,
+            orderId: res.orderId,
+            orderCode: res.orderCode || res.orderId,
+            orderStatus: res.status || 'PENDING',
+          },
+          replace: true,
+        });
       }
     } catch (e: any) {
       if (e?.response?.status === 401 || e?.response?.status === 403) {

@@ -66,7 +66,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ to, icon, label, testId }) =>
 const MainLayout: React.FC = () => {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const { user, logout } = useAuth();
-  const { hasAllPermissions, hasRole } = usePermission();
+  const { hasAllPermissions, isSystemAdmin, roles } = usePermission();
   const navigate = useNavigate();
   const { t } = useTranslation(['common', 'navigation', 'auth']);
 
@@ -75,7 +75,7 @@ const MainLayout: React.FC = () => {
     navigate(ROUTE_PATHS.LOGIN);
   };
 
-  const isPharmacist = hasRole('PHARMACIST');
+  const isPharmacist = !isSystemAdmin && roles.includes('PHARMACIST');
   const pharmacistMenuItems = [
     {
       path: ROUTE_PATHS.POS_SALE,

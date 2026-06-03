@@ -126,6 +126,17 @@
   background: #0052cc;
 }
 
+.public-site .product-card__add-btn:disabled {
+  cursor: not-allowed;
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  color: #64748b;
+}
+
+.public-site .product-card__add-btn:disabled:hover {
+  background: #e2e8f0;
+}
+
 /* Backward-compatible aliases used by existing sections */
 .public-site .public-product-card {
   display: flex;

@@ -4,6 +4,26 @@ import { unwrapPaginatedResponse, unwrapResponse } from '@services/api/response-
 
 const asPaginated = <T>(items: T[]) => ({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1 } });
 
+const normalizeUserList = (payload: any) => {
+  if (Array.isArray(payload)) return asPaginated<AdminUser>(payload);
+  if (Array.isArray(payload?.items) && payload.meta) return payload;
+  if (Array.isArray(payload?.data) && payload.pagination) {
+    const page = Number(payload.pagination.page ?? 1);
+    const limit = Number(payload.pagination.limit ?? payload.data.length ?? 20);
+    const total = Number(payload.pagination.total ?? payload.data.length);
+    return {
+      items: payload.data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / Math.max(1, limit))),
+      },
+    };
+  }
+  return unwrapPaginatedResponse<AdminUser>(payload);
+};
+
 export interface AdminUser {
   id: string;
   username?: string;
@@ -40,7 +60,7 @@ export const userApi = {
   async list(params: Record<string, any> = {}) {
     const res = await apiClient.get(API_ENDPOINTS.identity.users, { params });
     const payload = unwrapResponse<any>(res.data);
-    return Array.isArray(payload) ? asPaginated<AdminUser>(payload) : unwrapPaginatedResponse<AdminUser>(payload);
+    return normalizeUserList(payload);
   },
   async create(payload: UserMutationPayload) {
     const res = await apiClient.post(API_ENDPOINTS.identity.users, payload);

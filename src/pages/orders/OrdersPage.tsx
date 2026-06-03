@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Eye, SlidersHorizontal } from 'lucide-react';
 import {
   AppBadge,
@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 const OrdersPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'public', 'common']);
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const isPublicOrders = location.pathname.startsWith('/my-orders');
   const [items, setItems] = useState<Order[]>([]);
   const [page, setPage] = useState(1);
@@ -38,21 +39,32 @@ const OrdersPage: React.FC = () => {
   const [status, setStatus] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
 
+  useEffect(() => {
+    const statusParam = searchParams.get('status');
+    const paymentStatusParam = searchParams.get('paymentStatus');
+    if (statusParam) setStatus(statusParam);
+    if (paymentStatusParam) setPaymentStatus(paymentStatusParam);
+    setPage(1);
+  }, [searchParams]);
+
   const detailPath = isPublicOrders ? ROUTE_PATHS.MY_ORDER_DETAIL : ROUTE_PATHS.ADMIN_ORDER_DETAIL;
+  const orderStatusLabel = (statusValue: string) => t(`public:publicAccount.ordersPage.statusLabels.${statusValue}`);
+  const paymentStatusLabel = (statusValue: string) => t(`public:publicAccount.ordersPage.paymentLabels.${statusValue}`);
 
   const renderOrderStatusBadge = (statusValue?: string) => {
     const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'COMPLETED') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{t('common:status.COMPLETED')}</AppBadge>;
-    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>{t('common:status.CONFIRMED')}</AppBadge>;
-    if (value === 'CANCELED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{t('common:status.CANCELED')}</AppBadge>;
-    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{t('common:status.PENDING')}</AppBadge>;
+    if (value === 'COMPLETED') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{orderStatusLabel('COMPLETED')}</AppBadge>;
+    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>{orderStatusLabel('CONFIRMED')}</AppBadge>;
+    if (value === 'PROCESSING') return <AppBadge className='bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25'>{orderStatusLabel('PROCESSING')}</AppBadge>;
+    if (value === 'CANCELED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{orderStatusLabel('CANCELED')}</AppBadge>;
+    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{orderStatusLabel('PENDING')}</AppBadge>;
   };
 
   const renderPaymentStatusBadge = (statusValue?: string) => {
     const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'PAID') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{t('common:status.PAID')}</AppBadge>;
-    if (value === 'FAILED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{t('common:status.FAILED')}</AppBadge>;
-    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{t('common:status.PENDING')}</AppBadge>;
+    if (value === 'PAID') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{paymentStatusLabel('PAID')}</AppBadge>;
+    if (value === 'FAILED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{paymentStatusLabel('FAILED')}</AppBadge>;
+    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{paymentStatusLabel('PENDING')}</AppBadge>;
   };
 
   const load = async () => {
@@ -88,8 +100,8 @@ const OrdersPage: React.FC = () => {
 
   const cols: AppTableColumn<Order>[] = [
     { header: t('admin:orders.fields.orderNo'), cell: (o) => o.code || '-' },
-    { header: t('common:labels.status'), cell: (o) => renderOrderStatusBadge(o.status) },
-    { header: t('admin:orders.fields.paymentStatus'), cell: (o) => renderPaymentStatusBadge(o.paymentStatus) },
+    { header: t('public:publicAccount.orderDetail.fields.orderStatus'), cell: (o) => renderOrderStatusBadge(o.status) },
+    { header: t('public:publicAccount.orderDetail.fields.paymentStatus'), cell: (o) => renderPaymentStatusBadge(o.paymentStatus) },
     {
       header: t('admin:orders.fields.prescriptionReviewStatus'),
       cell: (o) => (
@@ -98,16 +110,16 @@ const OrdersPage: React.FC = () => {
         </span>
       ),
     },
-    { header: t('common:labels.amount'), cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
-    { header: t('common:labels.created'), cell: (o) => formatDateTime(o.createdAt) },
+    { header: t('public:publicAccount.orderDetail.fields.amount'), cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
+    { header: t('public:publicAccount.orderDetail.fields.created'), cell: (o) => formatDateTime(o.createdAt) },
     {
       id: 'actions',
-      header: <span className='sr-only'>{t('common:labels.actions')}</span>,
+      header: <span className='sr-only'>{t('public:publicAccount.orderDetail.fields.actions')}</span>,
       className: 'text-right',
       cell: (o) => (
         <RowActions>
           <Link to={detailPath.replace(':id', o.id)}>
-            <AppIconButton variant='view' icon={<Eye size={16} />} title={t('common:actions.view')} aria-label={t('common:actions.view')} />
+            <AppIconButton variant='view' icon={<Eye size={16} />} title={t('public:publicAccount.orderDetail.actions.view')} aria-label={t('public:publicAccount.orderDetail.actions.view')} />
           </Link>
         </RowActions>
       ),
@@ -124,43 +136,44 @@ const OrdersPage: React.FC = () => {
         description={
           isPublicOrders
             ? t('publicAccount.ordersPage.description')
-            : t('admin:orders.description', { defaultValue: 'Theo dõi đơn hàng, trạng thái xử lý và thanh toán.' })
+            : t('admin:orders.description', { defaultValue: t('public:publicAccount.ordersPage.adminDescriptionFallback') })
         }
       />
       <AppCard noPadding>
         <div className='p-4'>
           <div className='mb-4 flex items-center gap-2'>
             <SlidersHorizontal size={16} className='text-muted-foreground' />
-            <span className='text-sm font-semibold text-foreground'>Bộ lọc</span>
+            <span className='text-sm font-semibold text-foreground'>{t('public:publicAccount.ordersPage.filterTitle')}</span>
           </div>
           <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
             <AppSelect
-              placeholder={t('common:labels.status')}
+              placeholder={t('public:publicAccount.orderDetail.fields.orderStatus')}
               value={status || 'ALL'}
               onValueChange={(val) => {
                 setStatus(val === 'ALL' ? '' : val);
                 setPage(1);
               }}
               options={[
-                { value: 'ALL', label: 'Tất cả trạng thái' },
-                { value: 'PENDING', label: 'Chờ xử lý' },
-                { value: 'CONFIRMED', label: 'Đã xác nhận' },
-                { value: 'COMPLETED', label: 'Hoàn tất' },
-                { value: 'CANCELED', label: 'Đã hủy' },
+                { value: 'ALL', label: t('public:publicAccount.ordersPage.statusOptions.all') },
+                { value: 'PENDING', label: orderStatusLabel('PENDING') },
+                { value: 'CONFIRMED', label: orderStatusLabel('CONFIRMED') },
+                { value: 'PROCESSING', label: orderStatusLabel('PROCESSING') },
+                { value: 'COMPLETED', label: orderStatusLabel('COMPLETED') },
+                { value: 'CANCELED', label: orderStatusLabel('CANCELED') },
               ]}
             />
             <AppSelect
-              placeholder={t('common:labels.method')}
+              placeholder={t('public:publicAccount.orderDetail.fields.paymentStatus')}
               value={paymentStatus || 'ALL'}
               onValueChange={(val) => {
                 setPaymentStatus(val === 'ALL' ? '' : val);
                 setPage(1);
               }}
               options={[
-                { value: 'ALL', label: 'Tất cả thanh toán' },
-                { value: 'PENDING', label: 'Đang chờ' },
-                { value: 'PAID', label: 'Đã thanh toán' },
-                { value: 'FAILED', label: 'Thất bại' },
+                { value: 'ALL', label: t('public:publicAccount.ordersPage.paymentOptions.all') },
+                { value: 'PENDING', label: paymentStatusLabel('PENDING') },
+                { value: 'PAID', label: paymentStatusLabel('PAID') },
+                { value: 'FAILED', label: paymentStatusLabel('FAILED') },
               ]}
             />
           </div>
@@ -174,7 +187,7 @@ const OrdersPage: React.FC = () => {
                 setPage(1);
               }}
             >
-              Đặt lại
+              {t('public:publicAccount.ordersPage.resetFilters')}
             </AppButton>
           </div>
         </div>

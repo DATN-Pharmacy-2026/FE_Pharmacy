@@ -59,7 +59,7 @@ const heroSlides = [
 const PublicHomePage: React.FC = () => {
   const toast = useToast();
   const { t } = useTranslation(['public', 'common']);
-  const { refreshCart } = useCartState();
+  const { setCartFromResponse } = useCartState();
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [bestSelling, setBestSelling] = useState<Product[]>([]);
@@ -108,8 +108,8 @@ const PublicHomePage: React.FC = () => {
   const onAddToCart = async (product: Product) => {
     try {
       setAddingId(product.id);
-      await cartApi.addItem(product.id, 1);
-      await refreshCart();
+      const updatedCart = await cartApi.addItem(product.id, 1);
+      setCartFromResponse(updatedCart);
       toast.push(t('publicHome.messages.addCartSuccess', { defaultValue: 'Da them san pham vao gio.' }), 'success');
     } catch (error) {
       const apiMessage = error instanceof AxiosError ? error.response?.data?.message : null;

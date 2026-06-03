@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Product } from '@services/catalog/catalog.types';
 import { ROUTE_PATHS } from '@routes/route-paths';
-import { formatCurrencyVnd } from '@utils/formatters';
+import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
 import { cartApi } from '@services/commerce/commerce.api';
 import { useToast } from '@stores/toast.store';
 import { useCartState } from '@stores/cart.store';
@@ -13,21 +13,29 @@ interface PublicProductGridProps {
 
 const PublicProductGrid: React.FC<PublicProductGridProps> = ({ products }) => {
   const toast = useToast();
-  const { refreshCart } = useCartState();
+  const { setCartFromResponse } = useCartState();
 
   const onAddToCart = async (product: Product) => {
+    if (product.status !== 'ACTIVE') {
+      toast.push('Sản phẩm hiện chưa mở bán.', 'error');
+      return;
+    }
+
     try {
-      await cartApi.addItem(product.id, 1);
-      await refreshCart();
-      toast.push('Da them san pham vao gio.', 'success');
-    } catch {
-      toast.push('Khong the them vao gio hang.', 'error');
+      const updatedCart = await cartApi.addItem(product.id, 1);
+      setCartFromResponse(updatedCart);
+      toast.push('Đã thêm sản phẩm vào giỏ.', 'success');
+    } catch (error) {
+      toast.push(getErrorMessage(error), 'error');
     }
   };
 
   return (
     <div className="public-product-grid" data-testid="public-product-grid">
-      {products.map((item) => (
+      {products.map((item) => {
+        const isAvailableForSale = item.status === 'ACTIVE';
+
+        return (
         <article key={item.id} className="product-card" data-testid="public-product-card">
           {!!item.requiresPrescription && (
             <span className="product-card__badge product-card__badge--prescription">Thuoc ke don</span>
@@ -47,17 +55,24 @@ const PublicProductGrid: React.FC<PublicProductGridProps> = ({ products }) => {
             <div className="product-card__price-row">
               <p className="product-card__price">{formatCurrencyVnd(item.basePrice)}</p>
             </div>
-            <p className={`product-card__stock ${item.status !== 'ACTIVE' ? 'product-card__stock--out' : ''}`}>
-              {item.status === 'ACTIVE' ? 'Con hang' : 'Tam het hang'}
+            <p className={`product-card__stock ${!isAvailableForSale ? 'product-card__stock--out' : ''}`}>
+              {isAvailableForSale ? 'Còn hàng' : 'Chưa mở bán'}
             </p>
             <div className="product-card__actions">
-              <button type="button" className="product-card__add-btn" data-testid="public-add-to-cart-button" onClick={() => onAddToCart(item)}>
-                Them vao gio
+              <button
+                type="button"
+                className="product-card__add-btn"
+                data-testid="public-add-to-cart-button"
+                disabled={!isAvailableForSale}
+                onClick={() => onAddToCart(item)}
+              >
+                {isAvailableForSale ? 'Thêm vào giỏ' : 'Không thể mua'}
               </button>
             </div>
           </div>
         </article>
-      ))}
+        );
+      })}
     </div>
   );
 };

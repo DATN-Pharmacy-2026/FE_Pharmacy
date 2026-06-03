@@ -3,13 +3,14 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@hooks/useAuth';
 import { ROUTE_PATHS } from './route-paths';
 import AccessDeniedPage from '@pages/access-denied/AccessDeniedPage';
+import { normalizeRoles } from '@utils/permission';
 
 interface AdminRouteProps {
   children: React.ReactNode;
 }
 
 const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin, hasRole } = useAuth();
+  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin, user } = useAuth();
   const location = useLocation();
 
   if (isLoadingCurrentUser) {
@@ -25,7 +26,7 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
     return <Navigate to={`${ROUTE_PATHS.LOGIN}?redirect=${encodeURIComponent(redirect)}`} replace />;
   }
 
-  const isPharmacist = hasRole('PHARMACIST');
+  const isPharmacist = !user?.isSystemAdmin && normalizeRoles(user?.roles).includes('PHARMACIST');
   if (!canAccessAdmin() && !isPharmacist) {
     return <AccessDeniedPage />;
   }

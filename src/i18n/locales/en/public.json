@@ -187,7 +187,73 @@
     },
     "ordersPage": {
       "title": "My orders",
-      "description": "Track your order status and payments."
+      "description": "Track your order status and payments.",
+      "adminDescriptionFallback": "Track orders, processing status and payments.",
+      "filterTitle": "Filters",
+      "statusOptions": {
+        "all": "All statuses"
+      },
+      "paymentOptions": {
+        "all": "All payments"
+      },
+      "resetFilters": "Reset",
+      "statusLabels": {
+        "PENDING": "Pending",
+        "CONFIRMED": "Confirmed",
+        "PROCESSING": "Processing",
+        "COMPLETED": "Completed",
+        "CANCELED": "Canceled"
+      },
+      "paymentLabels": {
+        "PENDING": "Pending",
+        "PAID": "Paid",
+        "FAILED": "Failed"
+      }
+    },
+    "orderDetail": {
+      "title": "Order detail {{code}}",
+      "errorTitle": "Order detail error",
+      "orderCode": "Order code: {{code}}",
+      "fields": {
+        "product": "Product",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "lineTotal": "Line total",
+        "orderStatus": "Order status",
+        "paymentStatus": "Payment status",
+        "prescriptionReviewStatus": "Prescription review",
+        "method": "Method",
+        "amount": "Amount",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "actions": {
+        "backToList": "Back to list",
+        "backToOrders": "Back to orders",
+        "cancelOrder": "Cancel order",
+        "updateStatus": "Update status",
+        "buyAgain": "Buy again",
+        "view": "View details"
+      },
+      "messages": {
+        "loadFailed": "Cannot load order detail.",
+        "notFound": "Order not found.",
+        "cancelSuccess": "Order has been canceled.",
+        "cancelFailed": "Cannot cancel this order right now.",
+        "updateStatusSuccess": "Order status updated.",
+        "updateStatusFailed": "Cannot update order status.",
+        "buyAgainSuccess": "Items were added back to cart."
+      },
+      "paymentMethods": {
+        "COD": "Cash on delivery",
+        "CASH_ON_DELIVERY": "Cash on delivery",
+        "CASH": "Cash",
+        "BANK_TRANSFER": "Bank transfer",
+        "VNPAY": "VNPAY",
+        "MOMO": "MoMo",
+        "ZALOPAY": "ZaloPay",
+        "MOCK": "Mock"
+      }
     }
   },
   "publicWishlist": {
@@ -198,6 +264,7 @@
     "emptyDescription": "Add items from product detail pages.",
     "actions": {
       "view": "View",
+      "addToCart": "Add to cart",
       "remove": "Remove"
     }
   },

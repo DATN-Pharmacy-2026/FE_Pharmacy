@@ -14,6 +14,14 @@ const apiClient: AxiosInstance = axios.create({
   },
 });
 
+const createRequestId = (): string => {
+  try {
+    return uuidv4();
+  } catch {
+    return `req-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+};
+
 const isPublicPath = () => {
   const path = window.location.pathname || '/';
   return !path.startsWith('/admin') && !path.startsWith('/pos');
@@ -50,7 +58,7 @@ const logInvalidScopeValue = (channel: 'header' | 'query', key: string, value: u
 apiClient.interceptors.request.use(
   (config) => {
     // Add x-request-id
-    config.headers['x-request-id'] = uuidv4();
+    config.headers['x-request-id'] = createRequestId();
 
     // Attach Authorization header from storage
     const token = storage.getAccessToken();

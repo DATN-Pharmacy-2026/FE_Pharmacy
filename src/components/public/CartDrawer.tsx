@@ -11,7 +11,7 @@ const CartDrawer: React.FC = () => {
   const { t } = useTranslation('public');
   const [open, setOpen] = useState(false);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
-  const { itemCount, cart, refreshCart } = useCartState();
+  const { itemCount, cart, setCartFromResponse } = useCartState();
   const toast = useToast();
   const items = useMemo(() => cart?.items ?? [], [cart?.items]);
   const total = useMemo(
@@ -22,8 +22,8 @@ const CartDrawer: React.FC = () => {
   const onUpdateQuantity = async (itemId: string, nextQuantity: number) => {
     try {
       setBusyItemId(itemId);
-      await cartApi.updateItem(itemId, Math.max(1, nextQuantity));
-      await refreshCart();
+      const updatedCart = await cartApi.updateItem(itemId, Math.max(1, nextQuantity));
+      setCartFromResponse(updatedCart);
     } catch {
       toast.push(t('publicLayout.cart.updateFail'), 'error');
     } finally {

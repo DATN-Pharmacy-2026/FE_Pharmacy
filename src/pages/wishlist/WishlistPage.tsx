@@ -16,7 +16,7 @@ const WishlistPage: React.FC = () => {
   const { t } = useTranslation(['public', 'common']);
   useSeo(t('publicWishlist.seoTitle'), t('publicWishlist.seoDescription'));
   const [items, setItems] = useState<Product[]>([]);
-  const { refreshCart } = useCartState();
+  const { setCartFromResponse } = useCartState();
 
   const load = async () => {
     const ids = wishlistService.list();
@@ -51,11 +51,11 @@ const WishlistPage: React.FC = () => {
                   </Link>
                   <AppButton
                     onClick={async () => {
-                      await cartApi.addItem(item.id, 1);
-                      await refreshCart();
+                      const updatedCart = await cartApi.addItem(item.id, 1);
+                      setCartFromResponse(updatedCart);
                     }}
                   >
-                    {t('actions.addToCart')}
+                    {t('publicWishlist.actions.addToCart')}
                   </AppButton>
                   <button className='text-sm text-red-600' onClick={() => { wishlistService.remove(item.id); void load(); }}>
                     {t('publicWishlist.actions.remove')}

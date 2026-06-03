@@ -14,7 +14,7 @@ import { useSeo } from '@hooks/useSeo';
 const CartPage: React.FC = () => {
   useSeo('Gio hang | PharmPlus', 'Quan ly gio hang va kiem tra dieu kien dat hang.');
   const { push } = useToast();
-  const { refreshCart } = useCartState();
+  const { refreshCart, setCartFromResponse } = useCartState();
   const [cart, setCart] = useState<Cart | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +29,8 @@ const CartPage: React.FC = () => {
       setError(null);
       const data = await cartApi.getCurrent();
       setCart(data);
+      setCartFromResponse(data);
       setUnsupported(false);
-      await refreshCart();
     } catch (e: any) {
       if (e?.response?.status === 404) {
         setUnsupported(true);
@@ -41,7 +41,7 @@ const CartPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [refreshCart]);
+  }, [setCartFromResponse]);
 
   useEffect(() => { void loadCart(); }, [loadCart]);
 
@@ -50,7 +50,7 @@ const CartPage: React.FC = () => {
       const quantity = Math.max(1, value);
       const data = await cartApi.updateItem(itemId, quantity);
       setCart(data);
-      await refreshCart();
+      setCartFromResponse(data);
       push('Da cap nhat so luong.', 'success');
     } catch (e) {
       push(getErrorMessage(e), 'error');
@@ -61,7 +61,7 @@ const CartPage: React.FC = () => {
     try {
       const data = await cartApi.removeItem(itemId);
       setCart(data);
-      await refreshCart();
+      setCartFromResponse(data);
       push('Da xoa san pham khoi gio.', 'success');
     } catch (e) {
       push(getErrorMessage(e), 'error');

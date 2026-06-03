@@ -137,79 +137,146 @@
     },
     "footer": {
       "brandTitle": "PharmPlus Pharmacy",
-      "brandDesc": "He thong nha thuoc chinh hang, tu van duoc si va giao thuoc nhanh.",
+      "brandDesc": "Hệ thống nhà thuốc chính hãng, tư vấn dược sĩ và giao thuốc nhanh.",
       "email": "Email: support@pharmplus.vn",
-      "supportTitle": "Ho tro khach hang",
-      "myAccount": "Tai khoan cua toi",
-      "trackOrder": "Tra cuu don hang",
-      "storeSystem": "He thong nha thuoc",
-      "policyTitle": "Chinh sach",
-      "promoVoucher": "Khuyen mai va voucher",
-      "shippingPolicy": "Chinh sach giao nhan",
-      "returnRefund": "Doi tra va hoan tien",
-      "branchPaymentTitle": "Chi nhanh & thanh toan",
-      "cities": "TP.HCM - Ha Noi - Da Nang",
-      "copyright": "(c) 2026 PharmPlus. All rights reserved."
+      "supportTitle": "Hỗ trợ khách hàng",
+      "myAccount": "Tài khoản của tôi",
+      "trackOrder": "Tra cứu đơn hàng",
+      "storeSystem": "Hệ thống nhà thuốc",
+      "policyTitle": "Chính sách",
+      "promoVoucher": "Khuyến mãi và voucher",
+      "shippingPolicy": "Chính sách giao nhận",
+      "returnRefund": "Đổi trả và hoàn tiền",
+      "branchPaymentTitle": "Chi nhánh & thanh toán",
+      "cities": "TP.HCM - Hà Nội - Đà Nẵng",
+      "copyright": "© 2026 PharmPlus. All rights reserved."
     }
   },
   "publicAccount": {
-    "title": "Tai khoan",
-    "seoTitle": "Tai khoan ca nhan | PharmPlus",
-    "seoDescription": "Quan ly thong tin, dia chi va lich su mua hang.",
-    "myAccount": "Tai khoan cua toi",
+    "title": "Tài khoản",
+    "seoTitle": "Tài khoản cá nhân | PharmPlus",
+    "seoDescription": "Quản lý thông tin, địa chỉ và lịch sử mua hàng.",
+    "myAccount": "Tài khoản của tôi",
     "nav": {
-      "profile": "Ho so ca nhan",
-      "orders": "Don hang cua toi",
-      "wishlist": "San pham yeu thich",
-      "notifications": "Thong bao"
+      "profile": "Hồ sơ cá nhân",
+      "orders": "Đơn hàng của tôi",
+      "wishlist": "Sản phẩm yêu thích",
+      "notifications": "Thông báo"
     },
     "profile": {
-      "title": "Thong tin ca nhan",
-      "fullName": "Ho va ten",
+      "title": "Thông tin cá nhân",
+      "fullName": "Họ và tên",
       "email": "Email",
-      "phone": "So dien thoai"
+      "phone": "Số điện thoại"
     },
     "addressBook": {
-      "title": "So dia chi",
-      "empty": "Chua co dia chi nao.",
-      "labelPlaceholder": "Nhan dia chi",
-      "receiverPlaceholder": "Nguoi nhan",
-      "phonePlaceholder": "So dien thoai",
-      "addressPlaceholder": "Dia chi chi tiet"
+      "title": "Sổ địa chỉ",
+      "empty": "Chưa có địa chỉ nào.",
+      "labelPlaceholder": "Nhãn địa chỉ",
+      "receiverPlaceholder": "Người nhận",
+      "phonePlaceholder": "Số điện thoại",
+      "addressPlaceholder": "Địa chỉ chi tiết"
     },
     "actions": {
-      "saveProfile": "Luu thong tin",
-      "addAddress": "Them dia chi",
-      "deleteAddress": "Xoa"
+      "saveProfile": "Lưu thông tin",
+      "addAddress": "Thêm địa chỉ",
+      "deleteAddress": "Xóa"
     },
     "messages": {
-      "profileUpdated": "Da cap nhat thong tin."
+      "profileUpdated": "Đã cập nhật thông tin."
     },
     "ordersPage": {
-      "title": "Don hang cua toi",
-      "description": "Theo doi trang thai don hang va thanh toan cua ban."
+      "title": "Đơn hàng của tôi",
+      "description": "Theo dõi trạng thái đơn hàng và thanh toán của bạn.",
+      "adminDescriptionFallback": "Theo dõi đơn hàng, trạng thái xử lý và thanh toán.",
+      "filterTitle": "Bộ lọc",
+      "resetFilters": "Đặt lại",
+      "statusOptions": {
+        "all": "Tất cả trạng thái"
+      },
+      "paymentOptions": {
+        "all": "Tất cả thanh toán"
+      },
+      "statusLabels": {
+        "PENDING": "Chờ xử lý",
+        "CONFIRMED": "Đã xác nhận",
+        "PROCESSING": "Đang xử lý",
+        "COMPLETED": "Hoàn tất",
+        "CANCELED": "Đã hủy"
+      },
+      "paymentLabels": {
+        "PENDING": "Đang chờ",
+        "PAID": "Đã thanh toán",
+        "FAILED": "Thất bại"
+      }
+    },
+    "orderDetail": {
+      "title": "Chi tiết đơn hàng {{code}}",
+      "errorTitle": "Lỗi chi tiết đơn hàng",
+      "orderCode": "Mã đơn: {{code}}",
+      "fields": {
+        "product": "Sản phẩm",
+        "quantity": "SL",
+        "unitPrice": "Đơn giá",
+        "lineTotal": "Thành tiền",
+        "orderStatus": "Trạng thái đơn",
+        "paymentStatus": "Trạng thái thanh toán",
+        "prescriptionReviewStatus": "Duyệt toa",
+        "method": "Phương thức",
+        "amount": "Số tiền",
+        "created": "Ngày tạo",
+        "actions": "Tác vụ"
+      },
+      "actions": {
+        "backToList": "Quay lại danh sách",
+        "backToOrders": "Về danh sách đơn hàng",
+        "cancelOrder": "Hủy đơn",
+        "updateStatus": "Cập nhật trạng thái",
+        "buyAgain": "Mua lại",
+        "view": "Xem chi tiết"
+      },
+      "messages": {
+        "loadFailed": "Không tải được chi tiết đơn hàng.",
+        "notFound": "Không tìm thấy đơn hàng.",
+        "cancelSuccess": "Đơn hàng đã được hủy.",
+        "cancelFailed": "Không thể hủy đơn hàng lúc này.",
+        "updateStatusSuccess": "Đã cập nhật trạng thái đơn hàng.",
+        "updateStatusFailed": "Không thể cập nhật trạng thái đơn hàng.",
+        "buyAgainSuccess": "Đã thêm lại sản phẩm vào giỏ hàng."
+      },
+      "paymentMethods": {
+        "COD": "Thanh toán khi nhận hàng",
+        "CASH_ON_DELIVERY": "Thanh toán khi nhận hàng",
+        "CASH": "Tiền mặt",
+        "BANK_TRANSFER": "Chuyển khoản ngân hàng",
+        "VNPAY": "VNPAY",
+        "MOMO": "MoMo",
+        "ZALOPAY": "ZaloPay",
+        "MOCK": "Mô phỏng"
+      }
     }
   },
   "publicWishlist": {
-    "seoTitle": "San pham yeu thich | PharmPlus",
-    "seoDescription": "Luu va quan ly danh sach san pham quan tam.",
-    "title": "San pham yeu thich",
-    "emptyTitle": "Chua co san pham yeu thich",
-    "emptyDescription": "Hay them tu trang chi tiet san pham.",
+    "seoTitle": "Sản phẩm yêu thích | PharmPlus",
+    "seoDescription": "Lưu và quản lý danh sách sản phẩm quan tâm.",
+    "title": "Sản phẩm yêu thích",
+    "emptyTitle": "Chưa có sản phẩm yêu thích",
+    "emptyDescription": "Hãy thêm từ trang chi tiết sản phẩm.",
     "actions": {
       "view": "Xem",
-      "remove": "Xoa"
+      "addToCart": "Thêm vào giỏ",
+      "remove": "Xóa"
     }
   },
   "publicNotifications": {
-    "seoTitle": "Thong bao cua toi | PharmPlus",
-    "seoDescription": "Theo doi cap nhat don hang va thanh toan.",
-    "title": "Thong bao cua toi",
-    "emptyTitle": "Chua co thong bao",
-    "emptyDescription": "Thong bao don hang/thanh toan se hien thi tai day.",
+    "seoTitle": "Thông báo của tôi | PharmPlus",
+    "seoDescription": "Theo dõi cập nhật đơn hàng và thanh toán.",
+    "title": "Thông báo của tôi",
+    "emptyTitle": "Chưa có thông báo",
+    "emptyDescription": "Thông báo đơn hàng/thanh toán sẽ hiển thị tại đây.",
     "actions": {
-      "markAllRead": "Danh dau da doc",
-      "markRead": "Da doc"
+      "markAllRead": "Đánh dấu đã đọc",
+      "markRead": "Đã đọc"
     }
   },
   "publicCheckout": {

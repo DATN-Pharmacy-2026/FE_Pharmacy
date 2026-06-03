@@ -20,7 +20,7 @@ import { useSeo } from '@hooks/useSeo';
 const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { refreshCart } = useCartState();
+  const { setCartFromResponse } = useCartState();
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,8 +79,8 @@ const ProductDetailPage: React.FC = () => {
   const ratingSummary = reviewService.summary(product.id);
   const handleAddToCart = async () => {
     try {
-      await cartApi.addItem(product.id, quantity);
-      await refreshCart();
+      const updatedCart = await cartApi.addItem(product.id, quantity);
+      setCartFromResponse(updatedCart);
       setCartMessage(product.requiresPrescription ? 'Da them vao gio hang. San pham can toa thuoc khi dat hang.' : 'Da them vao gio hang');
     } catch {
       setCartMessage('Gio hang chua ho tro trong demo');

@@ -259,6 +259,10 @@ export const posTerminalApi = {
 };
 
 export const posSessionApi = {
+  async list(params: { page?: number; limit?: number; branchId?: string; cashierUserId?: string; status?: string } = {}) {
+    const res = await apiClient.get(API_ENDPOINTS.operation.posSessions, { params });
+    return safePaginatedUnwrap<any>(res.data);
+  },
   async current(params: { branchId?: string; storeId?: string; posTerminalId?: string } = {}) {
     const res = await apiClient.get(`${API_ENDPOINTS.operation.posSessions}/current`, { params });
     return unwrapResponse<any>(res.data);

@@ -63,14 +63,14 @@ const PosLayout: React.FC = () => {
       permissions: ['pos.access'],
     },
     {
-      path: ROUTE_PATHS.ADMIN_PAYMENTS,
+      path: ROUTE_PATHS.POS_PAYMENTS,
       label: 'Thanh toán POS',
       testId: 'pos-menu-item-payments',
       icon: CreditCard,
       permissions: ['pos.access'],
     },
     {
-      path: ROUTE_PATHS.ADMIN_INVENTORY,
+      path: ROUTE_PATHS.POS_INVENTORY,
       label: 'Tồn kho / Tra cứu thuốc',
       testId: 'pos-menu-item-inventory',
       icon: PackageSearch,

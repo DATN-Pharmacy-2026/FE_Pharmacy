@@ -11,6 +11,7 @@ import AdminRoute from './AdminRoute';
 import PosRoute from './PosRoute';
 import { ROUTE_PATHS } from './route-paths';
 import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
+import { useAuth } from '@hooks/useAuth';
 
 const LoginPage = lazy(() => import('@pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@pages/auth/RegisterPage'));
@@ -65,6 +66,7 @@ const PosSelectBranchPage = lazy(() => import('@pages/pos/PosSelectBranchPage'))
 const PosSalePage = lazy(() => import('@pages/pos/PosSalePage'));
 const PosReceiptPage = lazy(() => import('@pages/pos/PosReceiptPage'));
 const PosReceiptsPage = lazy(() => import('@pages/pos/PosReceiptsPage'));
+const PosPaymentsPage = lazy(() => import('@pages/pos/PosPaymentsPage'));
 const PosShiftPage = lazy(() => import('@pages/pos/PosShiftPage'));
 const NotFoundPage = lazy(() => import('@pages/not-found/NotFoundPage'));
 const AccessDeniedPage = lazy(() => import('@pages/access-denied/AccessDeniedPage'));
@@ -77,6 +79,32 @@ const withPermissions = (path: string, element: React.ReactNode) => {
       {element}
     </PermissionGuard>
   );
+};
+
+const DashboardRedirect: React.FC = () => {
+  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin, canAccessPos } = useAuth();
+
+  if (isLoadingCurrentUser) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-blue-600" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to={ROUTE_PATHS.LOGIN} replace />;
+  }
+
+  if (canAccessAdmin()) {
+    return <Navigate to={ROUTE_PATHS.ADMIN_DASHBOARD} replace />;
+  }
+
+  if (canAccessPos()) {
+    return <Navigate to={ROUTE_PATHS.POS_DASHBOARD} replace />;
+  }
+
+  return <Navigate to={ROUTE_PATHS.FORBIDDEN} replace />;
 };
 
 const AppRoutes: React.FC = () => {
@@ -150,10 +178,12 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.POS_SALE} element={withPermissions(ROUTE_PATHS.POS_SALE, <PosSalePage />)} />
           <Route path={ROUTE_PATHS.POS_RECEIPTS} element={withPermissions(ROUTE_PATHS.POS_RECEIPTS, <PosReceiptsPage />)} />
           <Route path={ROUTE_PATHS.POS_RECEIPT_DETAIL} element={withPermissions(ROUTE_PATHS.POS_RECEIPT_DETAIL, <PosReceiptPage />)} />
+          <Route path={ROUTE_PATHS.POS_PAYMENTS} element={withPermissions(ROUTE_PATHS.POS_PAYMENTS, <PosPaymentsPage />)} />
+          <Route path={ROUTE_PATHS.POS_INVENTORY} element={withPermissions(ROUTE_PATHS.POS_INVENTORY, <InventoryPage />)} />
           <Route path={ROUTE_PATHS.POS_SHIFT} element={withPermissions(ROUTE_PATHS.POS_SHIFT, <PosShiftPage />)} />
         </Route>
 
-        <Route path={ROUTE_PATHS.DASHBOARD} element={<Navigate to={ROUTE_PATHS.ADMIN_DASHBOARD} replace />} />
+        <Route path={ROUTE_PATHS.DASHBOARD} element={<DashboardRedirect />} />
         <Route path={ROUTE_PATHS.BRANCHES} element={<Navigate to={ROUTE_PATHS.ADMIN_BRANCHES} replace />} />
         <Route path={ROUTE_PATHS.WAREHOUSES} element={<Navigate to={ROUTE_PATHS.ADMIN_WAREHOUSES} replace />} />
         <Route path={ROUTE_PATHS.INVENTORY} element={<Navigate to={ROUTE_PATHS.ADMIN_INVENTORY} replace />} />

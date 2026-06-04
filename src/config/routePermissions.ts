@@ -2,7 +2,7 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 
 export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   [ROUTE_PATHS.ADMIN]: ['admin.access'],
-  [ROUTE_PATHS.ADMIN_DASHBOARD]: ['admin.access|pos.access'],
+  [ROUTE_PATHS.ADMIN_DASHBOARD]: ['admin.access'],
   [ROUTE_PATHS.USERS]: ['admin.access', 'user.view'],
   [ROUTE_PATHS.USER_DETAIL]: ['admin.access', 'user.view'],
   [ROUTE_PATHS.ROLES]: ['admin.access', 'role.manage'],
@@ -14,8 +14,8 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   [ROUTE_PATHS.ADMIN_BRANDS]: ['admin.access', 'product.view'],
   [ROUTE_PATHS.ADMIN_ORDERS]: ['admin.access', 'order.view'],
   [ROUTE_PATHS.ADMIN_ORDER_DETAIL]: ['admin.access', 'order.view'],
-  [ROUTE_PATHS.ADMIN_PAYMENTS]: ['admin.access|pos.access'],
-  [ROUTE_PATHS.ADMIN_INVENTORY]: ['admin.access|pos.access'],
+  [ROUTE_PATHS.ADMIN_PAYMENTS]: ['admin.access', 'payment.view|pos_payment.view'],
+  [ROUTE_PATHS.ADMIN_INVENTORY]: ['admin.access', 'inventory.view|inventory.lookup'],
   [ROUTE_PATHS.ADMIN_BATCHES]: ['admin.access', 'batch.view'],
   [ROUTE_PATHS.ADMIN_PURCHASE_REQUESTS]: ['admin.access', 'purchase_request.view'],
   [ROUTE_PATHS.ADMIN_GOODS_RECEIPTS]: ['admin.access', 'goods_receipt.view'],
@@ -39,6 +39,8 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   [ROUTE_PATHS.POS_SALE]: ['pos.access'],
   [ROUTE_PATHS.POS_RECEIPTS]: ['pos.access'],
   [ROUTE_PATHS.POS_RECEIPT_DETAIL]: ['pos.access'],
+  [ROUTE_PATHS.POS_PAYMENTS]: ['pos.access'],
+  [ROUTE_PATHS.POS_INVENTORY]: ['pos.access'],
   [ROUTE_PATHS.POS_SHIFT]: ['pos.access'],
 
   [ROUTE_PATHS.CHECKOUT]: ['customer.order.create'],

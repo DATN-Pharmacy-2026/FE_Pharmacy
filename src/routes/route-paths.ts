@@ -56,6 +56,8 @@ export const ROUTE_PATHS = {
   POS_SALE: '/pos/sale',
   POS_RECEIPTS: '/pos/receipts',
   POS_RECEIPT_DETAIL: '/pos/receipts/:id',
+  POS_PAYMENTS: '/pos/payments',
+  POS_INVENTORY: '/pos/inventory',
   POS_SHIFT: '/pos/shift',
   FORBIDDEN: '/403',
 

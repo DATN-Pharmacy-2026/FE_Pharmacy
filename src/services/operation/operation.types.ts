@@ -158,6 +158,12 @@ export interface Receipt {
   issuedAt?: string;
   issuedByUserId?: string;
   cashierName?: string;
+  posOrder?: {
+    id?: string;
+    orderNo?: string;
+    status?: string;
+    grandTotal?: number;
+  };
 }
 
 export type BranchList = PaginatedResponse<Branch>;

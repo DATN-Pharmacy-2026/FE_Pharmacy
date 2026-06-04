@@ -1,66 +1,150 @@
-import React from 'react';
-import { Link, Outlet } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import {
+  BarChart3,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  MonitorSmartphone,
+  PackageSearch,
+} from 'lucide-react';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useAuth } from '@hooks/useAuth';
-import { AppButton } from '@components/common';
 import PermissionGate from '@components/auth/PermissionGate';
 import { useTranslation } from 'react-i18next';
+import '@styles/pos/layout.css';
+
+type PosNavItem = {
+  path: string;
+  label: string;
+  testId: string;
+  icon: React.ElementType;
+  permissions: string[];
+};
 
 const PosLayout: React.FC = () => {
   const { t } = useTranslation(['pos', 'common']);
   const { selectedBranchName, selectedWarehouseName } = useBranchContext();
   const { logout, user } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
+
+  const navItems: PosNavItem[] = [
+    {
+      path: ROUTE_PATHS.POS_DASHBOARD,
+      label: 'Tổng quan',
+      testId: 'pos-menu-item-dashboard',
+      icon: LayoutDashboard,
+      permissions: ['pos.access'],
+    },
+    {
+      path: ROUTE_PATHS.POS_SELECT_BRANCH,
+      label: 'Đổi chi nhánh',
+      testId: 'pos-switch-branch-button',
+      icon: Building2,
+      permissions: ['pos.access'],
+    },
+    {
+      path: ROUTE_PATHS.POS_SALE,
+      label: 'Bán hàng POS',
+      testId: 'pos-menu-item-sale',
+      icon: MonitorSmartphone,
+      permissions: ['pos.access'],
+    },
+    {
+      path: ROUTE_PATHS.POS_RECEIPTS,
+      label: 'Đơn POS / Hóa đơn',
+      testId: 'pos-menu-item-receipts',
+      icon: ClipboardList,
+      permissions: ['pos.access'],
+    },
+    {
+      path: ROUTE_PATHS.ADMIN_PAYMENTS,
+      label: 'Thanh toán POS',
+      testId: 'pos-menu-item-payments',
+      icon: CreditCard,
+      permissions: ['pos.access'],
+    },
+    {
+      path: ROUTE_PATHS.ADMIN_INVENTORY,
+      label: 'Tồn kho / Tra cứu thuốc',
+      testId: 'pos-menu-item-inventory',
+      icon: PackageSearch,
+      permissions: ['pos.access'],
+    },
+    {
+      path: ROUTE_PATHS.POS_SHIFT,
+      label: 'Doanh thu ca làm việc',
+      testId: 'pos-menu-item-shift',
+      icon: BarChart3,
+      permissions: ['pos.access'],
+    },
+  ];
 
   return (
-    <div className='min-h-screen bg-background text-foreground' data-testid='pos-layout'>
-      <header data-testid='pos-header' className='border-b border-border bg-card'>
-        <div className='mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3'>
-          <div className='flex flex-wrap items-center gap-3'>
-            <Link to={ROUTE_PATHS.POS_SALE} className='text-lg font-bold text-foreground'>
-              {t('pos:layout.title')}
-            </Link>
-            <span className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>{t('pos:layout.cashier')}: {user?.fullName || user?.username || '-'}</span>
-            <span data-testid='pos-current-branch' className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>
-              {t('pos:layout.branch')}: {selectedBranchName || '-'}
-            </span>
-            <span data-testid='pos-current-warehouse' className='rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground'>
-              {t('pos:layout.warehouse')}: {selectedWarehouseName || '-'}
-            </span>
-          </div>
-          <div className='flex flex-wrap items-center gap-4 text-sm'>
-            <Link data-testid='pos-back-admin-button' to={ROUTE_PATHS.ADMIN_DASHBOARD} className='font-medium text-muted-foreground hover:text-primary'>
-              {t('pos:layout.backToAdmin')}
-            </Link>
-            <PermissionGate permissions={['pos.access']} hideWhenDenied>
-              <Link data-testid='pos-switch-branch-button' to={ROUTE_PATHS.POS_SELECT_BRANCH} className='text-muted-foreground hover:text-primary'>
-                {t('pos:layout.switchBranch')}
-              </Link>
-            </PermissionGate>
-            <PermissionGate permissions={['pos.access', 'pos.sell']} hideWhenDenied>
-              <Link data-testid='pos-menu-item-sale' to={ROUTE_PATHS.POS_SALE} className='text-muted-foreground hover:text-primary'>
-                {t('pos:layout.shift')}
-              </Link>
-            </PermissionGate>
-            <PermissionGate permissions={['pos.access']} hideWhenDenied>
-              <Link data-testid='pos-menu-item-receipts' to={ROUTE_PATHS.POS_RECEIPTS} className='text-muted-foreground hover:text-primary'>
-                {t('pos:layout.receipts')}
-              </Link>
-            </PermissionGate>
-            <PermissionGate permissions={['pos.access', 'pos.shift.view']} hideWhenDenied>
-              <Link data-testid='pos-menu-item-shift' to={ROUTE_PATHS.POS_SHIFT} className='text-muted-foreground hover:text-primary'>
-                {t('pos:layout.orders')}
-              </Link>
-            </PermissionGate>
-            <AppButton variant='ghost' onClick={() => void logout()}>
-              {t('common:actions.logout')}
-            </AppButton>
-          </div>
+    <div className={`pos-layout-shell ${collapsed ? 'is-collapsed' : ''}`} data-testid='pos-layout'>
+      <aside className='pos-layout-sidebar' data-testid='pos-sidebar'>
+        <div className='pos-layout-brand'>
+          <Link to={ROUTE_PATHS.POS_SALE} className='pos-layout-logo' aria-label='PharmPlus POS'>
+            <span>P</span>
+            {!collapsed && <strong>PharmPlus</strong>}
+          </Link>
+          <button
+            type='button'
+            className='pos-layout-collapse'
+            onClick={() => setCollapsed((value) => !value)}
+            aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+          >
+            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          </button>
         </div>
-      </header>
-      <main className='mx-auto max-w-7xl px-4 py-4'>
-        <Outlet />
-      </main>
+
+        <nav className='pos-layout-nav' aria-label='POS navigation'>
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <PermissionGate key={item.path} permissions={item.permissions} hideWhenDenied>
+                <NavLink
+                  data-testid={item.testId}
+                  to={item.path}
+                  className={({ isActive }) => `pos-layout-nav-item ${isActive ? 'is-active' : ''}`}
+                  title={collapsed ? item.label : undefined}
+                >
+                  <Icon size={20} />
+                  {!collapsed && <span>{item.label}</span>}
+                </NavLink>
+              </PermissionGate>
+            );
+          })}
+        </nav>
+
+        <button className='pos-layout-logout' type='button' onClick={() => void logout()} title={collapsed ? t('common:actions.logout') : undefined}>
+          <LogOut size={20} />
+          {!collapsed && <span>{t('common:actions.logout')}</span>}
+        </button>
+      </aside>
+
+      <div className='pos-layout-content'>
+        <header data-testid='pos-header' className='pos-layout-header'>
+          <div>
+            <h1>{t('pos:layout.title')}</h1>
+            <p>{t('pos:layout.cashier')}: {user?.fullName || user?.username || '-'}</p>
+          </div>
+          <div className='pos-layout-context'>
+            <span data-testid='pos-current-branch'>{t('pos:layout.branch')}: {selectedBranchName || '-'}</span>
+            <span data-testid='pos-current-warehouse'>{t('pos:layout.warehouse')}: {selectedWarehouseName || '-'}</span>
+          </div>
+        </header>
+
+        <main className='pos-layout-main'>
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 };

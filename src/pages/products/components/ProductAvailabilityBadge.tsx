@@ -15,10 +15,10 @@ const ProductAvailabilityBadge: React.FC<ProductAvailabilityBadgeProps> = ({ sta
   }
 
   if (status === 'ACTIVE') {
-    return <span className="stock-status stock-status--in-stock">Con hang</span>;
+    return <span className="stock-status stock-status--in-stock">Còn hàng</span>;
   }
 
-  return <span className="stock-status stock-status--out-of-stock">Het hang</span>;
+  return <span className="stock-status stock-status--out-of-stock">Hết hàng</span>;
 };
 
 export default ProductAvailabilityBadge;

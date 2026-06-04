@@ -6,10 +6,13 @@ import { AppCard, AppPagination, EmptyState, ErrorState, LoadingState } from '@c
 import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
 import { toVietnameseApiError } from '@utils/api-error';
 import { useBranchContext } from '@hooks/useBranchContext';
+import { useAuth } from '@hooks/useAuth';
+import { normalizeRoles } from '@utils/permission';
 import '@styles/pos/receipts.css';
 
 const PosReceiptsPage: React.FC = () => {
   const { selectedBranchId, selectedWarehouseId } = useBranchContext();
+  const { user, canAccessAdmin, hasPermission } = useAuth();
   const [items, setItems] = useState<Receipt[]>([]);
   const [filtered, setFiltered] = useState<Receipt[]>([]);
   const [page, setPage] = useState(1);
@@ -25,10 +28,16 @@ const PosReceiptsPage: React.FC = () => {
   const [appliedFromDate, setAppliedFromDate] = useState('');
   const [appliedToDate, setAppliedToDate] = useState('');
   const [appliedCashOnly, setAppliedCashOnly] = useState(false);
+  const roleCodes = normalizeRoles(user?.roles);
+  const isStaffReceiptScope =
+    Boolean(user?.id) &&
+    !user?.isSystemAdmin &&
+    !canAccessAdmin() &&
+    (hasPermission('pos.access') || roleCodes.includes('PHARMACIST') || roleCodes.includes('STAFF'));
 
   const load = async () => {
     if (!selectedBranchId || !selectedWarehouseId) {
-      setError('Vui long chon chi nhanh/kho truoc khi xem hoa don.');
+      setError('Vui lòng chọn chi nhánh/kho trước khi xem hóa đơn.');
       setLoading(false);
       setItems([]);
       return;
@@ -39,6 +48,7 @@ const PosReceiptsPage: React.FC = () => {
         page,
         limit: 20,
         branchId: selectedBranchId,
+        ...(isStaffReceiptScope ? { issuedByUserId: user?.id } : {}),
         ...(appliedSearch ? { search: appliedSearch } : {}),
         ...(appliedFromDate ? { dateFrom: appliedFromDate } : {}),
         ...(appliedToDate ? { dateTo: `${appliedToDate}T23:59:59` } : {}),
@@ -56,9 +66,9 @@ const PosReceiptsPage: React.FC = () => {
       if (e?.response?.status === 404 || e?.response?.status === 405) {
         setError('API danh sach hoa don POS chua kha dung.');
       } else if (e?.response?.status === 403) {
-        setError('Ban khong co quyen xem hoa don POS.');
+        setError('Bạn không có quyền xem hóa đơn POS.');
       } else {
-        setError(toVietnameseApiError(e, 'Khong tai duoc danh sach hoa don POS.'));
+        setError(toVietnameseApiError(e, 'Không tải được danh sách hóa đơn POS.'));
       }
     } finally {
       setLoading(false);
@@ -90,23 +100,23 @@ const PosReceiptsPage: React.FC = () => {
   };
 
   if (loading) return <LoadingState />;
-  if (error) return <ErrorState title='Hoa don POS' message={error} retry={load} />;
+  if (error) return <ErrorState title='Hóa đơn POS' message={error} retry={load} />;
 
   return (
     <div data-testid='pos-receipts-page' className='pos-receipts-page'>
       <div className='pos-receipts-toolbar'>
         <button className='pos-receipts-toolbar-btn'>Tao phieu</button>
-        <button className='pos-receipts-toolbar-btn'>Nhap hang</button>
-        <button className='pos-receipts-toolbar-btn'>Ban hang</button>
-        <button className='pos-receipts-toolbar-btn'>Bao cao</button>
+        <button className='pos-receipts-toolbar-btn'>Nhập hàng</button>
+        <button className='pos-receipts-toolbar-btn'>Bán hàng</button>
+        <button className='pos-receipts-toolbar-btn'>Báo cáo</button>
       </div>
 
       <div className='pos-receipts-layout'>
         <aside className='pos-receipts-filters'>
-          <h2 className='pos-receipts-filters-title'>Tim kiem</h2>
+          <h2 className='pos-receipts-filters-title'>Tìm kiếm</h2>
           <input
             className='pos-receipts-input'
-            placeholder='Tim KH, so phieu, ma...'
+            placeholder='Tìm KH, số phiếu, mã...'
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => {
@@ -120,15 +130,15 @@ const PosReceiptsPage: React.FC = () => {
             Chi tien mat
           </label>
           <div className='pos-receipts-filter-actions'>
-            <button className='pos-receipts-apply' onClick={applyFilters}>Ap dung</button>
-            <button className='pos-receipts-reset' onClick={resetFilters}>Xoa loc</button>
+            <button className='pos-receipts-apply' onClick={applyFilters}>Áp dụng</button>
+            <button className='pos-receipts-reset' onClick={resetFilters}>Xóa lọc</button>
           </div>
         </aside>
 
         <section className='pos-receipts-table-wrap'>
           <div className='pos-receipts-table-title'>Danh sach phieu xuat</div>
           {filtered.length === 0 ? (
-            <EmptyState title='Chua co hoa don' description='Danh sach hoa don POS dang trong.' />
+            <EmptyState title='Chưa có hóa đơn' description='Danh sách hóa đơn POS đang trống.' />
           ) : (
             <>
               <div className='pos-receipts-table-scroll'>
@@ -136,13 +146,13 @@ const PosReceiptsPage: React.FC = () => {
                   <thead>
                     <tr>
                       <th>STT</th>
-                      <th>So phieu</th>
-                      <th>Ngay xuat</th>
-                      <th>Ten khach hang</th>
-                      <th>Tong tien</th>
-                      <th>Thanh toan</th>
+                      <th>Số phiếu</th>
+                      <th>Ngày xuất</th>
+                      <th>Tên khách hàng</th>
+                      <th>Tổng tien</th>
+                      <th>Thanh toán</th>
                       <th>Thu ngan</th>
-                      <th>Chi tiet</th>
+                      <th>Chi tiết</th>
                     </tr>
                   </thead>
                   <tbody>

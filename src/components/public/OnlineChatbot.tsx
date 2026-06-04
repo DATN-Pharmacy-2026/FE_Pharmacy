@@ -52,7 +52,7 @@ const OnlineChatbot: React.FC = () => {
       const fallback: ChatMessage = {
         id: `b-${Date.now() + 1}`,
         role: 'bot',
-        text: 'He thong dang ban. Ban vui long thu lai sau hoac chon chuyen duoc si.',
+        text: 'Hệ thống đang bận. Bạn vui lòng thử lại sau hoặc chọn chuyển dược sĩ.',
       };
       setMessages((prev) => [...prev, fallback]);
     } finally {
@@ -61,7 +61,7 @@ const OnlineChatbot: React.FC = () => {
   };
 
   const requestHandoff = async () => {
-    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.text ?? 'Can tu van duoc si';
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.text ?? 'Cần tư vấn dược sĩ';
     setIsHandoffLoading(true);
     try {
       const response = await chatbotService.handoff(lastUserMessage);
@@ -70,7 +70,7 @@ const OnlineChatbot: React.FC = () => {
         {
           id: `h-${Date.now()}`,
           role: 'bot',
-          text: `Da tao yeu cau chuyen duoc si. Ma phieu: ${response.ticketCode ?? 'N/A'}. Du kien lien he trong 15 phut.`,
+          text: `Đã tạo yêu cầu chuyển dược sĩ. Mã phiếu: ${response.ticketCode ?? 'N/A'}. Dự kiến liên hệ trong 15 phút.`,
         },
       ]);
     } catch {
@@ -79,7 +79,7 @@ const OnlineChatbot: React.FC = () => {
         {
           id: `h-${Date.now()}`,
           role: 'bot',
-          text: 'Chua tao duoc yeu cau chuyen duoc si. Ban vui long thu lai sau.',
+          text: 'Chưa tạo được yêu cầu chuyển dược sĩ. Bạn vui lòng thử lại sau.',
         },
       ]);
     } finally {
@@ -114,7 +114,7 @@ const OnlineChatbot: React.FC = () => {
                 ) : null}
               </div>
             ))}
-            {isLoading ? <div className="online-chatbot-loading">Dang tra loi...</div> : null}
+            {isLoading ? <div className="online-chatbot-loading">Đang trả lời...</div> : null}
           </div>
 
           <div className="online-chatbot-quick">
@@ -135,7 +135,7 @@ const OnlineChatbot: React.FC = () => {
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Nhap cau hoi..."
+              placeholder="Nhập câu hỏi..."
             />
             <button type="submit" disabled={!canSend}>
               Gui
@@ -143,7 +143,7 @@ const OnlineChatbot: React.FC = () => {
           </form>
           <div className="online-chatbot-handoff">
             <button type="button" disabled={isHandoffLoading} onClick={() => void requestHandoff()}>
-              {isHandoffLoading ? 'Dang chuyen...' : 'Chuyen duoc si'}
+              {isHandoffLoading ? 'Đang chuyển...' : 'Chuyển dược sĩ'}
             </button>
           </div>
         </div>

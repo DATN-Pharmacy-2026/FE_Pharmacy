@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PackagePlus } from 'lucide-react';
 import { catalogService } from '@services/catalog/catalog.service';
-import { CreateProductPayload } from '@services/catalog/catalog.types';
-import ProductForm from './components/ProductForm';
+import ProductForm, { ProductFormValues } from './components/ProductForm';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { useToast } from '@stores/toast.store';
 
@@ -14,10 +13,18 @@ const ProductCreatePage: React.FC = () => {
   const toast = useToast();
   const { t } = useTranslation(['catalog', 'common']);
 
-  const handleSubmit = async (data: CreateProductPayload) => {
+  const handleSubmit = async (data: ProductFormValues) => {
     try {
       setIsLoading(true);
-      const newProduct = await catalogService.createProduct(data);
+      const { imageUrl, imageAlt, ...productPayload } = data;
+      const newProduct = await catalogService.createProduct(productPayload);
+      if (imageUrl?.trim()) {
+        await catalogService.addProductImage(newProduct.id, {
+          url: imageUrl.trim(),
+          alt: imageAlt?.trim() || newProduct.name,
+          sortOrder: 0,
+        });
+      }
       navigate(ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', newProduct.id));
     } catch {
       toast.push(t('common:states.failure'), 'error');

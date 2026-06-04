@@ -1,87 +1,87 @@
 {
   "publicHome": {
-    "seoTitle": "Nha thuoc truc tuyen | PharmPlus",
-    "seoDescription": "Tim kiem thuoc, kiem tra chi nhanh gan ban va dat mua nhanh.",
+    "seoTitle": "Nhà thuốc trực tuyến | PharmPlus",
+    "seoDescription": "Tìm kiếm thuốc, kiểm tra chi nhánh gần bạn và đặt mua nhanh.",
     "messages": {
-      "addCartSuccess": "Da them san pham vao gio.",
-      "addCartFailed": "Khong the them vao gio hang.",
-      "addCartFailedWithReason": "Khong the them vao gio: {{reason}}"
+      "addCartSuccess": "Đã thêm sản phẩm vào giỏ.",
+      "addCartFailed": "Không thể thêm vào giỏ hàng.",
+      "addCartFailedWithReason": "Không thể thêm vào giỏ: {{reason}}"
     },
     "hero": {
-      "switchBanner": "Chuyen den banner {{index}}",
+      "switchBanner": "Chuyển đến banner {{index}}",
       "shortcuts": {
-        "buyMedicine": "Can mua thuoc",
-        "consultPharmacist": "Tu van voi Duoc si",
-        "myOrders": "Don cua toi",
-        "findStore": "Tim nha thuoc",
-        "vaccine": "Tiem Vac xin",
-        "verifyDrug": "Tra thuoc chinh hang"
+        "buyMedicine": "Cần mua thuốc",
+        "consultPharmacist": "Tư vấn với Dược sĩ",
+        "myOrders": "Đơn của tôi",
+        "findStore": "Tìm nhà thuốc",
+        "vaccine": "Tiêm Vắc xin",
+        "verifyDrug": "Tra thuốc chính hãng"
       }
     },
     "sections": {
-      "quickCategories": "Danh muc nhanh",
-      "monthPromoTitle": "Khuyen mai suc khoe thang nay",
-      "monthPromoDesc": "Giam den 30% cho nhom vitamin va san pham cham soc gia dinh.",
-      "featuredProducts": "San pham noi bat",
-      "concernGroups": "Nhom van de suc khoe",
-      "bestSelling": "San pham ban chay",
-      "brands": "Thuong hieu duoc pham",
-      "findNearestStore": "Tim chi nhanh gan ban",
-      "findNearestStoreDesc": "Kiem tra chi nhanh con hang va chon nhan tai nha thuoc theo khu vuc."
+      "quickCategories": "Danh mục nhanh",
+      "monthPromoTitle": "Khuyến mãi sức khỏe tháng này",
+      "monthPromoDesc": "Giảm đến 30% cho nhóm vitamin và sản phẩm chăm sóc gia đình.",
+      "featuredProducts": "Sản phẩm nổi bật",
+      "concernGroups": "Nhóm vấn đề sức khỏe",
+      "bestSelling": "Sản phẩm bán chạy",
+      "brands": "Thương hiệu dược phẩm",
+      "findNearestStore": "Tìm chi nhánh gần bạn",
+      "findNearestStoreDesc": "Kiểm tra chi nhánh còn hàng và chọn nhận tại nhà thuốc theo khu vực."
     },
     "actions": {
       "viewNow": "Xem ngay",
-      "adding": "Dang them...",
-      "findStore": "Tim chi nhanh",
-      "checkStock": "Kiem tra ton kho"
+      "adding": "Đang thêm...",
+      "findStore": "Tìm chi nhánh",
+      "checkStock": "Kiểm tra tồn kho"
     },
     "card": {
-      "quickCategoryDesc": "San pham chinh hang, tu van dung thuoc dung cach.",
-      "featuredFallbackMeta": "San pham noi bat tu nha thuoc"
+      "quickCategoryDesc": "Sản phẩm chính hãng, tư vấn dùng thuốc đúng cách.",
+      "featuredFallbackMeta": "Sản phẩm nổi bật tu nha thuoc"
     },
     "states": {
-      "tryLater": "Vui long thu lai sau.",
-      "categoryLoadFail": "Khong tai duoc danh muc",
-      "categoryEmpty": "Chua co danh muc",
-      "productLoadFail": "Khong tai duoc san pham",
-      "productEmpty": "Chua co san pham",
-      "bestSellingLoadFail": "Khong tai duoc san pham ban chay",
-      "bestSellingEmpty": "Chua co san pham ban chay",
-      "brandLoadFail": "Khong tai duoc thuong hieu",
-      "brandEmpty": "Chua co thuong hieu"
+      "tryLater": "Vui lòng thử lại sau.",
+      "categoryLoadFail": "Không tải được danh mục",
+      "categoryEmpty": "Chưa có danh mục",
+      "productLoadFail": "Không tải được sản phẩm",
+      "productEmpty": "Chưa có sản phẩm",
+      "bestSellingLoadFail": "Không tải được sản phẩm bán chạy",
+      "bestSellingEmpty": "Chưa có sản phẩm bán chạy",
+      "brandLoadFail": "Không tải được thương hiệu",
+      "brandEmpty": "Chưa có thương hiệu"
     },
     "labels": {
-      "productCount": "{{count}} san pham"
+      "productCount": "{{count}} sản phẩm"
     },
     "concerns": {
-      "thanKinhNao": "Than kinh nao",
-      "vitaminKhoangChat": "Vitamin & Khoang chat",
-      "sinhLyNoiTietTo": "Sinh ly - Noi tiet to",
-      "timMachHuyetAp": "Tim mach - Huyet ap",
-      "mienDichDeKhang": "Mien dich - De khang",
-      "tieuHoa": "Tieu hoa",
-      "giaiPhapLanDa": "Giai phap lan da",
-      "chamSocDaMat": "Cham soc da mat",
-      "hoTroLamDep": "Ho tro lam dep",
-      "hoTroTinhDuc": "Ho tro tinh duc",
-      "sua": "Sua",
-      "dungCuTheoDoi": "Dung cu theo doi"
+      "thanKinhNao": "Thần kinh não",
+      "vitaminKhoangChat": "Vitamin & Khoáng chất",
+      "sinhLyNoiTietTo": "Sinh lý - Nội tiết tố",
+      "timMachHuyetAp": "Tim mạch - Huyết áp",
+      "mienDichDeKhang": "Miễn dịch - Đề kháng",
+      "tieuHoa": "Tiêu hóa",
+      "giaiPhapLanDa": "Giải pháp làn da",
+      "chamSocDaMat": "Chăm sóc da mặt",
+      "hoTroLamDep": "Hỗ trợ làm đẹp",
+      "hoTroTinhDuc": "Hỗ trợ tình dục",
+      "sua": "Sữa",
+      "dungCuTheoDoi": "Dụng cụ theo dõi"
     },
     "bestSelling": {
       "origin": {
-        "jpNhatBan": "JP Nhat Ban",
-        "deDuc": "DE Duc",
-        "vnVietNam": "VN Viet Nam",
-        "auUc": "AU Uc",
-        "krHanQuoc": "KR Han Quoc",
+        "jpNhatBan": "JP Nhật Bản",
+        "deDuc": "DE Đức",
+        "vnVietNam": "VN Việt Nam",
+        "auUc": "AU Úc",
+        "krHanQuoc": "KR Hàn Quốc",
         "ukAnh": "UK Anh"
       },
       "pack": {
-        "hop60Vien": "Hop 60 vien",
-        "tuyp20Vien": "Tuyp 20 vien",
-        "hop30Vien": "Hop 30 vien",
-        "hop10Chai120ml": "Hop 10 chai x 120ml",
-        "hop15ml": "Hop x 15ml"
+        "hop60Vien": "Hộp 60 viên",
+        "tuyp20Vien": "Tuýp 20 viên",
+        "hop30Vien": "Hộp 30 viên",
+        "hop10Chai120ml": "Hộp 10 chai x 120ml",
+        "hop15ml": "Hộp x 15ml"
       }
     }
   },
@@ -280,95 +280,95 @@
     }
   },
   "publicCheckout": {
-    "seoTitle": "Thanh toan don hang | PharmPlus",
-    "seoDescription": "Hoan tat thong tin giao hang va dat don thuoc an toan.",
-    "title": "Thanh toan",
+    "seoTitle": "Thanh toán đơn hàng | PharmPlus",
+    "seoDescription": "Hoàn tất thông tin giao hàng và đặt đơn thuốc an toàn.",
+    "title": "Thanh toán",
     "steps": {
-      "info": "1. Thong tin",
-      "delivery": "2. Giao nhan",
-      "payment": "3. Thanh toan",
-      "confirm": "4. Xac nhan"
+      "info": "1. Thông tin",
+      "delivery": "2. Giao nhận",
+      "payment": "3. Thanh toán",
+      "confirm": "4. Xác nhận"
     },
     "sections": {
-      "customerInfo": "Thong tin khach hang",
-      "fulfillment": "Phuong thuc giao nhan",
-      "paymentMethod": "Phuong thuc thanh toan"
+      "customerInfo": "Thông tin khách hàng",
+      "fulfillment": "Phương thức giao nhận",
+      "paymentMethod": "Phương thức thanh toán"
     },
     "placeholders": {
-      "customerName": "Ten khach hang",
-      "customerPhone": "So dien thoai",
-      "shippingAddress": "Dia chi giao hang",
-      "pickupBranch": "Chon chi nhanh nhan hang",
-      "coupon": "Nhap ma coupon"
+      "customerName": "Tên khách hàng",
+      "customerPhone": "Số điện thoại",
+      "shippingAddress": "Địa chỉ giao hàng",
+      "pickupBranch": "Chọn chi nhánh nhận hàng",
+      "coupon": "Nhập mã coupon"
     },
     "fulfillment": {
-      "delivery": "Giao tan noi",
-      "deliveryDesc": "Phu hop don can giao nhanh",
-      "pickup": "Nhan tai chi nhanh",
-      "pickupDesc": "Tiet kiem phi va chu dong thoi gian"
+      "delivery": "Giao tận nơi",
+      "deliveryDesc": "Phù hợp đơn cần giao nhanh",
+      "pickup": "Nhận tại chi nhánh",
+      "pickupDesc": "Tiết kiệm phí và chủ động thời gian"
     },
     "deliveryMethod": {
-      "standard": "Giao tieu chuan",
+      "standard": "Giao tiêu chuẩn",
       "express": "Giao nhanh"
     },
     "payment": {
-      "cod": "COD - Thanh toan khi nhan hang",
+      "cod": "COD - Thanh toán khi nhận hàng",
       "vnpay": "VNPAY (sandbox)",
       "momo": "MOMO (sandbox)",
       "zalopay": "ZALOPAY (sandbox)",
       "mock": "MOCK"
     },
     "validation": {
-      "customerName": "Vui long nhap ten khach hang",
-      "customerPhone": "Vui long nhap so dien thoai",
-      "paymentMethod": "Vui long chon phuong thuc thanh toan",
-      "shippingAddress": "Vui long nhap dia chi giao hang",
-      "pickupBranch": "Vui long chon chi nhanh nhan hang",
-      "prescriptionRequired": "Don hang co thuoc ke don. Vui long tai len toa thuoc."
+      "customerName": "Vui lòng nhập tên khách hàng",
+      "customerPhone": "Vui lòng nhập số điện thoại",
+      "paymentMethod": "Vui lòng chọn phương thức thanh toán",
+      "shippingAddress": "Vui lòng nhập địa chỉ giao hàng",
+      "pickupBranch": "Vui lòng chọn chi nhánh nhận hàng",
+      "prescriptionRequired": "Đơn hàng có thuốc kê đơn. Vui lòng tải lên toa thuốc."
     },
     "summary": {
-      "total": "Tong",
-      "discount": "Giam gia",
-      "pay": "Thanh toan",
-      "receive": "Nhan hang",
-      "shipping": "Van chuyen"
+      "total": "Tổng",
+      "discount": "Giảm giá",
+      "pay": "Thanh toán",
+      "receive": "Nhận hàng",
+      "shipping": "Vận chuyển"
     },
     "states": {
-      "noPickupBranch": "Chua co chi nhanh kha dung"
+      "noPickupBranch": "Chưa có chi nhánh khả dụng"
     },
     "prescription": {
-      "uploadHint": "Tai anh toa thuoc (bat buoc voi thuoc ke don)",
-      "warning": "Don hang co thuoc ke don, can toa thuoc de duoc si xac minh."
+      "uploadHint": "Tải ảnh toa thuốc (bắt buộc với thuốc kê đơn)",
+      "warning": "Đơn hàng có thuốc kê đơn, cần toa thuốc để dược sĩ xác minh."
     },
     "actions": {
-      "applyCoupon": "Ap dung",
-      "placeOrder": "Dat hang",
-      "goProducts": "Den trang san pham",
-      "openPaymentUrl": "Mo URL thanh toan",
-      "viewOrderDetail": "Xem chi tiet don hang"
+      "applyCoupon": "Áp dụng",
+      "placeOrder": "Đặt hàng",
+      "goProducts": "Đến trang sản phẩm",
+      "openPaymentUrl": "Mở URL thanh toán",
+      "viewOrderDetail": "Xem chi tiết đơn hàng"
     },
     "empty": {
-      "unsupportedTitle": "Checkout chua ho tro trong demo",
-      "unsupportedDescription": "Backend checkout endpoint chua san sang.",
-      "cartEmptyTitle": "Gio hang trong",
-      "cartEmptyDescription": "Vui long them san pham truoc khi thanh toan."
+      "unsupportedTitle": "Checkout chưa hỗ trợ trong demo",
+      "unsupportedDescription": "Backend checkout endpoint chưa sẵn sàng.",
+      "cartEmptyTitle": "Giỏ hàng trống",
+      "cartEmptyDescription": "Vui lòng thêm sản phẩm trước khi thanh toán."
     },
     "messages": {
-      "loadFailed": "Khong tai duoc du lieu checkout.",
-      "enterCoupon": "Vui long nhap ma coupon",
-      "couponApplied": "Ap dung coupon thanh cong",
-      "invalidCoupon": "Coupon khong hop le",
-      "couponUnsupported": "Coupon chua ho tro trong demo",
-      "stockConfirm": "He thong se xac nhan ton kho o backend khi tao don.",
-      "errorTitle": "Loi checkout",
-      "submitFailed": "Khong the tao don hang. Vui long thu lai.",
-      "orderSuccessTitle": "Dat hang thanh cong",
-      "orderSuccessBody": "Don {{orderId}} da duoc tao. He thong se gui email xac nhan neu backend email duoc bat.",
-      "orderFailedTitle": "Dat hang that bai",
-      "orderFailedBody": "Don hang chua duoc tao. Vui long thu lai.",
-      "createdSuccess": "Tao don hang thanh cong.",
-      "orderCode": "Ma don",
-      "status": "Trang thai"
+      "loadFailed": "Không tải được dữ liệu checkout.",
+      "enterCoupon": "Vui lòng nhập mã coupon",
+      "couponApplied": "Áp dụng coupon thành công",
+      "invalidCoupon": "Coupon không hợp lệ",
+      "couponUnsupported": "Coupon chưa hỗ trợ trong demo",
+      "stockConfirm": "Hệ thống sẽ xác nhận tồn kho ở backend khi tạo đơn.",
+      "errorTitle": "Lỗi checkout",
+      "submitFailed": "Không thể tạo đơn hàng. Vui lòng thử lại.",
+      "orderSuccessTitle": "Đặt hàng thành công",
+      "orderSuccessBody": "Đơn {{orderId}} đã được tạo. Hệ thống sẽ gửi email xác nhận nếu backend email được bật.",
+      "orderFailedTitle": "Đặt hàng thất bại",
+      "orderFailedBody": "Đơn hàng chưa được tạo. Vui lòng thử lại.",
+      "createdSuccess": "Tạo đơn hàng thành công.",
+      "orderCode": "Mã đơn",
+      "status": "Trạng thái"
     }
   }
 }

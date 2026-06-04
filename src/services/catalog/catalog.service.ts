@@ -9,6 +9,8 @@ import {
   PaginationMeta,
   CreateProductPayload,
   UpdateProductPayload,
+  ProductImage,
+  CreateProductImagePayload,
   CreateCategoryPayload,
   UpdateCategoryPayload,
   CreateBrandPayload,
@@ -231,6 +233,11 @@ export const catalogService = {
   createProduct: async (payload: CreateProductPayload): Promise<Product> => {
     const response = await apiClient.post<Product>('/products', payload);
     return unwrapResponse<Product>(response.data);
+  },
+
+  addProductImage: async (productId: string, payload: CreateProductImagePayload): Promise<ProductImage> => {
+    const response = await apiClient.post<ProductImage>(`/products/${productId}/images`, payload);
+    return unwrapResponse<ProductImage>(response.data);
   },
 
   updateProduct: async (id: string, payload: UpdateProductPayload): Promise<Product> => {

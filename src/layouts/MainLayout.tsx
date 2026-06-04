@@ -12,6 +12,8 @@ import {
   CreditCard,
   PackageSearch,
   BarChart3,
+  LayoutDashboard,
+  Building2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -35,7 +37,6 @@ import {
 import { AppButton } from '@components/common';
 import BranchWarehouseSelector from '@components/context/BranchWarehouseSelector';
 import { useTranslation } from 'react-i18next';
-import { LanguageSwitcher } from '@components/common/LanguageSwitcher';
 import { ThemeToggle } from '@components/common/ThemeToggle';
 
 interface SidebarItemProps {
@@ -78,34 +79,46 @@ const MainLayout: React.FC = () => {
   const isPharmacist = !isSystemAdmin && roles.includes('PHARMACIST');
   const pharmacistMenuItems = [
     {
+      path: ROUTE_PATHS.POS_DASHBOARD,
+      labelKey: 'dashboard',
+      icon: LayoutDashboard,
+      permissions: ['pos.access'],
+    },
+    {
+      path: ROUTE_PATHS.POS_SELECT_BRANCH,
+      labelKey: 'switchBranch',
+      icon: Building2,
+      permissions: ['pos.access'],
+    },
+    {
       path: ROUTE_PATHS.POS_SALE,
       labelKey: 'posSale',
       icon: MonitorSmartphone,
-      permissions: ['pos.access', 'pos.sell|pos_order.create'],
+      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.POS_RECEIPTS,
       labelKey: 'posOrders',
       icon: ClipboardList,
-      permissions: ['pos.access', 'pos_order.view'],
+      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.ADMIN_PAYMENTS,
       labelKey: 'posPayments',
       icon: CreditCard,
-      permissions: ['pos.access', 'pos_payment.view'],
+      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.ADMIN_INVENTORY,
       labelKey: 'inventoryLookup',
       icon: PackageSearch,
-      permissions: ['inventory.view|inventory.lookup'],
+      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.POS_SHIFT,
       labelKey: 'shiftRevenue',
       icon: BarChart3,
-      permissions: ['pos.access', 'pos.shift.view', 'report.shift_revenue'],
+      permissions: ['pos.access'],
     },
   ];
   const filteredNavItems = isPharmacist
@@ -115,6 +128,7 @@ const MainLayout: React.FC = () => {
       );
   const navTestIdMap: Record<string, string> = {
     [ROUTE_PATHS.ADMIN_DASHBOARD]: 'admin-menu-item-dashboard',
+    [ROUTE_PATHS.POS_DASHBOARD]: 'admin-menu-item-pos-dashboard',
     [ROUTE_PATHS.USERS]: 'admin-menu-item-users',
     [ROUTE_PATHS.ROLES]: 'admin-menu-item-roles',
     [ROUTE_PATHS.ADMIN_PRODUCTS]: 'admin-menu-item-products',
@@ -126,6 +140,7 @@ const MainLayout: React.FC = () => {
     [ROUTE_PATHS.ADMIN_WAREHOUSES]: 'admin-menu-item-warehouses',
     [ROUTE_PATHS.ADMIN_INVENTORY]: 'admin-menu-item-inventory',
     [ROUTE_PATHS.POS]: 'admin-menu-item-pos',
+    [ROUTE_PATHS.POS_SELECT_BRANCH]: 'admin-menu-item-pos-select-branch',
     [ROUTE_PATHS.POS_SALE]: 'admin-menu-item-pos-sale',
     [ROUTE_PATHS.POS_RECEIPTS]: 'admin-menu-item-pos-orders',
     [ROUTE_PATHS.POS_SHIFT]: 'admin-menu-item-shift-revenue',
@@ -286,7 +301,6 @@ const MainLayout: React.FC = () => {
 
           <div className="flex items-center space-x-2">
             <ThemeToggle />
-            <LanguageSwitcher />
             <AppButton
               data-testid="notification-bell"
               variant="ghost"

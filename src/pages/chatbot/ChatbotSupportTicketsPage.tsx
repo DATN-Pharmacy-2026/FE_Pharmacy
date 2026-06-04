@@ -111,7 +111,7 @@ const ChatbotSupportTicketsPage: React.FC = () => {
     assignmentSource: 'MANUAL' | 'ACTIVE_POS_SESSION',
   ) => {
     if (!assignedUserId) {
-      push('Vui long chon nhan vien xu ly.', 'error');
+      push('Vui lòng chọn nhân viên xử lý.', 'error');
       return;
     }
 
@@ -122,13 +122,13 @@ const ChatbotSupportTicketsPage: React.FC = () => {
         assignmentSource,
         responseNote:
           assignmentSource === 'ACTIVE_POS_SESSION'
-            ? 'Da giao cho nhan vien dang co ca POS mo de lien he lai khach.'
-            : 'Da giao ticket cho nhan vien xu ly.',
+            ? 'Đã giao cho nhân viên đang có ca POS mở để liên hệ lại khách.'
+            : 'Đã giao ticket cho nhân viên xử lý.',
       });
       setTickets((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       if (selected?.id === updated.id) setSelected(updated);
       setAssignmentByTicket((prev) => ({ ...prev, [ticket.id]: assignedUserId }));
-      push('Da giao ticket cho nhan vien.', 'success');
+      push('Đã giao ticket cho nhân viên.', 'success');
     } catch (error) {
       push(getErrorMessage(error), 'error');
     }
@@ -136,18 +136,18 @@ const ChatbotSupportTicketsPage: React.FC = () => {
 
   const columns: AppTableColumn<HandoffTicket>[] = useMemo(
     () => [
-      { header: 'Ma ticket', cell: (row) => row.ticket_code },
-      { header: 'Nguoi dung', cell: (row) => row.user_id ?? '-' },
+      { header: 'Mã ticket', cell: (row) => row.ticket_code },
+      { header: 'Người dùng', cell: (row) => row.user_id ?? '-' },
       { header: 'Noi dung cau hoi', cell: (row) => row.question },
       { header: 'Ly do handoff', cell: (row) => row.handoff_reason },
-      { header: 'Trang thai', cell: (row) => row.status },
+      { header: 'Trạng thái', cell: (row) => row.status },
       {
         header: 'Nguoi xu ly',
         cell: (row) => (
           <div className="space-y-1">
             <p>{getStaffName(row.assigned_user_id)}</p>
             {row.assignment_source === 'ACTIVE_POS_SESSION' ? (
-              <span className="text-xs text-emerald-700">Dang co ca POS</span>
+              <span className="text-xs text-emerald-700">Đang có ca POS</span>
             ) : null}
           </div>
         ),
@@ -165,7 +165,7 @@ const ChatbotSupportTicketsPage: React.FC = () => {
               <AppSelect
                 value={assignmentByTicket[row.id] || row.assigned_user_id || undefined}
                 options={staffOptions}
-                placeholder="Chon nhan vien"
+                placeholder="Chọn nhân viên"
                 onValueChange={(value) =>
                   setAssignmentByTicket((prev) => ({ ...prev, [row.id]: value }))
                 }
@@ -232,27 +232,27 @@ const ChatbotSupportTicketsPage: React.FC = () => {
         data={tickets}
         rowKey={(row) => row.id}
         loading={loading}
-        emptyTitle="Chua co ticket"
+        emptyTitle="Chưa có ticket"
       />
 
       {selected ? (
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-base font-semibold">Chi tiet ticket {selected.ticket_code}</h3>
+            <h3 className="text-base font-semibold">Chi tiết ticket {selected.ticket_code}</h3>
             <AppButton size="sm" variant="ghost" onClick={() => setSelected(null)}>
-              Dong
+              Đóng
             </AppButton>
           </div>
           <div className="space-y-2 text-sm">
             <p><strong>User:</strong> {selected.user_id ?? '-'}</p>
             <p><strong>Conversation:</strong> {selected.conversation_id ?? '-'}</p>
             <p><strong>Ly do:</strong> {selected.handoff_reason}</p>
-            <p><strong>Trang thai:</strong> {selected.status}</p>
-            <p><strong>Nhan vien xu ly:</strong> {getStaffName(selected.assigned_user_id)}</p>
-            <p><strong>Nguon giao:</strong> {selected.assignment_source ?? '-'}</p>
-            <p><strong>Trang thai lien he:</strong> {selected.contact_status ?? '-'}</p>
+            <p><strong>Trạng thái:</strong> {selected.status}</p>
+            <p><strong>Nhân viên xử lý:</strong> {getStaffName(selected.assigned_user_id)}</p>
+            <p><strong>Nguồn giao:</strong> {selected.assignment_source ?? '-'}</p>
+            <p><strong>Trạng thái liên hệ:</strong> {selected.contact_status ?? '-'}</p>
             <p><strong>Noi dung:</strong> {selected.question}</p>
-            <p><strong>Ghi chu:</strong> {selected.response_note ?? '-'}</p>
+            <p><strong>Ghi chú:</strong> {selected.response_note ?? '-'}</p>
           </div>
         </div>
       ) : null}
@@ -261,4 +261,3 @@ const ChatbotSupportTicketsPage: React.FC = () => {
 };
 
 export default ChatbotSupportTicketsPage;
-

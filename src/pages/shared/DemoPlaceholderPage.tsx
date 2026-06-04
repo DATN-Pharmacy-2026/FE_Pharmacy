@@ -10,7 +10,7 @@ interface DemoPlaceholderPageProps {
 const DemoPlaceholderPage: React.FC<DemoPlaceholderPageProps> = ({
   testId,
   title,
-  description = 'Chua ho tro trong demo. Vui long su dung cac man da hoan thien trong luong demo chinh.',
+  description = 'Chưa hỗ trợ trong demo. Vui lòng sử dụng các màn đã hoàn thiện trong luồng demo chính.',
 }) => {
   return (
     <div data-testid={testId} className="space-y-4">

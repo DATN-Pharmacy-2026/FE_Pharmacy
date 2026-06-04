@@ -58,7 +58,7 @@ const PosShiftPage: React.FC = () => {
         setCurrentSession(null);
         setStoreId('');
         setPosTerminalId('');
-        setError('Khong tim thay cua hang dang hoat dong cho chi nhanh da chon.');
+        setError('Không tìm thấy cửa hàng đang hoạt động cho chi nhánh đã chọn.');
         return;
       }
       setStoreId(firstStore.id);
@@ -74,7 +74,7 @@ const PosShiftPage: React.FC = () => {
       if (!firstTerminal?.id) {
         setCurrentSession(null);
         setPosTerminalId('');
-        setError('Khong tim thay POS terminal dang hoat dong.');
+        setError('Không tìm thấy POS terminal đang hoạt động.');
         return;
       }
       setPosTerminalId(firstTerminal.id);
@@ -113,7 +113,7 @@ const PosShiftPage: React.FC = () => {
       return;
     }
     if (openingCashAmount < 0) {
-      setError('Tien dau ca khong hop le.');
+      setError('Tiền đầu ca khong hop le.');
       return;
     }
 
@@ -128,7 +128,7 @@ const PosShiftPage: React.FC = () => {
       });
       setCurrentSession(session);
       setLastReconciliation(null);
-      push('Mo ca ban thanh cong.', 'success');
+      push('Mở ca ban thanh cong.', 'success');
     } catch (openError) {
       setError(getErrorMessage(openError));
     } finally {
@@ -138,11 +138,11 @@ const PosShiftPage: React.FC = () => {
 
   const closeShift = async () => {
     if (!currentSession?.id) {
-      setError('Khong co ca dang mo de dong.');
+      setError('Không có ca đang mở để đóng.');
       return;
     }
     if (closingCashAmount < 0) {
-      setError('Tien cuoi ca khong hop le.');
+      setError('Tiền cuối ca khong hop le.');
       return;
     }
 
@@ -153,7 +153,7 @@ const PosShiftPage: React.FC = () => {
       setLastReconciliation(result?.reconciliation ?? null);
       setCurrentSession(null);
       setClosingCash('');
-      push('Dong ca ban thanh cong.', 'success');
+      push('Đóng ca ban thanh cong.', 'success');
     } catch (closeError) {
       setError(getErrorMessage(closeError));
     } finally {
@@ -164,7 +164,7 @@ const PosShiftPage: React.FC = () => {
   if (!selectedBranchId) {
     return (
       <div data-testid='pos-shift-page' className='space-y-4'>
-        <EmptyState title='Chua chon chi nhanh' description='Vui long chon chi nhanh POS truoc khi mo ca.' />
+        <EmptyState title='Chưa chọn chi nhánh' description='Vui lòng chọn chi nhánh POS trước khi mở ca.' />
       </div>
     );
   }
@@ -175,17 +175,17 @@ const PosShiftPage: React.FC = () => {
 
       <AppCard className='space-y-4'>
         {isLoading ? (
-          <div className='text-sm text-muted-foreground'>Dang tai thong tin ca ban...</div>
+          <div className='text-sm text-muted-foreground'>Đang tải thông tin ca bán...</div>
         ) : currentSession ? (
           <div className='space-y-2'>
-            <div className='text-sm font-medium text-green-600'>Dang co ca mo</div>
-            <div className='text-sm text-foreground'>Ma ca: {currentSession.id}</div>
-            <div className='text-sm text-foreground'>Trang thai: {currentSession.status}</div>
-            <div className='text-sm text-foreground'>Mo luc: {currentSession.openedAt ? new Date(currentSession.openedAt).toLocaleString('vi-VN') : '-'}</div>
-            <div className='text-sm text-foreground'>Tien dau ca: {formatCurrencyVnd(Number(currentSession.openingCash ?? 0))}</div>
+            <div className='text-sm font-medium text-green-600'>Đang có ca mở</div>
+            <div className='text-sm text-foreground'>Mã ca: {currentSession.id}</div>
+            <div className='text-sm text-foreground'>Trạng thái: {currentSession.status}</div>
+            <div className='text-sm text-foreground'>Mở lúc: {currentSession.openedAt ? new Date(currentSession.openedAt).toLocaleString('vi-VN') : '-'}</div>
+            <div className='text-sm text-foreground'>Tiền đầu ca: {formatCurrencyVnd(Number(currentSession.openingCash ?? 0))}</div>
             <div className='text-sm text-foreground'>Quay: {currentSession.posTerminal?.name || currentSession.posTerminal?.code || '-'}</div>
             <label className='block space-y-1 pt-2'>
-              <span className='text-sm font-medium text-foreground'>Tien cuoi ca</span>
+              <span className='text-sm font-medium text-foreground'>Tiền cuối ca</span>
               <input
                 data-testid='pos-shift-closing-cash-input'
                 className='w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground'
@@ -200,14 +200,14 @@ const PosShiftPage: React.FC = () => {
               loading={isClosing}
               disabled={isClosing || isLoading}
             >
-              Dong ca
+              Đóng ca
             </AppButton>
           </div>
         ) : (
           <div className='space-y-3'>
-            <div className='text-sm text-foreground'>Chua co ca mo. Nhap tien dau ca de bat dau.</div>
+            <div className='text-sm text-foreground'>Chưa có ca mở. Nhập tiền đầu ca để bắt đầu.</div>
             <label className='block space-y-1'>
-              <span className='text-sm font-medium text-foreground'>Tien dau ca</span>
+              <span className='text-sm font-medium text-foreground'>Tiền đầu ca</span>
               <input
                 data-testid='pos-shift-opening-cash-input'
                 className='w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground'
@@ -222,20 +222,20 @@ const PosShiftPage: React.FC = () => {
               loading={isOpening}
               disabled={isOpening || isLoading}
             >
-              Mo ca
+              Mở ca
             </AppButton>
           </div>
         )}
         {lastReconciliation && (
           <div data-testid='pos-shift-reconciliation' className='rounded-xl border border-border bg-muted/30 p-3 text-sm space-y-1'>
             <div className='font-semibold text-foreground'>Ket qua kiem ca</div>
-            <div className='text-foreground'>Doanh thu tong: {formatCurrencyVnd(Number(lastReconciliation.totalSales ?? 0))}</div>
-            <div className='text-foreground'>Tien mat thu trong ca: {formatCurrencyVnd(Number(lastReconciliation.cashSales ?? 0))}</div>
-            <div className='text-foreground'>Tien mat hoan: {formatCurrencyVnd(Number(lastReconciliation.cashRefund ?? 0))}</div>
-            <div className='text-foreground'>Tien ky vong: {formatCurrencyVnd(Number(lastReconciliation.expectedCash ?? 0))}</div>
-            <div className='text-foreground'>Tien thuc te: {formatCurrencyVnd(Number(lastReconciliation.actualCash ?? 0))}</div>
+            <div className='text-foreground'>Doanh thu tổng: {formatCurrencyVnd(Number(lastReconciliation.totalSales ?? 0))}</div>
+            <div className='text-foreground'>Tiền mặt thu trong ca: {formatCurrencyVnd(Number(lastReconciliation.cashSales ?? 0))}</div>
+            <div className='text-foreground'>Tiền mặt hoàn: {formatCurrencyVnd(Number(lastReconciliation.cashRefund ?? 0))}</div>
+            <div className='text-foreground'>Tiền kỳ vọng: {formatCurrencyVnd(Number(lastReconciliation.expectedCash ?? 0))}</div>
+            <div className='text-foreground'>Tiền thực tế: {formatCurrencyVnd(Number(lastReconciliation.actualCash ?? 0))}</div>
             <div className={Number(lastReconciliation.difference ?? 0) === 0 ? 'text-green-600' : 'text-amber-600'}>
-              Chenh lech: {formatCurrencyVnd(Number(lastReconciliation.difference ?? 0))}
+              Chênh lệch: {formatCurrencyVnd(Number(lastReconciliation.difference ?? 0))}
             </div>
           </div>
         )}

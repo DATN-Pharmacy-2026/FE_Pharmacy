@@ -148,7 +148,17 @@ export interface FefoAllocationRecord {
   updatedAt: string;
 }
 export interface PosOrderResult { id?: string; receiptId?: string; status?: string; }
-export interface Receipt { id: string; code?: string; totalAmount?: number; paymentMethod?: string; createdAt?: string; cashierName?: string; }
+export interface Receipt {
+  id: string;
+  code?: string;
+  receiptNo?: string;
+  totalAmount?: number;
+  paymentMethod?: string;
+  createdAt?: string;
+  issuedAt?: string;
+  issuedByUserId?: string;
+  cashierName?: string;
+}
 
 export type BranchList = PaginatedResponse<Branch>;
 export type WarehouseList = PaginatedResponse<Warehouse>;

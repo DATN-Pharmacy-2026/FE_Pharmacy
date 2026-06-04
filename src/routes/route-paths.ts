@@ -50,6 +50,7 @@ export const ROUTE_PATHS = {
   ADMIN_SETTINGS: '/admin/settings',
 
   POS: '/pos',
+  POS_DASHBOARD: '/pos/dashboard',
   POS_LOGIN: '/pos/login',
   POS_SELECT_BRANCH: '/pos/select-branch',
   POS_SALE: '/pos/sale',

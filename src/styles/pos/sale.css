@@ -2,12 +2,17 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: min(100%, 1600px);
+  min-height: calc(100vh - 132px);
+  margin: 0 auto;
+  padding: 0 12px 12px;
 }
 
 .pos-detail-topbar {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
 }
 
 .pos-detail-tab {
@@ -41,8 +46,14 @@
 }
 
 .pos-detail-shell {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100vh - 190px);
+  flex-direction: column;
   padding: 12px;
   border: 1px solid #dbeafe;
+  overflow: hidden;
 }
 
 .pos-detail-form-grid {
@@ -75,7 +86,10 @@
   margin-top: 8px;
   display: flex;
   gap: 6px;
-  overflow: auto;
+  flex: 0 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
 }
 
 .pos-result-pill {
@@ -92,8 +106,10 @@
   margin-top: 10px;
   border: 1px solid #dbeafe;
   border-radius: 10px;
+  flex: 1 1 auto;
+  min-height: 260px;
   overflow: auto;
-  min-height: 360px;
+  scrollbar-gutter: stable;
 }
 
 .pos-detail-table {
@@ -112,6 +128,9 @@
 }
 
 .pos-detail-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   background: #f0f7ff;
   color: #1e3a8a;
   font-weight: 700;
@@ -145,12 +164,18 @@
 }
 
 .pos-detail-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   margin-top: 10px;
   border-top: 1px solid #dbeafe;
   padding-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 0 0 auto;
+  background: #ffffff;
+  box-shadow: 0 -8px 18px rgba(15, 23, 42, 0.04);
 }
 
 .pos-bottom-fields {
@@ -230,6 +255,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  flex: 0 0 auto;
+  max-height: 68px;
+  overflow: auto;
 }
 
 .pos-held-item {
@@ -296,6 +324,17 @@
 }
 
 @media (max-width: 1280px) {
+  .pos-detail-page {
+    width: 100%;
+    min-height: calc(100vh - 110px);
+    padding-inline: 8px;
+  }
+
+  .pos-detail-shell {
+    max-height: none;
+    min-height: calc(100vh - 160px);
+  }
+
   .pos-detail-form-grid,
   .pos-detail-search-row,
   .pos-bottom-fields {
@@ -305,5 +344,85 @@
   .pos-bottom-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .pos-pay-methods,
+  .pos-main-actions {
+    width: 100%;
+  }
+
+  .pos-main-actions > * {
+    flex: 1;
+  }
+}
+
+@media (min-width: 1281px) {
+  .pos-detail-form-grid,
+  .pos-detail-search-row,
+  .pos-bottom-fields {
+    align-items: end;
+  }
+}
+
+@media (min-height: 900px) {
+  .pos-detail-page {
+    min-height: calc(100vh - 124px);
+  }
+
+  .pos-detail-shell {
+    max-height: calc(100vh - 176px);
+  }
+}
+
+@media (max-height: 760px) and (min-width: 1024px) {
+  .pos-detail-page {
+    min-height: calc(100vh - 114px);
+  }
+
+  .pos-detail-shell {
+    max-height: calc(100vh - 160px);
+    padding: 10px;
+  }
+
+  .pos-detail-form-grid,
+  .pos-detail-search-row,
+  .pos-bottom-fields {
+    gap: 6px;
+  }
+
+  .pos-detail-table-wrap {
+    min-height: 180px;
+  }
+
+  .pos-detail-bottom {
+    gap: 8px;
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  .pos-detail-page {
+    min-height: auto;
+    padding: 0;
+  }
+
+  .pos-detail-shell {
+    max-height: none;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .pos-detail-form-grid,
+  .pos-detail-search-row,
+  .pos-bottom-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .pos-detail-table-wrap {
+    max-height: 52vh;
+  }
+
+  .pos-detail-bottom {
+    position: static;
   }
 }

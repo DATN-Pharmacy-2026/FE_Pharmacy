@@ -1,12 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Bot, X } from 'lucide-react';
 import { chatbotService, type ChatbotAskResponse } from '@services/public/chatbot.service';
 import { sendChatbotTicketEmail } from '@services/email/email.service';
 import ChatMessage, { type ChatMessageItem } from './ChatMessage';
 
 const QUICK_QUESTIONS = [
-  'Nha thuoc co cho doi tra san pham khong?',
-  'Chinh sach giao hang nhu the nao?',
+  'Nhà thuốc có cho đổi trả sản phẩm không?',
+  'Chính sách giao hang nhu the nao?',
   'Co nhung phuong thuc thanh toan nao?',
   'Toi dau nguc kho tho uong thuoc gi?',
 ];
@@ -23,11 +23,25 @@ const createGuestUserId = (): string => {
   return generated;
 };
 
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
 const ChatbotWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [position, setPosition] = useState<{ right: number; bottom: number } | null>(null);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+  const dragRef = useRef({
+    active: false,
+    moved: false,
+    pointerId: 0,
+    startX: 0,
+    startY: 0,
+    startRight: 0,
+    startBottom: 0,
+    width: 0,
+    height: 0,
+  });
   const [messages, setMessages] = useState<ChatMessageItem[]>([
     {
       id: 'welcome',
@@ -38,6 +52,53 @@ const ChatbotWidget: React.FC = () => {
 
   const canSend = useMemo(() => input.trim().length > 0 && !isLoading, [input, isLoading]);
 
+  const handleTogglePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      active: true,
+      moved: false,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startRight: window.innerWidth - rect.right,
+      startBottom: window.innerHeight - rect.bottom,
+      width: rect.width,
+      height: rect.height,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleTogglePointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (Math.abs(deltaX) + Math.abs(deltaY) > 5) {
+      drag.moved = true;
+    }
+
+    setPosition({
+      right: clamp(drag.startRight - deltaX, 8, window.innerWidth - drag.width - 8),
+      bottom: clamp(drag.startBottom - deltaY, 8, window.innerHeight - drag.height - 8),
+    });
+  };
+
+  const handleTogglePointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current.active = false;
+  };
+
+  const handleToggleClick = () => {
+    if (dragRef.current.moved) {
+      dragRef.current.moved = false;
+      return;
+    }
+    setIsOpen((value) => !value);
+  };
+
   const appendAssistant = (response: ChatbotAskResponse, emailWarning?: string) => {
     setMessages((prev) => [
       ...prev,
@@ -45,7 +106,7 @@ const ChatbotWidget: React.FC = () => {
         id: `a-${Date.now()}`,
         role: 'assistant',
         content: response.handoffTicketCode
-          ? `${response.answer} Ma ticket: ${response.handoffTicketCode}.${emailWarning ? ` ${emailWarning}` : ''}`
+          ? `${response.answer} Mã ticket: ${response.handoffTicketCode}.${emailWarning ? ` ${emailWarning}` : ''}`
           : response.answer,
         sources: response.sources,
         handoffRequired: response.handoffRequired,
@@ -80,7 +141,7 @@ const ChatbotWidget: React.FC = () => {
         try {
           await sendChatbotTicketEmail({
             ticket_code: response.handoffTicketCode,
-            customer_name: 'Khach hang online',
+            customer_name: 'Khách hàng online',
             customer_email: 'not-provided',
             question: text,
             created_at: new Date().toISOString(),
@@ -98,7 +159,7 @@ const ChatbotWidget: React.FC = () => {
         {
           id: `e-${Date.now()}`,
           role: 'assistant',
-          content: 'He thong dang ban hoac phan hoi cham. Vui long thu lai sau it phut.',
+          content: 'Hệ thống đang bận hoặc phản hồi chậm. Vui lòng thử lại sau ít phút.',
         },
       ]);
     } finally {
@@ -107,7 +168,7 @@ const ChatbotWidget: React.FC = () => {
   };
 
   return (
-    <div className="online-chatbot">
+    <div className="online-chatbot" style={position ? { right: position.right, bottom: position.bottom } : undefined}>
       {isOpen ? (
         <div className="online-chatbot-panel">
           <div className="online-chatbot-header">
@@ -121,7 +182,7 @@ const ChatbotWidget: React.FC = () => {
             {messages.map((message) => (
               <ChatMessage key={message.id} message={message} />
             ))}
-            {isLoading ? <div className="online-chatbot-loading">Dang xu ly...</div> : null}
+            {isLoading ? <div className="online-chatbot-loading">Đang xử lý...</div> : null}
           </div>
 
           <div className="online-chatbot-quick">
@@ -142,7 +203,7 @@ const ChatbotWidget: React.FC = () => {
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Nhap cau hoi cua ban..."
+              placeholder="Nhập câu hỏi của bạn..."
               disabled={isLoading}
             />
             <button type="submit" disabled={!canSend}>
@@ -152,7 +213,16 @@ const ChatbotWidget: React.FC = () => {
         </div>
       ) : null}
 
-      <button type="button" className="online-chatbot-toggle" onClick={() => setIsOpen((v) => !v)}>
+      <button
+        type="button"
+        className="online-chatbot-toggle"
+        onClick={handleToggleClick}
+        onPointerDown={handleTogglePointerDown}
+        onPointerMove={handleTogglePointerMove}
+        onPointerUp={handleTogglePointerUp}
+        onPointerCancel={handleTogglePointerUp}
+        aria-label={isOpen ? 'Đóng trợ lý AI' : 'Mở trợ lý AI'}
+      >
         <Bot size={22} />
       </button>
     </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { catalogService } from '@services/catalog/catalog.service';
-import { Product, PaginationMeta, QueryProductsParams, CreateProductPayload } from '@services/catalog/catalog.types';
+import { Product, PaginationMeta, QueryProductsParams } from '@services/catalog/catalog.types';
 import { AppPageHeader, AppCard, AppPagination, ErrorState, EmptyState, AppButton, LoadingState } from '@components/common';
 import { POPULAR_KEYWORDS } from '@constants/search';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -12,7 +12,7 @@ import ProductListToolbar from './components/ProductListToolbar';
 import { useSeo } from '@hooks/useSeo';
 import PublicProductGrid from './components/PublicProductGrid';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import ProductForm from './components/ProductForm';
+import ProductForm, { ProductFormValues } from './components/ProductForm';
 import { useToast } from '@stores/toast.store';
 import { getErrorMessage } from '@utils/formatters';
 
@@ -47,14 +47,29 @@ const ProductsPage: React.FC = () => {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
 
-  const handleFormSubmit = async (data: CreateProductPayload) => {
+  const handleFormSubmit = async (data: ProductFormValues) => {
     try {
       setIsFormSubmitting(true);
+      const { imageUrl, imageAlt, ...productPayload } = data;
       if (editingProduct) {
-        await catalogService.updateProduct(editingProduct.id, data);
+        const updatedProduct = await catalogService.updateProduct(editingProduct.id, productPayload);
+        if (imageUrl?.trim()) {
+          await catalogService.addProductImage(editingProduct.id, {
+            url: imageUrl.trim(),
+            alt: imageAlt?.trim() || updatedProduct.name,
+            sortOrder: 0,
+          });
+        }
         toast.push('Cap nhat san pham thanh cong.', 'success');
       } else {
-        await catalogService.createProduct(data);
+        const newProduct = await catalogService.createProduct(productPayload);
+        if (imageUrl?.trim()) {
+          await catalogService.addProductImage(newProduct.id, {
+            url: imageUrl.trim(),
+            alt: imageAlt?.trim() || newProduct.name,
+            sortOrder: 0,
+          });
+        }
         toast.push('Tao san pham thanh cong.', 'success');
       }
       setIsFormOpen(false);
@@ -63,7 +78,7 @@ const ProductsPage: React.FC = () => {
     } catch (error: any) {
       const status = error?.response?.status;
       if (status === 403) {
-        toast.push('Ban khong co quyen tao/cap nhat san pham.', 'error');
+        toast.push('Bạn không có quyền tạo/cập nhật sản phẩm.', 'error');
       } else {
         toast.push(getErrorMessage(error), 'error');
       }
@@ -141,7 +156,7 @@ const ProductsPage: React.FC = () => {
   const queryKeyword = searchParams.get('q')?.trim() || searchParams.get('useCase')?.trim() || '';
   const isSearchMode = !isAdminPage && queryKeyword.length > 0;
   useSeo(
-    isSearchMode ? `Tim kiem: ${queryKeyword} | PharmPlus` : 'Danh sach san pham | PharmPlus',
+    isSearchMode ? `Tìm kiếm: ${queryKeyword} | PharmPlus` : 'Danh sách sản phẩm | PharmPlus',
     isSearchMode ? `Ket qua tim kiem cho tu khoa ${queryKeyword}.` : 'Danh sach thuoc va san pham cham soc suc khoe.',
   );
 
@@ -150,7 +165,7 @@ const ProductsPage: React.FC = () => {
       {/* Page Header */}
       <AppPageHeader
         title={isSearchMode ? `Ket qua tim kiem: "${queryKeyword}"` : t('products.title')}
-        description={isSearchMode ? 'Tim theo ten san pham va hoat chat.' : t('products.description')}
+        description={isSearchMode ? 'Tìm theo tên sản phẩm và hoạt chất.' : t('products.description')}
         actions={
           <ProductListToolbar
             totalCount={meta.total}
@@ -165,7 +180,7 @@ const ProductsPage: React.FC = () => {
       />
 
       {!isAdminPage && (
-        <div className="public-breadcrumb">Trang chu / San pham {isSearchMode ? `/ Tim kiem: ${queryKeyword}` : ''}</div>
+        <div className="public-breadcrumb">Trang chu / Sản phẩm {isSearchMode ? `/ Tìm kiếm: ${queryKeyword}` : ''}</div>
       )}
 
       {/* Error State */}
@@ -209,7 +224,7 @@ const ProductsPage: React.FC = () => {
             </div>
           ) : (
             <EmptyState
-              title="Khong tim thay san pham"
+              title="Không tìm thấy sản phẩm"
               description="Thu thu khoa khac hoac chon tu khoa pho bien ben duoi."
               action={(
                 <div data-testid="public-empty-search-result" className="flex flex-wrap items-center justify-center gap-2">
@@ -242,7 +257,7 @@ const ProductsPage: React.FC = () => {
             </div>
 
             <div className="public-sortbar">
-              <p className="text-sm text-slate-600">Tim thay {meta.total} san pham</p>
+              <p className="text-sm text-slate-600">Tìm thấy {meta.total} san pham</p>
               <div className="flex items-center gap-2">
                 <label htmlFor="public-sort-by" className="text-sm text-slate-600">Sap xep</label>
                 <select
@@ -257,7 +272,7 @@ const ProductsPage: React.FC = () => {
                   <option value="createdAt:desc">Moi nhat</option>
                   <option value="price:asc">Gia thap den cao</option>
                   <option value="price:desc">Gia cao den thap</option>
-                  <option value="name:asc">Ten A-Z</option>
+                  <option value="name:asc">Tên A-Z</option>
                 </select>
               </div>
             </div>
@@ -270,8 +285,8 @@ const ProductsPage: React.FC = () => {
               <PublicProductGrid products={products} />
             ) : (
               <EmptyState
-                title="Khong tim thay san pham"
-                description="Khong co ket qua phu hop. Thu doi tu khoa ngan hon, ten hoat chat hoac danh muc tuong tu."
+                title="Không tìm thấy sản phẩm"
+                description="Không có kết quả phù hợp. Thử đổi từ khóa ngắn hơn, tên hoạt chất hoặc danh mục tương tự."
                 action={(
                   <div data-testid="public-empty-search-result" className="flex flex-wrap items-center justify-center gap-2">
                     <span className="w-full text-center text-xs text-slate-500">Goi y tu khoa thay the:</span>
@@ -309,7 +324,7 @@ const ProductsPage: React.FC = () => {
                 {editingProduct ? `Chinh sua san pham: ${editingProduct.name}` : 'Tao san pham moi'}
               </DialogTitle>
               <DialogDescription>
-                Nhap day du thong tin san pham, sau do bam Luu de cap nhat du lieu.
+                Nhập đầy đủ thông tin sản phẩm, sau đó bấm Lưu để cập nhật dữ liệu.
               </DialogDescription>
             </DialogHeader>
             <div className="mt-4">
@@ -331,4 +346,3 @@ const ProductsPage: React.FC = () => {
 };
 
 export default ProductsPage;
-

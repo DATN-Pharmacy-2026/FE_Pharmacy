@@ -73,6 +73,12 @@ export interface ProductImage {
   createdAt: string;
 }
 
+export interface CreateProductImagePayload {
+  url: string;
+  alt?: string;
+  sortOrder?: number;
+}
+
 /**
  * Product variant — used in detail view.
  * Not part of the Product List task (Phase 2B Task 1).

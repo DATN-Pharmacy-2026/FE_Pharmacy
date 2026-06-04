@@ -34,19 +34,19 @@ const ReceiptsPage: React.FC = () => {
 
   const cols: AppTableColumn<Receipt>[] = [
     { header: 'Ma', cell: (r) => r.code || r.id },
-    { header: 'Tong', cell: (r) => formatCurrencyVnd(r.totalAmount || 0) },
+    { header: 'Tổng', cell: (r) => formatCurrencyVnd(r.totalAmount || 0) },
     { header: 'Phuong thuc', cell: (r) => r.paymentMethod || '-' },
     { header: 'Ngay', cell: (r) => formatDateTime(r.createdAt) },
-    { header: 'Chi tiet', cell: (r) => <Link className='underline' to={`/receipts/${r.id}`}>Xem</Link> },
+    { header: 'Chi tiết', cell: (r) => <Link className='underline' to={`/receipts/${r.id}`}>Xem</Link> },
   ];
 
   if (loading) return <LoadingState />;
-  if (error) return <ErrorState title='Hoa don' message={error} retry={load} />;
+  if (error) return <ErrorState title='Hóa đơn' message={error} retry={load} />;
 
   return (
     <div data-testid='receipt-list-page' className='space-y-4'>
       <h1 className='text-2xl font-bold'>Danh sach hoa don</h1>
-      {items.length === 0 ? <EmptyState title='Khong co hoa don' /> : (
+      {items.length === 0 ? <EmptyState title='Không có hóa đơn' /> : (
         <>
           <AppTable<Receipt> tableTestId='receipt-table' columns={cols} data={items} rowKey={(r) => r.id} />
           <AppCard noPadding><AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} /></AppCard>

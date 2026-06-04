@@ -46,7 +46,6 @@
     "actions": "Tác vụ",
     "branch": "Chi nhánh",
     "warehouse": "Kho",
-    "language": "Ngôn ngữ",
     "theme": "Giao diện",
     "name": "Tên",
     "branchName": "Tên chi nhánh",
@@ -64,10 +63,6 @@
     "order": "Đơn hàng",
     "page": "Trang {{page}} / {{totalPages}}",
     "showing": "Hiển thị {{from}}–{{to}} trong tổng số {{total}} kết quả"
-  },
-  "language": {
-    "vi": "Tiếng Việt",
-    "en": "English"
   },
   "theme": {
     "light": "Sáng",
@@ -116,302 +111,375 @@
     "settings": "Cài đặt"
   },
   "publicHome": {
-    "seoTitle": "Nh? thu?c tr?c tuy?n | PharmPlus",
-    "seoDescription": "T?m ki?m thu?c, ki?m tra chi nh?nh g?n b?n v? ??t mua nhanh.",
+    "seoTitle": "Nhà thuốc trực tuyến | PharmPlus",
+    "seoDescription": "Tìm kiếm thuốc, kiểm tra chi nhánh gần bạn và đặt mua nhanh.",
     "messages": {
-      "addCartSuccess": "?? th?m s?n ph?m v?o gi?.",
-      "addCartFailed": "Kh?ng th? th?m v?o gi? h?ng.",
-      "addCartFailedWithReason": "Kh?ng th? th?m v?o gi?: {{reason}}"
+      "addCartSuccess": "Đã thêm sản phẩm vào giỏ.",
+      "addCartFailed": "Không thể thêm vào giỏ hàng.",
+      "addCartFailedWithReason": "Không thể thêm vào giỏ: {{reason}}"
     },
     "hero": {
-      "switchBanner": "Chuy?n ??n banner {{index}}",
+      "switchBanner": "Chuyển đến banner {{index}}",
       "shortcuts": {
-        "buyMedicine": "C?n mua thu?c",
-        "consultPharmacist": "T? v?n v?i D??c s?",
-        "myOrders": "??n c?a t?i",
-        "findStore": "T?m nh? thu?c",
-        "vaccine": "Ti?m V?c xin",
-        "verifyDrug": "Tra thu?c ch?nh h?ng"
+        "buyMedicine": "Cần mua thuốc",
+        "consultPharmacist": "Tư vấn với Dược sĩ",
+        "myOrders": "Đơn của tôi",
+        "findStore": "Tìm nhà thuốc",
+        "vaccine": "Tiêm Vắc xin",
+        "verifyDrug": "Tra thuốc chính hãng"
       }
     },
     "sections": {
-      "quickCategories": "Danh m?c nhanh",
-      "monthPromoTitle": "Khuy?n m?i s?c kh?e th?ng n?y",
-      "monthPromoDesc": "Gi?m ??n 30% cho nh?m vitamin v? s?n ph?m ch?m s?c gia ??nh.",
-      "featuredProducts": "S?n ph?m n?i b?t",
-      "concernGroups": "Nh?m v?n ?? s?c kh?e",
-      "bestSelling": "S?n ph?m b?n ch?y",
-      "brands": "Th??ng hi?u d??c ph?m",
-      "findNearestStore": "T?m chi nh?nh g?n b?n",
-      "findNearestStoreDesc": "Ki?m tra chi nh?nh c?n h?ng v? ch?n nh?n t?i nh? thu?c theo khu v?c."
+      "quickCategories": "Danh mục nhanh",
+      "monthPromoTitle": "Khuyến mãi sức khỏe tháng này",
+      "monthPromoDesc": "Giảm đến 30% cho nhóm vitamin và sản phẩm chăm sóc gia đình.",
+      "featuredProducts": "Sản phẩm nổi bật",
+      "concernGroups": "Nhóm vấn đề sức khỏe",
+      "bestSelling": "Sản phẩm bán chạy",
+      "brands": "Thương hiệu dược phẩm",
+      "findNearestStore": "Tìm chi nhánh gần bạn",
+      "findNearestStoreDesc": "Kiểm tra chi nhánh còn hàng và chọn nhận tại nhà thuốc theo khu vực."
     },
     "actions": {
       "viewNow": "Xem ngay",
-      "adding": "?ang th?m...",
-      "findStore": "T?m chi nh?nh",
-      "checkStock": "Ki?m tra t?n kho"
+      "adding": "Đang thêm...",
+      "findStore": "Tìm chi nhánh",
+      "checkStock": "Kiểm tra tồn kho"
     },
     "card": {
-      "quickCategoryDesc": "S?n ph?m ch?nh h?ng, t? v?n d?ng thu?c ??ng c?ch.",
-      "featuredFallbackMeta": "S?n ph?m n?i b?t t? nh? thu?c"
+      "quickCategoryDesc": "Sản phẩm chính hãng, tư vấn dùng thuốc đúng cách.",
+      "featuredFallbackMeta": "Sản phẩm nổi bật tu nha thuoc"
     },
     "states": {
-      "tryLater": "Vui l?ng th? l?i sau.",
-      "categoryLoadFail": "Kh?ng t?i ???c danh m?c",
-      "categoryEmpty": "Ch?a c? danh m?c",
-      "productLoadFail": "Kh?ng t?i ???c s?n ph?m",
-      "productEmpty": "Ch?a c? s?n ph?m",
-      "bestSellingLoadFail": "Kh?ng t?i ???c s?n ph?m b?n ch?y",
-      "bestSellingEmpty": "Ch?a c? s?n ph?m b?n ch?y",
-      "brandLoadFail": "Kh?ng t?i ???c th??ng hi?u",
-      "brandEmpty": "Ch?a c? th??ng hi?u"
+      "tryLater": "Vui lòng thử lại sau.",
+      "categoryLoadFail": "Không tải được danh mục",
+      "categoryEmpty": "Chưa có danh mục",
+      "productLoadFail": "Không tải được sản phẩm",
+      "productEmpty": "Chưa có sản phẩm",
+      "bestSellingLoadFail": "Không tải được sản phẩm bán chạy",
+      "bestSellingEmpty": "Chưa có sản phẩm bán chạy",
+      "brandLoadFail": "Không tải được thương hiệu",
+      "brandEmpty": "Chưa có thương hiệu"
     },
     "labels": {
-      "productCount": "{{count}} s?n ph?m"
+      "productCount": "{{count}} sản phẩm"
     },
     "concerns": {
-      "thanKinhNao": "Th?n kinh n?o",
-      "vitaminKhoangChat": "Vitamin & Kho?ng ch?t",
-      "sinhLyNoiTietTo": "Sinh l? - N?i ti?t t?",
-      "timMachHuyetAp": "Tim m?ch - Huy?t ?p",
-      "mienDichDeKhang": "Mi?n d?ch - ?? kh?ng",
-      "tieuHoa": "Ti?u h?a",
-      "giaiPhapLanDa": "Gi?i ph?p l?n da",
-      "chamSocDaMat": "Ch?m s?c da m?t",
-      "hoTroLamDep": "H? tr? l?m ??p",
-      "hoTroTinhDuc": "H? tr? t?nh d?c",
-      "sua": "S?a",
-      "dungCuTheoDoi": "D?ng c? theo d?i"
+      "thanKinhNao": "Thần kinh não",
+      "vitaminKhoangChat": "Vitamin & Khoáng chất",
+      "sinhLyNoiTietTo": "Sinh lý - Nội tiết tố",
+      "timMachHuyetAp": "Tim mạch - Huyết áp",
+      "mienDichDeKhang": "Miễn dịch - Đề kháng",
+      "tieuHoa": "Tiêu hóa",
+      "giaiPhapLanDa": "Giải pháp làn da",
+      "chamSocDaMat": "Chăm sóc da mặt",
+      "hoTroLamDep": "Hỗ trợ làm đẹp",
+      "hoTroTinhDuc": "Hỗ trợ tình dục",
+      "sua": "Sữa",
+      "dungCuTheoDoi": "Dụng cụ theo dõi"
     },
     "bestSelling": {
       "origin": {
-        "jpNhatBan": "JP Nh?t B?n",
-        "deDuc": "DE ??c",
-        "vnVietNam": "VN Vi?t Nam",
-        "auUc": "AU ?c",
-        "krHanQuoc": "KR H?n Qu?c",
+        "jpNhatBan": "JP Nhật Bản",
+        "deDuc": "DE Đức",
+        "vnVietNam": "VN Việt Nam",
+        "auUc": "AU Úc",
+        "krHanQuoc": "KR Hàn Quốc",
         "ukAnh": "UK Anh"
       },
       "pack": {
-        "hop60Vien": "H?p 60 vi?n",
-        "tuyp20Vien": "Tu?p 20 vi?n",
-        "hop30Vien": "H?p 30 vi?n",
-        "hop10Chai120ml": "H?p 10 chai x 120ml",
-        "hop15ml": "H?p x 15ml"
+        "hop60Vien": "Hộp 60 viên",
+        "tuyp20Vien": "Tuýp 20 viên",
+        "hop30Vien": "Hộp 30 viên",
+        "hop10Chai120ml": "Hộp 10 chai x 120ml",
+        "hop15ml": "Hộp x 15ml"
       }
     }
   },
   "publicAccount": {
-    "title": "T?i kho?n",
-    "seoTitle": "T?i kho?n c? nh?n | PharmPlus",
-    "seoDescription": "Qu?n l? th?ng tin, ??a ch? v? l?ch s? mua h?ng.",
-    "myAccount": "T?i kho?n c?a t?i",
+    "title": "Tài khoản",
+    "seoTitle": "Tài khoản cá nhân | PharmPlus",
+    "seoDescription": "Quản lý thông tin, địa chỉ và lịch sử mua hàng.",
+    "myAccount": "Tài khoản của tôi",
     "nav": {
-      "profile": "H? s? c? nh?n",
-      "orders": "??n h?ng c?a t?i",
-      "wishlist": "S?n ph?m y?u th?ch",
-      "notifications": "Th?ng b?o"
+      "profile": "Hồ sơ cá nhân",
+      "orders": "Đơn hàng của tôi",
+      "wishlist": "Sản phẩm yêu thích",
+      "notifications": "Thông báo"
     },
     "profile": {
-      "title": "Th?ng tin c? nh?n",
-      "fullName": "H? v? t?n",
+      "title": "Thông tin cá nhân",
+      "fullName": "Họ và tên",
       "email": "Email",
-      "phone": "S? ?i?n tho?i"
+      "phone": "Số điện thoại"
     },
     "addressBook": {
-      "title": "S? ??a ch?",
-      "empty": "Ch?a c? ??a ch? n?o.",
-      "labelPlaceholder": "Nh?n ??a ch?",
-      "receiverPlaceholder": "Ng??i nh?n",
-      "phonePlaceholder": "S? ?i?n tho?i",
-      "addressPlaceholder": "??a ch? chi ti?t"
+      "title": "Sổ địa chỉ",
+      "empty": "Chưa có địa chỉ nào.",
+      "labelPlaceholder": "Nhãn địa chỉ",
+      "receiverPlaceholder": "Người nhận",
+      "phonePlaceholder": "Số điện thoại",
+      "addressPlaceholder": "Địa chỉ chi tiết"
     },
     "actions": {
-      "saveProfile": "L?u th?ng tin",
-      "addAddress": "Th?m ??a ch?",
-      "deleteAddress": "X?a"
+      "saveProfile": "Lưu thông tin",
+      "addAddress": "Thêm địa chỉ",
+      "deleteAddress": "Xóa"
     },
     "messages": {
-      "profileUpdated": "?? c?p nh?t th?ng tin."
+      "profileUpdated": "Đã cập nhật thông tin."
     },
     "ordersPage": {
       "title": "Đơn hàng của tôi",
-      "description": "Theo dõi trạng thái đơn hàng và thanh toán của bạn."
+      "description": "Theo dõi trạng thái đơn hàng và thanh toán của bạn.",
+      "adminDescriptionFallback": "Theo dõi đơn hàng, trạng thái xử lý và thanh toán.",
+      "filterTitle": "Bộ lọc",
+      "resetFilters": "Đặt lại",
+      "statusOptions": {
+        "all": "Tất cả trạng thái"
+      },
+      "paymentOptions": {
+        "all": "Tất cả thanh toán"
+      },
+      "statusLabels": {
+        "PENDING": "Chờ xử lý",
+        "CONFIRMED": "Đã xác nhận",
+        "PROCESSING": "Đang xử lý",
+        "COMPLETED": "Hoàn tất",
+        "CANCELED": "Đã hủy"
+      },
+      "paymentLabels": {
+        "PENDING": "Đang chờ",
+        "PAID": "Đã thanh toán",
+        "FAILED": "Thất bại"
+      }
+    },
+    "orderDetail": {
+      "title": "Chi tiết đơn hàng {{code}}",
+      "errorTitle": "Lỗi chi tiết đơn hàng",
+      "orderCode": "Mã đơn: {{code}}",
+      "fields": {
+        "product": "Sản phẩm",
+        "quantity": "SL",
+        "unitPrice": "Đơn giá",
+        "lineTotal": "Thành tiền",
+        "orderStatus": "Trạng thái đơn",
+        "paymentStatus": "Trạng thái thanh toán",
+        "prescriptionReviewStatus": "Duyệt toa",
+        "method": "Phương thức",
+        "amount": "Số tiền",
+        "created": "Ngày tạo",
+        "actions": "Tác vụ"
+      },
+      "actions": {
+        "backToList": "Quay lại danh sách",
+        "backToOrders": "Về danh sách đơn hàng",
+        "cancelOrder": "Hủy đơn",
+        "updateStatus": "Cập nhật trạng thái",
+        "buyAgain": "Mua lại",
+        "view": "Xem chi tiết"
+      },
+      "messages": {
+        "loadFailed": "Không tải được chi tiết đơn hàng.",
+        "notFound": "Không tìm thấy đơn hàng.",
+        "cancelSuccess": "Đơn hàng đã được hủy.",
+        "cancelFailed": "Không thể hủy đơn hàng lúc này.",
+        "updateStatusSuccess": "Đã cập nhật trạng thái đơn hàng.",
+        "updateStatusFailed": "Không thể cập nhật trạng thái đơn hàng.",
+        "buyAgainSuccess": "Đã thêm lại sản phẩm vào giỏ hàng."
+      },
+      "paymentMethods": {
+        "COD": "Thanh toán khi nhận hàng",
+        "CASH_ON_DELIVERY": "Thanh toán khi nhận hàng",
+        "CASH": "Tiền mặt",
+        "BANK_TRANSFER": "Chuyển khoản ngân hàng",
+        "VNPAY": "VNPAY",
+        "MOMO": "MoMo",
+        "ZALOPAY": "ZaloPay",
+        "MOCK": "Mô phỏng"
+      }
     }
   },
   "publicLayout": {
     "brand": "PharmPlus",
     "top": {
-      "freeConsulting": "D??c s? t? v?n mi?n ph? ? Giao nhanh trong ng?y",
+      "freeConsulting": "Dược sĩ tư vấn miễn phí - Giao nhanh trong ngày",
       "hotline": "Hotline: 1800 6868"
     },
     "regions": {
-      "all": "T?t c? khu v?c",
+      "all": "Tất cả khu vực",
       "hcm": "TP.HCM",
-      "hn": "H? N?i",
-      "dn": "?? N?ng",
-      "other": "Khu v?c kh?c"
+      "hn": "Hà Nội",
+      "dn": "Đà Nẵng",
+      "other": "Khu vực khác"
     },
-    "nearestBranch": "Chi nh?nh g?n b?n",
-    "account": "T?i kho?n",
-    "customerCart": "Customer cart",
-    "guestCart": "Guest cart",
+    "nearestBranch": "Chi nhánh gần bạn",
+    "account": "Tài khoản",
+    "customerCart": "Giỏ hàng khách hàng",
+    "guestCart": "Giỏ hàng khách",
     "auth": {
-      "login": "??ng nh?p",
-      "register": "??ng k?",
-      "notifications": "Th?ng b?o"
+      "login": "Đăng nhập",
+      "register": "Đăng ký",
+      "notifications": "Thông báo",
+      "myAccount": "Tài khoản của tôi",
+      "logout": "Đăng xuất"
     },
     "nav": {
-      "products": "S?n ph?m",
-      "categories": "Danh m?c",
-      "promotions": "Khuy?n m?i",
-      "stores": "Nh? thu?c",
-      "wishlist": "Y?u th?ch"
+      "products": "Sản phẩm",
+      "categories": "Danh mục",
+      "promotions": "Khuyến mãi",
+      "stores": "Nhà thuốc",
+      "wishlist": "Yêu thích"
     },
     "search": {
-      "placeholder": "T?m thu?c theo t?n ho?c ho?t ch?t...",
-      "suggestProducts": "G?i ? s?n ph?m",
-      "searching": "?ang t?m...",
-      "fallbackMeta": "S?n ph?m ch?m s?c s?c kh?e",
-      "noSuggestion": "Kh?ng c? g?i ? ph? h?p.",
-      "recent": "T?m ki?m g?n ??y",
-      "popular": "T? kh?a ph? bi?n"
+      "placeholder": "Tìm thuốc theo tên hoặc hoạt chất...",
+      "suggestProducts": "Gợi ý sản phẩm",
+      "searching": "Đang tìm...",
+      "fallbackMeta": "Sản phẩm chăm sóc sức khỏe",
+      "noSuggestion": "Không có gợi ý phù hợp.",
+      "recent": "Tìm kiếm gần đây",
+      "popular": "Từ khóa phổ biến"
     },
     "cart": {
-      "label": "Gi? h?ng ({{count}})",
-      "title": "Gi? h?ng",
-      "empty": "Ch?a c? s?n ph?m trong gi?.",
+      "label": "Giỏ hàng ({{count}})",
+      "title": "Giỏ hàng",
+      "empty": "Chưa có sản phẩm trong giỏ.",
       "qty": "SL",
-      "total": "T?ng",
-      "viewCart": "Xem gi?",
-      "checkout": "Thanh to?n",
-      "updateFail": "Kh?ng th? c?p nh?t s? l??ng."
+      "total": "Tổng",
+      "viewCart": "Xem giỏ",
+      "checkout": "Thanh toán",
+      "updateFail": "Không thể cập nhật số lượng."
     },
     "footer": {
       "brandTitle": "PharmPlus Pharmacy",
-      "brandDesc": "H? th?ng nh? thu?c ch?nh h?ng, t? v?n d??c s? v? giao thu?c nhanh.",
+      "brandDesc": "Hệ thống nhà thuốc chính hãng, tư vấn dược sĩ và giao thuốc nhanh.",
       "email": "Email: support@pharmplus.vn",
-      "supportTitle": "H? tr? kh?ch h?ng",
-      "myAccount": "T?i kho?n c?a t?i",
-      "trackOrder": "Tra c?u ??n h?ng",
-      "storeSystem": "H? th?ng nh? thu?c",
-      "policyTitle": "Ch?nh s?ch",
-      "promoVoucher": "Khuy?n m?i v? voucher",
-      "shippingPolicy": "Ch?nh s?ch giao nh?n",
-      "returnRefund": "??i tr? v? ho?n ti?n",
-      "branchPaymentTitle": "Chi nh?nh & thanh to?n",
-      "cities": "TP.HCM ? H? N?i ? ?? N?ng",
-      "copyright": "? 2026 PharmPlus. All rights reserved."
+      "supportTitle": "Hỗ trợ khách hàng",
+      "myAccount": "Tài khoản của tôi",
+      "trackOrder": "Tra cứu đơn hàng",
+      "storeSystem": "Hệ thống nhà thuốc",
+      "policyTitle": "Chính sách",
+      "promoVoucher": "Khuyến mãi và voucher",
+      "shippingPolicy": "Chính sách giao nhận",
+      "returnRefund": "Đổi trả và hoàn tiền",
+      "branchPaymentTitle": "Chi nhánh & thanh toán",
+      "cities": "TP.HCM - Hà Nội - Đà Nẵng",
+      "copyright": "© 2026 PharmPlus. All rights reserved."
     }
   },
   "publicWishlist": {
-    "seoTitle": "S?n ph?m y?u th?ch | PharmPlus",
-    "seoDescription": "L?u v? qu?n l? danh s?ch s?n ph?m quan t?m.",
-    "title": "S?n ph?m y?u th?ch",
-    "emptyTitle": "Ch?a c? s?n ph?m y?u th?ch",
-    "emptyDescription": "H?y th?m t? trang chi ti?t s?n ph?m.",
+    "seoTitle": "Sản phẩm yêu thích | PharmPlus",
+    "seoDescription": "Lưu và quản lý danh sách sản phẩm quan tâm.",
+    "title": "Sản phẩm yêu thích",
+    "emptyTitle": "Chưa có sản phẩm yêu thích",
+    "emptyDescription": "Hãy thêm từ trang chi tiết sản phẩm.",
     "actions": {
       "view": "Xem",
-      "remove": "X?a"
+      "addToCart": "Thêm vào giỏ",
+      "remove": "Xóa"
     }
   },
   "publicNotifications": {
-    "seoTitle": "Th?ng b?o c?a t?i | PharmPlus",
-    "seoDescription": "Theo d?i c?p nh?t ??n h?ng v? thanh to?n.",
-    "title": "Th?ng b?o c?a t?i",
-    "emptyTitle": "Ch?a c? th?ng b?o",
-    "emptyDescription": "Th?ng b?o ??n h?ng/thanh to?n s? hi?n th? t?i ??y.",
+    "seoTitle": "Thông báo của tôi | PharmPlus",
+    "seoDescription": "Theo dõi cập nhật đơn hàng và thanh toán.",
+    "title": "Thông báo của tôi",
+    "emptyTitle": "Chưa có thông báo",
+    "emptyDescription": "Thông báo đơn hàng/thanh toán sẽ hiển thị tại đây.",
     "actions": {
-      "markAllRead": "??nh d?u ?? ??c",
-      "markRead": "?? ??c"
+      "markAllRead": "Đánh dấu đã đọc",
+      "markRead": "Đã đọc"
     }
   },
   "publicCheckout": {
-    "seoTitle": "Thanh to?n ??n h?ng | PharmPlus",
-    "seoDescription": "Ho?n t?t th?ng tin giao h?ng v? ??t ??n thu?c an to?n.",
-    "title": "Thanh to?n",
+    "seoTitle": "Thanh toán đơn hàng | PharmPlus",
+    "seoDescription": "Hoàn tất thông tin giao hàng và đặt đơn thuốc an toàn.",
+    "title": "Thanh toán",
     "steps": {
-      "info": "1. Th?ng tin",
-      "delivery": "2. Giao nh?n",
-      "payment": "3. Thanh to?n",
-      "confirm": "4. X?c nh?n"
+      "info": "1. Thông tin",
+      "delivery": "2. Giao nhận",
+      "payment": "3. Thanh toán",
+      "confirm": "4. Xác nhận"
     },
     "sections": {
-      "customerInfo": "Th?ng tin kh?ch h?ng",
-      "fulfillment": "Ph??ng th?c giao nh?n",
-      "paymentMethod": "Ph??ng th?c thanh to?n"
+      "customerInfo": "Thông tin khách hàng",
+      "fulfillment": "Phương thức giao nhận",
+      "paymentMethod": "Phương thức thanh toán"
     },
     "placeholders": {
-      "customerName": "T?n kh?ch h?ng",
-      "customerPhone": "S? ?i?n tho?i",
-      "shippingAddress": "??a ch? giao h?ng",
-      "coupon": "Nh?p m? coupon"
+      "customerName": "Tên khách hàng",
+      "customerPhone": "Số điện thoại",
+      "shippingAddress": "Địa chỉ giao hàng",
+      "pickupBranch": "Chọn chi nhánh nhận hàng",
+      "coupon": "Nhập mã coupon"
     },
     "fulfillment": {
-      "delivery": "Giao t?n n?i",
-      "deliveryDesc": "Ph? h?p ??n c?n giao nhanh",
-      "pickup": "Nh?n t?i chi nh?nh",
-      "pickupDesc": "Ti?t ki?m ph? v? ch? ??ng th?i gian"
+      "delivery": "Giao tận nơi",
+      "deliveryDesc": "Phù hợp đơn cần giao nhanh",
+      "pickup": "Nhận tại chi nhánh",
+      "pickupDesc": "Tiết kiệm phí và chủ động thời gian"
     },
     "deliveryMethod": {
-      "standard": "Giao ti?u chu?n",
+      "standard": "Giao tiêu chuẩn",
       "express": "Giao nhanh"
     },
     "payment": {
-      "cod": "COD - Thanh to?n khi nh?n h?ng",
+      "cod": "COD - Thanh toán khi nhận hàng",
       "vnpay": "VNPAY (sandbox)",
       "momo": "MOMO (sandbox)",
       "zalopay": "ZALOPAY (sandbox)",
       "mock": "MOCK"
     },
     "validation": {
-      "customerName": "Vui l?ng nh?p t?n kh?ch h?ng",
-      "customerPhone": "Vui l?ng nh?p s? ?i?n tho?i",
-      "paymentMethod": "Vui l?ng ch?n ph??ng th?c thanh to?n",
-      "shippingAddress": "Vui l?ng nh?p ??a ch? giao h?ng",
-      "pickupBranch": "Vui l?ng ch?n chi nh?nh nh?n h?ng",
-      "prescriptionRequired": "??n h?ng c? thu?c k? ??n. Vui l?ng t?i l?n toa thu?c."
+      "customerName": "Vui lòng nhập tên khách hàng",
+      "customerPhone": "Vui lòng nhập số điện thoại",
+      "paymentMethod": "Vui lòng chọn phương thức thanh toán",
+      "shippingAddress": "Vui lòng nhập địa chỉ giao hàng",
+      "pickupBranch": "Vui lòng chọn chi nhánh nhận hàng",
+      "prescriptionRequired": "Đơn hàng có thuốc kê đơn. Vui lòng tải lên toa thuốc."
     },
     "summary": {
-      "total": "T?ng",
-      "discount": "Gi?m gi?",
-      "pay": "Thanh to?n",
-      "receive": "Nh?n h?ng",
-      "shipping": "V?n chuy?n"
+      "total": "Tổng",
+      "discount": "Giảm giá",
+      "pay": "Thanh toán",
+      "receive": "Nhận hàng",
+      "shipping": "Vận chuyển"
+    },
+    "states": {
+      "noPickupBranch": "Chưa có chi nhánh khả dụng"
     },
     "prescription": {
-      "uploadHint": "T?i ?nh toa thu?c (b?t bu?c v?i thu?c k? ??n)",
-      "warning": "??n h?ng c? thu?c k? ??n, c?n toa thu?c ?? d??c s? x?c minh."
+      "uploadHint": "Tải ảnh toa thuốc (bắt buộc với thuốc kê đơn)",
+      "warning": "Đơn hàng có thuốc kê đơn, cần toa thuốc để dược sĩ xác minh."
     },
     "actions": {
-      "applyCoupon": "?p d?ng",
-      "placeOrder": "??t h?ng",
-      "goProducts": "??n trang s?n ph?m",
-      "openPaymentUrl": "M? URL thanh to?n",
-      "viewOrderDetail": "Xem chi ti?t ??n h?ng"
+      "applyCoupon": "Áp dụng",
+      "placeOrder": "Đặt hàng",
+      "goProducts": "Đến trang sản phẩm",
+      "openPaymentUrl": "Mở URL thanh toán",
+      "viewOrderDetail": "Xem chi tiết đơn hàng"
     },
     "empty": {
-      "unsupportedTitle": "Checkout ch?a h? tr? trong demo",
-      "unsupportedDescription": "Backend checkout endpoint ch?a s?n s?ng.",
-      "cartEmptyTitle": "Gi? h?ng tr?ng",
-      "cartEmptyDescription": "Vui l?ng th?m s?n ph?m tr??c khi thanh to?n."
+      "unsupportedTitle": "Checkout chưa hỗ trợ trong demo",
+      "unsupportedDescription": "Backend checkout endpoint chưa sẵn sàng.",
+      "cartEmptyTitle": "Giỏ hàng trống",
+      "cartEmptyDescription": "Vui lòng thêm sản phẩm trước khi thanh toán."
     },
     "messages": {
-      "loadFailed": "Kh?ng t?i ???c d? li?u checkout.",
-      "enterCoupon": "Vui l?ng nh?p m? coupon",
-      "couponApplied": "?p d?ng coupon th?nh c?ng",
-      "invalidCoupon": "Coupon kh?ng h?p l?",
-      "couponUnsupported": "Coupon ch?a h? tr? trong demo",
-      "stockConfirm": "H? th?ng s? x?c nh?n t?n kho ? backend khi t?o ??n.",
-      "errorTitle": "L?i checkout",
-      "submitFailed": "Kh?ng th? t?o ??n h?ng. Vui l?ng th? l?i.",
-      "orderSuccessTitle": "??t h?ng th?nh c?ng",
-      "orderSuccessBody": "??n {{orderId}} ?? ???c t?o. H? th?ng s? g?i email x?c nh?n n?u backend email ???c b?t.",
-      "orderFailedTitle": "??t h?ng th?t b?i",
-      "orderFailedBody": "??n h?ng ch?a ???c t?o. Vui l?ng th? l?i.",
-      "createdSuccess": "T?o ??n h?ng th?nh c?ng.",
-      "orderCode": "M? ??n",
-      "status": "Tr?ng th?i"
+      "loadFailed": "Không tải được dữ liệu checkout.",
+      "enterCoupon": "Vui lòng nhập mã coupon",
+      "couponApplied": "Áp dụng coupon thành công",
+      "invalidCoupon": "Coupon không hợp lệ",
+      "couponUnsupported": "Coupon chưa hỗ trợ trong demo",
+      "stockConfirm": "Hệ thống sẽ xác nhận tồn kho ở backend khi tạo đơn.",
+      "errorTitle": "Lỗi checkout",
+      "submitFailed": "Không thể tạo đơn hàng. Vui lòng thử lại.",
+      "orderSuccessTitle": "Đặt hàng thành công",
+      "orderSuccessBody": "Đơn {{orderId}} đã được tạo. Hệ thống sẽ gửi email xác nhận nếu backend email được bật.",
+      "orderFailedTitle": "Đặt hàng thất bại",
+      "orderFailedBody": "Đơn hàng chưa được tạo. Vui lòng thử lại.",
+      "createdSuccess": "Tạo đơn hàng thành công.",
+      "orderCode": "Mã đơn",
+      "status": "Trạng thái"
     }
   }
 }

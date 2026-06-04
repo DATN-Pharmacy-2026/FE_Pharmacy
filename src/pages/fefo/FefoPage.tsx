@@ -14,7 +14,7 @@ const FefoPage: React.FC = () => {
 
   const submit = async () => {
     if (!productId || quantity <= 0) {
-      setError('Vui long nhap product va so luong hop le');
+      setError('Vui lòng nhập product và số lượng hợp lệ');
       return;
     }
     try {
@@ -52,7 +52,7 @@ const FefoPage: React.FC = () => {
       </div>
       <AppButton data-testid='fefo-submit-button' onClick={submit}>Kiem tra FEFO</AppButton>
       {error && <ErrorState title='FEFO' message={error} />}
-      {insufficient && <div data-testid='fefo-insufficient-stock-alert' className='text-sm text-red-600'>Khong du ton kho cho FEFO</div>}
+      {insufficient && <div data-testid='fefo-insufficient-stock-alert' className='text-sm text-red-600'>Không đủ tồn kho cho FEFO</div>}
       {rows.length > 0 && <AppTable<FefoItem> tableTestId='fefo-result-table' columns={cols} data={rows} rowKey={(r) => `${r.batchId || r.batchCode || 'row'}`} />}
     </div>
   );

@@ -35,19 +35,19 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
       ? availabilityService.availabilityFor(product.id, selectedBranchId)
       : 'IN_STOCK';
     if (branchStatus === 'OUT_OF_STOCK') {
-      toast.push('San pham dang het hang tai chi nhanh da chon.', 'error');
+      toast.push('Sản phẩm dang het hang tai chi nhanh da chon.', 'error');
       return;
     }
     try {
       const updatedCart = await cartApi.addItem(product.id, 1);
       setCartFromResponse(updatedCart);
       if (product.requiresPrescription) {
-        toast.push('San pham can toa thuoc. Vui long cung cap toa khi checkout.', 'info');
+        toast.push('Sản phẩm cần toa thuốc. Vui lòng cung cấp toa khi checkout.', 'info');
       } else {
-        toast.push('Da them san pham vao gio.', 'success');
+        toast.push('Đã thêm sản phẩm vào giỏ.', 'success');
       }
     } catch {
-      toast.push('Khong the them vao gio hang.', 'error');
+      toast.push('Không thể thêm vào giỏ hàng.', 'error');
     }
   };
 
@@ -130,7 +130,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
     },
     {
       id: 'availability',
-      header: 'Ton kho',
+      header: 'Tồn kho',
       cell: (item) => (
         <ProductAvailabilityBadge
           status={item.status}
@@ -217,4 +217,3 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
 };
 
 export default ProductTable;
-

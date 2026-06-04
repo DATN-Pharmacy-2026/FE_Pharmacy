@@ -145,6 +145,7 @@ const AppRoutes: React.FC = () => {
 
         <Route path={ROUTE_PATHS.POS} element={<PosRoute><PosEntryPage /></PosRoute>} />
         <Route element={<ProtectedRoute><PosRoute><PosLayout /></PosRoute></ProtectedRoute>}>
+          <Route path={ROUTE_PATHS.POS_DASHBOARD} element={withPermissions(ROUTE_PATHS.POS_DASHBOARD, <DashboardPage />)} />
           <Route path={ROUTE_PATHS.POS_SELECT_BRANCH} element={withPermissions(ROUTE_PATHS.POS_SELECT_BRANCH, <PosSelectBranchPage />)} />
           <Route path={ROUTE_PATHS.POS_SALE} element={withPermissions(ROUTE_PATHS.POS_SALE, <PosSalePage />)} />
           <Route path={ROUTE_PATHS.POS_RECEIPTS} element={withPermissions(ROUTE_PATHS.POS_RECEIPTS, <PosReceiptsPage />)} />

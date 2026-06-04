@@ -11,6 +11,19 @@ export interface AppButtonProps extends React.ComponentProps<typeof Button> {
 
 export const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
   ({ children, loading, leftIcon, rightIcon, className, disabled, ...props }, ref) => {
+    if (props.asChild && !loading && !leftIcon && !rightIcon) {
+      return (
+        <Button
+          ref={ref}
+          className={cn(className)}
+          disabled={disabled}
+          {...props}
+        >
+          {children}
+        </Button>
+      );
+    }
+
     return (
       <Button
         ref={ref}

@@ -9,7 +9,7 @@ const StoreVerifyPage: React.FC = () => {
 
   const verify = async () => {
     if (!barcode.trim()) {
-      setError('Vui long nhap barcode/SKU');
+      setError('Vui lòng nhập barcode/SKU');
       return;
     }
     try {
@@ -26,7 +26,7 @@ const StoreVerifyPage: React.FC = () => {
     <div data-testid='store-verify-page' className='space-y-4'>
       <h1 className='text-2xl font-bold'>Xac minh barcode</h1>
       <div data-testid='barcode-verify-page' className='space-y-3'>
-        <input data-testid='barcode-input' className='border rounded px-3 py-2 w-full max-w-md' value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder='Nhap barcode/SKU' />
+        <input data-testid='barcode-input' className='border rounded px-3 py-2 w-full max-w-md' value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder='Nhập barcode/SKU' />
         <div className='flex gap-2'>
           <AppButton data-testid='barcode-submit-button' onClick={verify}>Xac minh</AppButton>
           <AppButton data-testid='barcode-reset-button' variant='outline' onClick={() => { setBarcode(''); setResult(null); setError(null); }}>Reset</AppButton>

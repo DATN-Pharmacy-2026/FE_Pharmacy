@@ -120,11 +120,11 @@ const CategoriesPage: React.FC = () => {
         <DialogContent data-testid="category-edit-dialog">
           <DialogHeader><DialogTitle>{editing ? 'Cap nhat danh muc' : 'Tao danh muc'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <AppInput label="Ten danh muc" value={name} onChange={(e) => setName(e.target.value)} />
+            <AppInput label="Tên danh mục" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <AppButton variant="ghost" onClick={() => setDialogOpen(false)}>Huy</AppButton>
-            <AppButton loading={submitting} onClick={() => void save()}>Luu</AppButton>
+            <AppButton variant="ghost" onClick={() => setDialogOpen(false)}>Hủy</AppButton>
+            <AppButton loading={submitting} onClick={() => void save()}>Lưu</AppButton>
           </div>
         </DialogContent>
       </Dialog>

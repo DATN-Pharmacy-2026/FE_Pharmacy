@@ -7,7 +7,7 @@ import { useSeo } from '@hooks/useSeo';
 import { EmptyState, LoadingState } from '@components/common';
 
 const StoresPage: React.FC = () => {
-  useSeo('He thong nha thuoc | PharmPlus', 'Tim chi nhanh gan ban va kiem tra tinh trang con hang.');
+  useSeo('Hệ thống nhà thuốc | PharmPlus', 'Tìm chi nhánh gần bạn va kiem tra tinh trang con hang.');
   const [searchParams] = useSearchParams();
   const productId = searchParams.get('productId') || '';
   const { selectedRegion, setSelectedRegion, selectedBranchId, setSelectedBranchId } = usePublicSession();
@@ -47,12 +47,12 @@ const StoresPage: React.FC = () => {
   return (
     <div data-testid="public-stores-page" className="space-y-4">
       <div className="glass-card rounded-2xl p-4">
-        <h1 className="text-2xl font-bold">Nha thuoc / Cua hang</h1>
-        <p className="mt-1 text-sm text-slate-600">Chon khu vuc de tim chi nhanh gan ban va uu tien chi nhanh con hang.</p>
+        <h1 className="text-2xl font-bold">Nhà thuốc / Cua hang</h1>
+        <p className="mt-1 text-sm text-slate-600">Chọn khu vực để tìm chi nhánh gần bạn và ưu tiên chi nhánh còn hàng.</p>
       </div>
       <div className="public-inline">
         <button type="button" className="public-location-trigger" onClick={() => setOpenLocationModal(true)}>
-          Chon khu vuc
+          Chọn khu vực
         </button>
         <select
           data-testid="public-store-region-filter"
@@ -60,11 +60,11 @@ const StoresPage: React.FC = () => {
           value={selectedRegion || 'all'}
           onChange={(e) => setSelectedRegion(e.target.value === 'all' ? '' : e.target.value)}
         >
-          <option value="all">Tat ca khu vuc</option>
+          <option value="all">Tất cả khu vực</option>
           <option value="hcm">TP.HCM</option>
           <option value="hn">Ha Noi</option>
-          <option value="dn">Da Nang</option>
-          <option value="other">Khu vuc khac</option>
+          <option value="dn">Đà Nẵng</option>
+          <option value="other">Khu vực khác</option>
         </select>
         <select
           data-testid="public-store-district-filter"
@@ -80,7 +80,7 @@ const StoresPage: React.FC = () => {
       {openLocationModal && (
         <div className="public-location-modal-backdrop" role="dialog" aria-modal="true">
           <div className="public-location-modal">
-            <h2 className="text-lg font-semibold text-slate-900">Chon khu vuc giao/nhan</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Chọn khu vực giao/nhan</h2>
             <p className="mt-1 text-sm text-slate-600">Thong tin nay giup uu tien chi nhanh con hang gan ban.</p>
             <div className="public-location-grid mt-3">
               <div>
@@ -90,15 +90,15 @@ const StoresPage: React.FC = () => {
                   value={selectedRegion || 'all'}
                   onChange={(e) => setSelectedRegion(e.target.value === 'all' ? '' : e.target.value)}
                 >
-                  <option value="all">Tat ca khu vuc</option>
+                  <option value="all">Tất cả khu vực</option>
                   <option value="hcm">TP.HCM</option>
                   <option value="hn">Ha Noi</option>
-                  <option value="dn">Da Nang</option>
-                  <option value="other">Khu vuc khac</option>
+                  <option value="dn">Đà Nẵng</option>
+                  <option value="other">Khu vực khác</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-600">Quan/Huyen</label>
+                <label className="mb-1 block text-xs text-slate-600">Quan/Hủyen</label>
                 <select
                   className="rounded border border-slate-300 bg-white px-2 py-1 text-sm"
                   value={selectedDistrict}
@@ -112,10 +112,10 @@ const StoresPage: React.FC = () => {
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" className="rounded border border-slate-300 px-3 py-2 text-sm" onClick={() => setOpenLocationModal(false)}>
-                Dong
+                Đóng
               </button>
               <button type="button" className="brand-btn rounded px-3 py-2 text-sm font-semibold" onClick={() => setOpenLocationModal(false)}>
-                Ap dung
+                Áp dụng
               </button>
             </div>
           </div>
@@ -123,7 +123,7 @@ const StoresPage: React.FC = () => {
       )}
       {productId && <div data-testid="public-nearest-branch-stock" className="alert alert--info">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</div>}
       {error && <div className="alert alert--warning">{error}</div>}
-      {loading ? <LoadingState message="Dang tai danh sach chi nhanh..." /> : (
+      {loading ? <LoadingState message="Đang tải danh sách chi nhánh..." /> : (
       <div data-testid="public-store-list" className="public-branch-list">
         {items.map((x) => (
           <div data-testid="public-store-card" key={x.id} className={`public-branch-card ${selectedBranchId === x.id ? 'border-sky-400' : ''}`}>
@@ -135,22 +135,22 @@ const StoresPage: React.FC = () => {
                 className="text-xs text-sky-700 underline"
                 onClick={() => setSelectedBranchId(x.id)}
               >
-                Chon chi nhanh nay
+                Chọn chi nhánh này
               </button>
             </div>
             <div className="text-sm text-slate-600">{x.address || '-'}</div>
             <div className="text-sm text-slate-600">{x.phone || '-'}</div>
             <div className="mt-2 flex flex-wrap gap-2">
-              <span className="public-branch-hours">Mo cua: 07:00 - 22:00</span>
+              <span className="public-branch-hours">Mở cửa: 07:00 - 22:00</span>
               {productId && <span className='public-branch-stock public-branch-stock--warning'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</span>}
             </div>
           </div>
         ))}
-        {items.length === 0 && !error && <EmptyState title="Chua co chi nhanh" description="Khong co du lieu chi nhanh cho khu vuc da chon." />}
+        {items.length === 0 && !error && <EmptyState title="Chưa có chi nhánh" description="Không có dữ liệu chi nhánh cho khu vực đã chọn." />}
       </div>
       )}
       <section className="public-pickup-selector">
-        <h2 className="text-sm font-semibold text-slate-900">Chon chi nhanh nhan hang</h2>
+        <h2 className="text-sm font-semibold text-slate-900">Chọn chi nhánh nhận hàng</h2>
         <p className="mt-1 text-xs text-slate-600">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</p>
         <select
           data-testid="public-pickup-branch-selector"
@@ -158,7 +158,7 @@ const StoresPage: React.FC = () => {
           value={selectedBranchId}
           onChange={(e) => setSelectedBranchId(e.target.value)}
         >
-          <option value="">Chon chi nhanh nhan</option>
+          <option value="">Chọn chi nhánh nhận</option>
           {items.map((branch) => (
             <option key={branch.id} value={branch.id}>{branch.name}</option>
           ))}

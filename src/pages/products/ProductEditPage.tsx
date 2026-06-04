@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { catalogService } from '@services/catalog/catalog.service';
-import { Product, CreateProductPayload } from '@services/catalog/catalog.types';
-import ProductForm from './components/ProductForm';
+import { Product } from '@services/catalog/catalog.types';
+import ProductForm, { ProductFormValues } from './components/ProductForm';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { Edit } from 'lucide-react';
 import { useToast } from '@stores/toast.store';
@@ -33,11 +33,19 @@ const ProductEditPage: React.FC = () => {
     }
   }, [id, navigate]);
 
-  const handleSubmit = async (data: CreateProductPayload) => {
+  const handleSubmit = async (data: ProductFormValues) => {
     if (!id) return;
     try {
       setIsUpdating(true);
-      await catalogService.updateProduct(id, data);
+      const { imageUrl, imageAlt, ...productPayload } = data;
+      const updatedProduct = await catalogService.updateProduct(id, productPayload);
+      if (imageUrl?.trim()) {
+        await catalogService.addProductImage(id, {
+          url: imageUrl.trim(),
+          alt: imageAlt?.trim() || updatedProduct.name,
+          sortOrder: 0,
+        });
+      }
       navigate(ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', id));
     } catch {
       toast.push('Thao tác thất bại. Vui lòng thử lại.', 'error');

@@ -9,12 +9,17 @@ import {
   ProductStatus,
 } from '@services/catalog/catalog.types';
 import { DOSAGE_FORMS, UNITS } from '@constants/product';
-import { Save, Info, Pill } from 'lucide-react';
+import { ImagePlus, Save, Info, Pill } from 'lucide-react';
 import { AppButton } from '@components/common';
+
+export interface ProductFormValues extends CreateProductPayload {
+  imageUrl?: string;
+  imageAlt?: string;
+}
 
 interface ProductFormProps {
   initialData?: Product;
-  onSubmit: (data: CreateProductPayload) => void;
+  onSubmit: (data: ProductFormValues) => void;
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -24,7 +29,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
 
-  const [formData, setFormData] = useState<CreateProductPayload>({
+  const [formData, setFormData] = useState<ProductFormValues>({
     categoryId: initialData?.categoryId || '',
     brandId: initialData?.brandId || '',
     sku: initialData?.sku || '',
@@ -40,6 +45,8 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
     unit: initialData?.unit || 'Box',
     basePrice: initialData?.basePrice || 0,
     status: (initialData?.status as ProductStatus) || 'DRAFT',
+    imageUrl: initialData?.images?.[0]?.url || '',
+    imageAlt: initialData?.images?.[0]?.alt || initialData?.name || '',
   });
 
   useEffect(() => {
@@ -190,6 +197,52 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
                   ))}
                 </select>
               </div>
+            </div>
+          </div>
+
+          <div className="bg-card p-6 rounded-2xl border border-border shadow-sm text-foreground">
+            <h3 className="text-lg font-bold text-foreground mb-6 flex items-center">
+              <ImagePlus size={20} className="mr-2 text-blue-600 dark:text-blue-400" />
+              Ảnh sản phẩm
+            </h3>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-muted-foreground mb-2">URL ảnh</label>
+                <input
+                  type="url"
+                  name="imageUrl"
+                  value={formData.imageUrl || ''}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground"
+                  placeholder="https://example.com/product.jpg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-muted-foreground mb-2">Mô tả ảnh</label>
+                <input
+                  type="text"
+                  name="imageAlt"
+                  value={formData.imageAlt || ''}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground"
+                  placeholder={formData.name || 'Tên sản phẩm'}
+                />
+              </div>
+
+              {formData.imageUrl ? (
+                <img
+                  src={formData.imageUrl}
+                  alt={formData.imageAlt || formData.name || 'Ảnh sản phẩm'}
+                  className="aspect-square w-full rounded-xl border border-border object-cover bg-muted/30"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="aspect-square w-full rounded-xl border border-dashed border-border bg-muted/30 flex items-center justify-center text-sm text-muted-foreground">
+                  Nhập URL để xem trước ảnh
+                </div>
+              )}
             </div>
           </div>
 

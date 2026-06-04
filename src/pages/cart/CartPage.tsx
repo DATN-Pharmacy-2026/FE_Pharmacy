@@ -12,7 +12,7 @@ import { prescriptionService } from '@services/public/prescription.service';
 import { useSeo } from '@hooks/useSeo';
 
 const CartPage: React.FC = () => {
-  useSeo('Gio hang | PharmPlus', 'Quan ly gio hang va kiem tra dieu kien dat hang.');
+  useSeo('Giỏ hàng | PharmPlus', 'Quản lý giỏ hàng và kiểm tra điều kiện đặt hàng.');
   const { push } = useToast();
   const { refreshCart, setCartFromResponse } = useCartState();
   const [cart, setCart] = useState<Cart | null>(null);
@@ -51,7 +51,7 @@ const CartPage: React.FC = () => {
       const data = await cartApi.updateItem(itemId, quantity);
       setCart(data);
       setCartFromResponse(data);
-      push('Da cap nhat so luong.', 'success');
+      push('Đã cập nhật số lượng.', 'success');
     } catch (e) {
       push(getErrorMessage(e), 'error');
     }
@@ -62,7 +62,7 @@ const CartPage: React.FC = () => {
       const data = await cartApi.removeItem(itemId);
       setCart(data);
       setCartFromResponse(data);
-      push('Da xoa san pham khoi gio.', 'success');
+      push('Đã xóa sản phẩm khỏi giỏ.', 'success');
     } catch (e) {
       push(getErrorMessage(e), 'error');
     }
@@ -73,7 +73,7 @@ const CartPage: React.FC = () => {
       await cartApi.clear();
       await loadCart();
       await refreshCart();
-      push('Da xoa gio hang.', 'success');
+      push('Đã xóa giỏ hàng.', 'success');
     } catch (e) {
       push(getErrorMessage(e), 'error');
     }
@@ -88,23 +88,23 @@ const CartPage: React.FC = () => {
   const requiresPrescription = items.some((item) => Boolean(item.product?.requiresPrescription));
   const missingPrescription = requiresPrescription && prescriptionDraft.length === 0;
 
-  if (isLoading) return <LoadingState message='Dang tai du lieu...' />;
+  if (isLoading) return <LoadingState message='Đang tải dữ liệu...' />;
 
   if (unsupported) {
     return (
       <div data-testid='public-cart-page' className='space-y-4'>
-        <h1 className='text-2xl font-bold'>Gio hang</h1>
-        <EmptyState title='Gio hang chua ho tro trong demo' description='Backend cart endpoint chua san sang.' />
+        <h1 className='text-2xl font-bold'>Giỏ hàng</h1>
+        <EmptyState title='Giỏ hàng chưa hỗ trợ trong demo' description='Backend cart endpoint chưa sẵn sàng.' />
       </div>
     );
   }
 
-  if (error) return <ErrorState title='Loi gio hang' message={error} retry={loadCart} />;
+  if (error) return <ErrorState title='Lỗi giỏ hàng' message={error} retry={loadCart} />;
 
   return (
     <div data-testid='public-cart-page' className='public-cart-page'>
       <div className='flex items-center justify-between'>
-        <h1 className='text-2xl font-bold'>Gio hang</h1>
+        <h1 className='text-2xl font-bold'>Giỏ hàng</h1>
         <AppButton
           data-testid='cart-clear-button'
           variant='outline'
@@ -112,17 +112,17 @@ const CartPage: React.FC = () => {
           onClick={() => setConfirmClear(true)}
           disabled={items.length === 0}
         >
-          Xoa tat ca
+          Xóa tất cả
         </AppButton>
       </div>
 
       {items.length === 0 ? (
-        <EmptyState title='Gio hang dang trong.' description='Hay them san pham tu trang san pham.' action={<Link to={ROUTE_PATHS.PRODUCTS}><AppButton>Tiep tuc mua</AppButton></Link>} />
+        <EmptyState title='Giỏ hàng đang trống.' description='Hãy thêm sản phẩm từ trang sản phẩm.' action={<Link to={ROUTE_PATHS.PRODUCTS}><AppButton>Tiếp tục mua</AppButton></Link>} />
       ) : (
         <div className='public-cart-layout'>
           <section className='public-cart-items'>
             <div className='border-b border-slate-200 px-3 py-3 text-xs text-slate-600'>
-              Kiem tra lai thong tin thuoc, lieu dung va chi nhanh nhan hang truoc khi thanh toan.
+              Kiểm tra lại thông tin thuốc, liều dùng và chi nhánh nhận hàng trước khi thanh toán.
             </div>
             <div data-testid='cart-items'>
               {items.map((item) => {
@@ -131,7 +131,7 @@ const CartPage: React.FC = () => {
                   <div key={item.id} data-testid='cart-item' className='public-cart-item'>
                     <div className='public-cart-item-thumb' />
                     <div>
-                      <div className='public-cart-item-title'>{item.productName || item.product?.name || 'San pham'}</div>
+                      <div className='public-cart-item-title'>{item.productName || item.product?.name || 'Sản phẩm'}</div>
                       <div className='public-cart-item-meta'>{item.sku || item.product?.sku || ''}</div>
                       <div className='mt-1 flex flex-wrap gap-2'>
                         <span className='stock-status stock-status--low-stock'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</span>
@@ -142,7 +142,7 @@ const CartPage: React.FC = () => {
                       <div className='public-cart-item-controls'>
                         <span className='text-sm font-semibold text-slate-800'>{formatCurrencyVnd(line)}</span>
                         <input data-testid='cart-quantity-input' className='public-qty-control rounded border px-2 py-1' type='number' min={1} value={item.quantity} onChange={(e) => updateQty(item.id, Number(e.target.value || 1))} />
-                        <button data-testid='cart-remove-button' className='public-remove-btn' onClick={() => removeItem(item.id)}>Xoa</button>
+                        <button data-testid='cart-remove-button' className='public-remove-btn' onClick={() => removeItem(item.id)}>Xóa</button>
                       </div>
                     </div>
                   </div>
@@ -152,13 +152,13 @@ const CartPage: React.FC = () => {
           </section>
 
           <aside className='public-cart-summary'>
-            <div data-testid='cart-total' className='font-bold text-lg'>Tong: {formatCurrencyVnd(total)}</div>
+            <div data-testid='cart-total' className='font-bold text-lg'>Tổng: {formatCurrencyVnd(total)}</div>
             <div className='public-cart-voucher'>
               <input
                 data-testid='cart-voucher-input'
                 value={voucherCode}
                 onChange={(e) => setVoucherCode(e.target.value)}
-                placeholder='Nhap ma voucher'
+                placeholder='Nhập mã voucher'
               />
               <AppButton
                 data-testid='cart-apply-voucher-button'
@@ -166,7 +166,7 @@ const CartPage: React.FC = () => {
                 className='public-cart-apply-btn'
                 onClick={() => push('Voucher se duoc ap dung o buoc checkout.', 'info')}
               >
-                Ap dung
+                Áp dụng
               </AppButton>
             </div>
             <div className='mt-3'>
@@ -179,13 +179,13 @@ const CartPage: React.FC = () => {
                   if (items.length === 0 || missingPrescription) e.preventDefault();
                 }}
               >
-                Thanh toan
+                Thanh toán
               </Link>
             </div>
 
             {requiresPrescription && (
               <div data-testid='cart-prescription-warning' className='alert alert--warning mt-3 space-y-2'>
-                <p>Gio hang co thuoc ke don. Vui long tai toa thuoc truoc khi dat hang.</p>
+                <p>Giỏ hàng có thuốc kê đơn. Vui lòng tải toa thuốc trước khi đặt hàng.</p>
                 <input
                   data-testid='cart-prescription-upload-input'
                   type='file'
@@ -205,7 +205,7 @@ const CartPage: React.FC = () => {
                           className='btn btn--ghost text-red-600'
                           onClick={() => setPrescriptionDraft(prescriptionService.removeDraftFile(item.id))}
                         >
-                          Xoa
+                          Xóa
                         </button>
                       </div>
                     ))}
@@ -222,9 +222,9 @@ const CartPage: React.FC = () => {
         isOpen={confirmClear}
         onClose={() => setConfirmClear(false)}
         onConfirm={async () => { await clearCart(); setConfirmClear(false); }}
-        title='Xac nhan xoa gio hang?'
+        title='Xác nhận xóa giỏ hàng?'
         description='Thao tac nay khong the hoan tac.'
-        cancelText='Huy'
+        cancelText='Hủy'
         confirmText='Xac nhan'
         variant='danger'
       />
@@ -233,4 +233,3 @@ const CartPage: React.FC = () => {
 };
 
 export default CartPage;
-

@@ -16,6 +16,7 @@
   "goodsReceipts": "Phiếu nhập kho",
   "stockTransfers": "Chuyển kho",
   "pos": "Bán hàng POS",
+  "switchBranch": "Đổi chi nhánh",
   "posSale": "Bán hàng POS",
   "posOrders": "Đơn POS / Đơn bán tại quầy",
   "posPayments": "Thanh toán POS",

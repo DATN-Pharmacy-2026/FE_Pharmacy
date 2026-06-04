@@ -16,7 +16,7 @@ const ReportDetailPage: React.FC = () => {
       setItem(data);
       setError(null);
     } catch {
-      setError('Khong tai duoc chi tiet report.');
+      setError('Không tải được chi tiết report.');
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ const ReportDetailPage: React.FC = () => {
           <div>Created: {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : '-'}</div>
         </div>
         <AppButton data-testid='report-process-button' className='mt-3' onClick={async () => { await reportApi.process(item.id); await load(); }}>Process</AppButton>
-        {item.exportUrl && <a data-testid='report-export-link' className='underline text-sm ml-3' href={item.exportUrl} target='_blank' rel='noreferrer'>Tai export</a>}
+        {item.exportUrl && <a data-testid='report-export-link' className='underline text-sm ml-3' href={item.exportUrl} target='_blank' rel='noreferrer'>Tải export</a>}
       </AppCard>
     </div>
   );

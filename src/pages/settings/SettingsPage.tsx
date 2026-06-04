@@ -138,7 +138,7 @@ const SettingsPage: React.FC = () => {
           <div className='flex items-center gap-2'>
             <Lock size={16} />
             <p data-testid='settings-readonly-notice' className='text-sm'>
-              Ban chi co quyen xem. Cac field nhay cam duoc an va tat ca hanh dong sua/luu bi vo hieu hoa.
+              Bạn chỉ có quyền xem. Các field nhạy cảm được ẩn và tất cả hành động sửa/lưu bị vô hiệu hóa.
             </p>
           </div>
         </AppCard>
@@ -146,7 +146,7 @@ const SettingsPage: React.FC = () => {
 
       <div className='grid grid-cols-1 gap-3 md:grid-cols-3'>
         <AppCard className='p-4'>
-          <p className='text-sm text-muted-foreground'>Tong settings</p>
+          <p className='text-sm text-muted-foreground'>Tổng settings</p>
           <p className='text-2xl font-bold text-foreground'>{stats.total}</p>
         </AppCard>
         <AppCard className='p-4'>

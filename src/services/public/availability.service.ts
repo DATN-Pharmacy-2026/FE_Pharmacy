@@ -43,7 +43,7 @@ export const availabilityService = {
 };
 
 export const toAvailabilityLabel = (status: BranchAvailabilityStatus): string => {
-  if (status === 'OUT_OF_STOCK') return 'Het hang';
+  if (status === 'OUT_OF_STOCK') return 'Hết hàng';
   if (status === 'LOW_STOCK') return 'Sap het';
-  return 'Con hang';
+  return 'Còn hàng';
 };

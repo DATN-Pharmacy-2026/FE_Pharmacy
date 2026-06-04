@@ -36,7 +36,7 @@ const normalizeEnumValue = (value?: string | null): string => {
 export const formatPaymentMethod = (value?: string | null): string => {
   const method = normalizeEnumValue(value);
   if (!method) return '-';
-  if (method === 'COD' || method === 'CASH_ON_DELIVERY') return 'Thanh toan khi nhan hang';
+  if (method === 'COD' || method === 'CASH_ON_DELIVERY') return 'Thanh toán khi nhan hang';
   if (method === 'BANK_TRANSFER') return 'Chuyen khoan ngan hang';
   if (method === 'VNPAY') return 'VNPAY';
   if (method === 'MOMO') return 'MoMo';
@@ -47,9 +47,9 @@ export const formatPaymentStatus = (value?: string | null): string => {
   const status = normalizeEnumValue(value);
   if (!status) return '-';
   if (status === 'PENDING') return 'Cho xu ly';
-  if (status === 'PAID' || status === 'COMPLETED' || status === 'SUCCESS') return 'Da thanh toan';
+  if (status === 'PAID' || status === 'COMPLETED' || status === 'SUCCESS') return 'Đã thanh toán';
   if (status === 'FAILED') return 'That bai';
-  if (status === 'CANCELLED' || status === 'CANCELED') return 'Da huy';
-  if (status === 'REFUNDED') return 'Da hoan tien';
+  if (status === 'CANCELLED' || status === 'CANCELED') return 'Đã hủy';
+  if (status === 'REFUNDED') return 'Đã hoàn tiền';
   return getStatusLabel(status);
 };

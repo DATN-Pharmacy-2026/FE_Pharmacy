@@ -331,14 +331,14 @@ const POSPage: React.FC = () => {
   const addProduct = (product: Product) => {
     const available = productAvailableMap[product.id];
     if (available !== undefined && available <= 0) {
-      push('San pham da het hang tai kho dang chon.', 'error');
+      push('Sản phẩm da het hang tai kho dang chon.', 'error');
       return;
     }
     setCartItems((prev) => {
       const found = prev.find((item) => item.productId === product.id);
       if (found) {
         if (available !== undefined && found.quantity >= available) {
-          push(`So luong toi da co the ban: ${available}`, 'error');
+          push(`Số lượng toi da co the ban: ${available}`, 'error');
           return prev;
         }
         return prev.map((item) =>
@@ -367,7 +367,7 @@ const POSPage: React.FC = () => {
     const available = productAvailableMap[productId];
     const nextQty = available !== undefined ? Math.min(validQty, Math.max(available, 1)) : validQty;
     if (available !== undefined && validQty > available) {
-      push(`So luong toi da co the ban: ${available}`, 'error');
+      push(`Số lượng toi da co the ban: ${available}`, 'error');
     }
     setCartItems((prev) =>
       prev.map((item) =>
@@ -448,7 +448,7 @@ const POSPage: React.FC = () => {
     ];
     saveHeldCarts(next);
     resetCurrentCartState();
-    push('Da luu don tam.', 'success');
+    push('Đã lưu đơn tạm.', 'success');
   };
 
   const restoreHeldCart = (id: string) => {
@@ -565,7 +565,7 @@ const POSPage: React.FC = () => {
       const message = getErrorMessage(error);
       const normalized = (message || '').toLowerCase();
       if (normalized.includes('no open pos session')) {
-        const shiftMessage = 'Chua mo ca ban. Vui long mo ca truoc khi ban hang.';
+        const shiftMessage = 'Chưa mở ca bán. Vui lòng mở ca trước khi bán hàng.';
         setSaleError(shiftMessage);
         push('Chuyen sang man hinh ca ban de mo ca.', 'info');
         navigate(ROUTE_PATHS.POS_SHIFT);
@@ -588,14 +588,14 @@ const POSPage: React.FC = () => {
   return (
     <div data-testid='pos-sale-page' className='pos-detail-page'>
       <div className='pos-detail-topbar'>
-        <div className='pos-detail-tab is-active'>Hoa don 1</div>
+        <div className='pos-detail-tab is-active'>Hóa đơn 1</div>
         <button className='pos-detail-tab-add' onClick={resetCurrentCartState}>+</button>
       </div>
 
       <AppCard className='pos-detail-shell'>
         <div className='pos-detail-form-grid'>
           <label className='pos-detail-field pos-customer-field'>
-            <span>Tim khach hang</span>
+            <span>Tìm khách hàng</span>
             <input
               className={inputClass}
               value={customerName}
@@ -608,9 +608,9 @@ const POSPage: React.FC = () => {
             />
             {showCustomerSuggest && (
               <div className='pos-customer-suggest'>
-                {isLoadingCustomerSuggest && <div className='pos-customer-suggest-item muted'>Dang tim...</div>}
+                {isLoadingCustomerSuggest && <div className='pos-customer-suggest-item muted'>Đang tìm...</div>}
                 {!isLoadingCustomerSuggest && customerSuggestions.length === 0 && (
-                  <div className='pos-customer-suggest-item muted'>Khong co khach hang phu hop</div>
+                  <div className='pos-customer-suggest-item muted'>Không có khách hàng phù hợp</div>
                 )}
                 {!isLoadingCustomerSuggest &&
                   customerSuggestions.map((user) => (
@@ -630,29 +630,29 @@ const POSPage: React.FC = () => {
           </label>
           <label className='pos-detail-field small'><span>Diem</span><input className={inputClass} value='1' readOnly /></label>
           <label className='pos-detail-field'><span>Diem</span><input className={inputClass} value={loyaltyPoints} onChange={(e) => setLoyaltyPoints(e.target.value)} /></label>
-          <label className='pos-detail-field'><span>So phieu</span><input className={inputClass} value={manualOrderNo || saleSuccess?.orderId || ''} onChange={(e) => setManualOrderNo(e.target.value)} /></label>
-          <label className='pos-detail-field'><span>Ngay ban</span><input className={inputClass} value={new Date().toLocaleString('vi-VN')} readOnly /></label>
+          <label className='pos-detail-field'><span>Số phiếu</span><input className={inputClass} value={manualOrderNo || saleSuccess?.orderId || ''} onChange={(e) => setManualOrderNo(e.target.value)} /></label>
+          <label className='pos-detail-field'><span>Ngày bán</span><input className={inputClass} value={new Date().toLocaleString('vi-VN')} readOnly /></label>
           <label className='pos-detail-field'><span>HTTT</span><input className={inputClass} value={paymentMethod} readOnly /></label>
           <label className='pos-detail-field'><span>Nguoi ban</span><input className={inputClass} value='Duoc si POS' readOnly /></label>
         </div>
         <div className='pos-detail-form-grid' style={{ marginTop: 8 }}>
-          <label className='pos-detail-field'><span>Bac si ke don</span><input className={inputClass} value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder='Nhap ten bac si' /></label>
+          <label className='pos-detail-field'><span>Bác sĩ kê đơn</span><input className={inputClass} value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder='Nhập tên bác sĩ' /></label>
           <label className='pos-detail-field'><span>Loai gia</span>
             <select className={inputClass} value={priceTier} onChange={(e) => setPriceTier(e.target.value)}>
-              <option value='RETAIL'>Ban le</option>
-              <option value='WHOLESALE'>Ban buon</option>
+              <option value='RETAIL'>Bán lẻ</option>
+              <option value='WHOLESALE'>Bán buôn</option>
               <option value='INSURANCE'>Bao hiem</option>
             </select>
           </label>
           <label className='pos-detail-field'><span>Kenh ban</span>
             <select className={inputClass} value={saleChannel} onChange={(e) => setSaleChannel(e.target.value)}>
-              <option value='OFFLINE_COUNTER'>Tai quay</option>
-              <option value='PHONE_ORDER'>Dien thoai</option>
+              <option value='OFFLINE_COUNTER'>Tại quầy</option>
+              <option value='PHONE_ORDER'>Điện thoại</option>
               <option value='SOCIAL_CHAT'>Zalo/Facebook</option>
             </select>
           </label>
           <label className='pos-detail-field'><span>VAT %</span><input className={inputClass} type='number' min={0} value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} /></label>
-          <label className='pos-detail-field'><span>Ma tham chieu TT</span><input className={inputClass} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder='VD: MomoRef...' /></label>
+          <label className='pos-detail-field'><span>Mã tham chiếu TT</span><input className={inputClass} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder='VD: MomoRef...' /></label>
           <label className='pos-detail-field'><span>Chi dan / ghi chu BS</span><input className={inputClass} value={doctorNote} onChange={(e) => setDoctorNote(e.target.value)} placeholder='Lieu dung, canh bao...' /></label>
         </div>
 
@@ -667,7 +667,7 @@ const POSPage: React.FC = () => {
               onFocus={() => results.length && setShowProductSuggest(true)}
               onBlur={() => setTimeout(() => setShowProductSuggest(false), 120)}
               onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-              placeholder='Tim kiem san pham (F3)'
+              placeholder='Tìm kiếm sản phẩm (F3)'
             />
           </div>
           <div className='pos-detail-field'>
@@ -679,20 +679,20 @@ const POSPage: React.FC = () => {
               onFocus={() => results.length && setShowProductSuggest(true)}
               onBlur={() => setTimeout(() => setShowProductSuggest(false), 120)}
               onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-              placeholder='Ma vach / SKU'
+              placeholder='Mã vạch / SKU'
             />
           </div>
           <input className={inputClass} value={cartItems[0]?.quantity || 1} readOnly />
           <input className={inputClass} value={cartItems[0]?.unitPrice || ''} readOnly />
-          <AppButton data-testid='pos-product-search-button' onClick={() => void searchProducts()} loading={isSearching}>Tim don thuoc</AppButton>
+          <AppButton data-testid='pos-product-search-button' onClick={() => void searchProducts()} loading={isSearching}>Tìm đơn thuốc</AppButton>
           <AppButton variant='outline' onClick={holdCurrentCart}>Giu don</AppButton>
         </div>
 
         {showProductSuggest && (
           <div className='pos-product-suggest'>
-            {isLoadingProductSuggest && <div className='pos-customer-suggest-item muted'>Dang tim...</div>}
+            {isLoadingProductSuggest && <div className='pos-customer-suggest-item muted'>Đang tìm...</div>}
             {!isLoadingProductSuggest && results.length === 0 && (
-              <div className='pos-customer-suggest-item muted'>Khong co san pham phu hop</div>
+              <div className='pos-customer-suggest-item muted'>Không có sản phẩm phù hợp</div>
             )}
             {!isLoadingProductSuggest &&
               results.map((product) => (
@@ -704,7 +704,7 @@ const POSPage: React.FC = () => {
                   onClick={() => pickProduct(product)}
                 >
                   <span>{product.name}</span>
-                  <small>{product.barcode || product.sku || '-'} | Ton: {productAvailableMap[product.id] ?? 0}</small>
+                  <small>{product.barcode || product.sku || '-'} | Tồn: {productAvailableMap[product.id] ?? 0}</small>
                 </button>
               ))}
           </div>
@@ -724,16 +724,16 @@ const POSPage: React.FC = () => {
           <table className='pos-detail-table'>
             <thead>
               <tr>
-                <th>Ma SP</th>
-                <th>Ten san pham</th>
+                <th>Mã SP</th>
+                <th>Tên sản phẩm</th>
                 <th>DVT</th>
-                <th>So luong</th>
+                <th>Số lượng</th>
                 <th>Gia ban</th>
-                <th>Tong tien</th>
+                <th>Tổng tien</th>
                 <th>%CK</th>
                 <th>Chiet khau</th>
                 <th>Con lai</th>
-                <th>Xoa</th>
+                <th>Xóa</th>
               </tr>
             </thead>
             <tbody>
@@ -754,7 +754,7 @@ const POSPage: React.FC = () => {
                   <td>{discountType === 'PERCENT' ? discountValue || 0 : 0}</td>
                   <td>{formatCurrencyVnd(discountType === 'AMOUNT' ? Number(discountValue || 0) : (item.subtotal * Number(discountValue || 0)) / 100)}</td>
                   <td>{formatCurrencyVnd(Math.max(0, item.subtotal - (discountType === 'AMOUNT' ? Number(discountValue || 0) : (item.subtotal * Number(discountValue || 0)) / 100)))}</td>
-                  <td><button data-testid='pos-cart-remove-button' className='pos-delete' onClick={() => removeItem(item.productId)}>Xoa</button></td>
+                  <td><button data-testid='pos-cart-remove-button' className='pos-delete' onClick={() => removeItem(item.productId)}>Xóa</button></td>
                 </tr>
               ))}
             </tbody>
@@ -764,10 +764,10 @@ const POSPage: React.FC = () => {
         <div className='pos-detail-bottom'>
           <div className='pos-bottom-fields'>
             <input className={inputClass} placeholder='Chiet khau / ghi chu' value={orderNote} onChange={(e) => setOrderNote(e.target.value)} />
-            <div className='pos-summary-box'>Tong tien: {formatCurrencyVnd(total)}</div>
+            <div className='pos-summary-box'>Tổng tien: {formatCurrencyVnd(total)}</div>
             <div className='pos-summary-box'>Giam: {formatCurrencyVnd(discountAmount)}</div>
             <div className='pos-summary-box'>VAT: {formatCurrencyVnd(taxTotal)}</div>
-            <div className='pos-summary-box strong'>Tien phai thu: {formatCurrencyVnd(payableTotal)}</div>
+            <div className='pos-summary-box strong'>Tiền phải thu: {formatCurrencyVnd(payableTotal)}</div>
             <input
               data-testid='pos-cash-received-input'
               className={inputClass}
@@ -777,7 +777,7 @@ const POSPage: React.FC = () => {
               onChange={(e) => setCashReceived(e.target.value.replace(/[^\d]/g, ''))}
               placeholder='Khach dua (VD: 1.000.000)'
             />
-            <div data-testid='pos-change-amount' className='pos-summary-box'>Tien thua: {formatCurrencyVnd(changeAmount)}</div>
+            <div data-testid='pos-change-amount' className='pos-summary-box'>Tiền thừa: {formatCurrencyVnd(changeAmount)}</div>
           </div>
 
           <div className='pos-flags-row'>
@@ -795,8 +795,8 @@ const POSPage: React.FC = () => {
               ))}
             </div>
             <div className='pos-main-actions'>
-              <AppButton data-testid='pos-cart-clear-button' variant='outline' onClick={() => setConfirmClear(true)}>Xoa gio</AppButton>
-              <AppButton data-testid='pos-submit-sale-button' onClick={() => void submitSale()} loading={isSubmitting}>Luu & In (F7)</AppButton>
+              <AppButton data-testid='pos-cart-clear-button' variant='outline' onClick={() => setConfirmClear(true)}>Xóa giỏ</AppButton>
+              <AppButton data-testid='pos-submit-sale-button' onClick={() => void submitSale()} loading={isSubmitting}>Lưu & In (F7)</AppButton>
             </div>
           </div>
         </div>
@@ -807,7 +807,7 @@ const POSPage: React.FC = () => {
               <div key={held.id} className='pos-held-item'>
                 <span>{held.name}</span>
                 <button onClick={() => restoreHeldCart(held.id)}>Mo</button>
-                <button onClick={() => removeHeldCart(held.id)}>Xoa</button>
+                <button onClick={() => removeHeldCart(held.id)}>Xóa</button>
               </div>
             ))}
           </div>

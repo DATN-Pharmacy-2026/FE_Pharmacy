@@ -139,6 +139,16 @@ export const MOCK_PRODUCTS: Product[] = [
       createdAt: '2024-01-01T00:00:00.000Z',
       updatedAt: '2024-01-01T00:00:00.000Z',
     },
+    images: [
+      {
+        id: 'prod-img-1',
+        productId: 'prod-1',
+        url: 'https://placehold.co/600x600/eef7ff/0f766e/png?text=Paracetamol%20500mg',
+        alt: 'Paracetamol 500mg',
+        sortOrder: 0,
+        createdAt: '2024-01-15T08:00:00.000Z',
+      },
+    ],
   },
   {
     id: 'prod-2',
@@ -177,6 +187,16 @@ export const MOCK_PRODUCTS: Product[] = [
       createdAt: '2024-01-01T00:00:00.000Z',
       updatedAt: '2024-01-01T00:00:00.000Z',
     },
+    images: [
+      {
+        id: 'prod-img-2',
+        productId: 'prod-2',
+        url: 'https://placehold.co/600x600/eef7ff/0f766e/png?text=Vitamin%20C%201000mg',
+        alt: 'Vitamin C 1000mg',
+        sortOrder: 0,
+        createdAt: '2024-02-01T08:00:00.000Z',
+      },
+    ],
   },
   {
     id: 'prod-3',
@@ -215,6 +235,16 @@ export const MOCK_PRODUCTS: Product[] = [
       createdAt: '2024-01-01T00:00:00.000Z',
       updatedAt: '2024-01-01T00:00:00.000Z',
     },
+    images: [
+      {
+        id: 'prod-img-3',
+        productId: 'prod-3',
+        url: 'https://placehold.co/600x600/eef7ff/0f766e/png?text=Blood%20Pressure%20Monitor',
+        alt: 'Blood Pressure Monitor',
+        sortOrder: 0,
+        createdAt: '2024-03-01T08:00:00.000Z',
+      },
+    ],
   },
   {
     id: 'prod-4',
@@ -253,6 +283,16 @@ export const MOCK_PRODUCTS: Product[] = [
       createdAt: '2024-01-01T00:00:00.000Z',
       updatedAt: '2024-01-01T00:00:00.000Z',
     },
+    images: [
+      {
+        id: 'prod-img-4',
+        productId: 'prod-4',
+        url: 'https://placehold.co/600x600/eef7ff/0f766e/png?text=Saline%20Nasal%20Spray',
+        alt: 'Saline Nasal Spray',
+        sortOrder: 0,
+        createdAt: '2024-02-15T08:00:00.000Z',
+      },
+    ],
   },
   {
     id: 'prod-5',
@@ -291,5 +331,15 @@ export const MOCK_PRODUCTS: Product[] = [
       createdAt: '2024-01-01T00:00:00.000Z',
       updatedAt: '2024-01-01T00:00:00.000Z',
     },
+    images: [
+      {
+        id: 'prod-img-5',
+        productId: 'prod-5',
+        url: 'https://placehold.co/600x600/eef7ff/0f766e/png?text=Amoxicillin%20500mg',
+        alt: 'Amoxicillin 500mg',
+        sortOrder: 0,
+        createdAt: '2024-01-20T08:00:00.000Z',
+      },
+    ],
   },
 ];

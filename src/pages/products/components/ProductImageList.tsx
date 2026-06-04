@@ -1,9 +1,60 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { ProductImage } from '@services/catalog/catalog.types';
+import { AppButton } from '@components/common';
 
 interface ProductImageListProps {
   images: ProductImage[];
 }
+
+const galleryStyles = {
+  root: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 16,
+    alignItems: 'center',
+    width: '100%',
+  },
+  main: {
+    display: 'block',
+    width: '100%',
+    maxWidth: 430,
+    height: 'auto',
+    aspectRatio: '1 / 1',
+    objectFit: 'contain',
+    borderRadius: 12,
+    background: '#fff',
+  },
+  empty: {
+    width: '100%',
+    maxWidth: 430,
+    aspectRatio: '1 / 1',
+    borderRadius: 12,
+    background: '#f1f5f9',
+  },
+  thumbs: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+    gap: 10,
+    width: '100%',
+  },
+  thumbButton: {
+    minHeight: 0,
+    border: '1px solid #e2e8f0',
+    borderRadius: 10,
+    background: '#fff',
+    padding: 4,
+  },
+  activeThumbButton: {
+    border: '1px solid #0f62fe',
+    boxShadow: '0 0 0 1px #0f62fe',
+  },
+  thumbImage: {
+    width: '100%',
+    height: 'auto',
+    aspectRatio: '1 / 1',
+    objectFit: 'contain',
+  },
+} satisfies Record<string, React.CSSProperties>;
 
 const ProductImageList: React.FC<ProductImageListProps> = ({ images }) => {
   const sortedImages = useMemo(() => [...images].sort((a, b) => a.sortOrder - b.sortOrder), [images]);
@@ -12,34 +63,37 @@ const ProductImageList: React.FC<ProductImageListProps> = ({ images }) => {
 
   if (!sortedImages.length) {
     return (
-      <div data-testid="public-product-gallery" className="rounded-2xl border bg-white p-6">
-        <div className="aspect-[4/3] w-full rounded-xl bg-slate-100" />
-        <p className="mt-3 text-sm text-slate-500">San pham chua co hinh anh.</p>
+      <div data-testid="public-product-gallery" className="product-detail-gallery">
+        <div className="product-detail-gallery__empty" style={galleryStyles.empty} />
+        <p>Sản phẩm chưa có hình ảnh.</p>
       </div>
     );
   }
 
   return (
-    <div data-testid="public-product-gallery" className="rounded-2xl border bg-white p-4">
+    <div data-testid="public-product-gallery" className="product-detail-gallery" style={galleryStyles.root}>
       <img
         data-testid="public-product-main-image"
         src={activeImage.url}
-        alt={activeImage.alt || 'product image'}
+        alt={activeImage.alt || 'Ảnh sản phẩm'}
         loading="lazy"
         decoding="async"
-        className="aspect-[4/3] w-full rounded-xl object-cover"
+        className="product-detail-gallery__main"
+        style={galleryStyles.main}
       />
-      <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
+      <div className="product-detail-gallery__thumbs" style={galleryStyles.thumbs}>
         {sortedImages.map((image, index) => (
-          <button
+          <AppButton
             key={image.id}
             type="button"
+            variant="outline"
             data-testid="public-product-thumbnail"
             onClick={() => setActiveIndex(index)}
-            className={`overflow-hidden rounded border ${index === activeIndex ? 'border-sky-500' : 'border-slate-200'}`}
+            className={index === activeIndex ? 'active' : ''}
+            style={index === activeIndex ? { ...galleryStyles.thumbButton, ...galleryStyles.activeThumbButton } : galleryStyles.thumbButton}
           >
-            <img src={image.url} alt={image.alt || `thumbnail-${index + 1}`} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
-          </button>
+            <img src={image.url} alt={image.alt || `Ảnh ${index + 1}`} loading="lazy" decoding="async" style={galleryStyles.thumbImage} />
+          </AppButton>
         ))}
       </div>
     </div>
@@ -47,3 +101,5 @@ const ProductImageList: React.FC<ProductImageListProps> = ({ images }) => {
 };
 
 export default ProductImageList;
+
+

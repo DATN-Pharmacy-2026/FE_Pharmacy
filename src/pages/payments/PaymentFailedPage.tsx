@@ -8,7 +8,7 @@ import { userNotificationService } from '@services/public/user-notification.serv
 import { useSeo } from '@hooks/useSeo';
 
 const PaymentFailedPage: React.FC = () => {
-  useSeo('Thanh toan that bai | PharmPlus', 'Giao dich thanh toan chua thanh cong, ban co the thu lai.');
+  useSeo('Thanh toán that bai | PharmPlus', 'Giao dịch thanh toán chưa thành công, bạn có thể thử lại.');
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('orderId') || '';
   const [viewStatus, setViewStatus] = useState<'LOADING' | 'PAID' | 'PENDING' | 'FAILED' | 'UNKNOWN'>('LOADING');
@@ -30,8 +30,8 @@ const PaymentFailedPage: React.FC = () => {
         else setViewStatus('UNKNOWN');
         if (hasFailed) {
           userNotificationService.push({
-            title: 'Thanh toan that bai',
-            message: `Thanh toan cho don ${orderId} that bai. Ban co the thu lai.`,
+            title: 'Thanh toán that bai',
+            message: `Thanh toán cho don ${orderId} thất bại. Bạn có thể thử lại.`,
             type: 'PAYMENT',
           });
         }
@@ -43,14 +43,14 @@ const PaymentFailedPage: React.FC = () => {
 
   return (
     <div data-testid="payment-failed-page" className="space-y-4">
-      <h1 className="text-2xl font-bold">Thanh toan that bai</h1>
+      <h1 className="text-2xl font-bold">Thanh toán that bai</h1>
       <AppCard>
-        {viewStatus === 'LOADING' && <p className="text-sm text-slate-600">Dang xac minh thanh toan...</p>}
-        {viewStatus === 'FAILED' && <p className="text-sm text-rose-700">Giao dich chua thanh cong. Ban co the thu lai.</p>}
-        {viewStatus === 'PAID' && <p className="text-sm text-emerald-700">Backend da ghi nhan thanh toan thanh cong. Vui long xem chi tiet don hang.</p>}
-        {viewStatus === 'PENDING' && <p className="text-sm text-amber-700">Dang xac minh thanh toan. Vui long kiem tra lai sau.</p>}
-        {viewStatus === 'UNKNOWN' && <p className="text-sm text-slate-600">Khong xac minh duoc trang thai thanh toan hien tai.</p>}
-        {orderId && <p className="mt-2 text-sm">Ma don: {orderId}</p>}
+        {viewStatus === 'LOADING' && <p className="text-sm text-slate-600">Đang xác minh thanh toán...</p>}
+        {viewStatus === 'FAILED' && <p className="text-sm text-rose-700">Giao dịch chưa thành công. Bạn có thể thử lại.</p>}
+        {viewStatus === 'PAID' && <p className="text-sm text-emerald-700">Backend đã ghi nhận thanh toán thành công. Vui lòng xem chi tiết đơn hàng.</p>}
+        {viewStatus === 'PENDING' && <p className="text-sm text-amber-700">Đang xác minh thanh toán. Vui lòng kiểm tra lại sau.</p>}
+        {viewStatus === 'UNKNOWN' && <p className="text-sm text-slate-600">Không xác minh được trạng thái thanh toán hiện tại.</p>}
+        {orderId && <p className="mt-2 text-sm">Mã đơn: {orderId}</p>}
         <div className="mt-4 flex gap-2">
           {orderId && <Link to={ROUTE_PATHS.MY_ORDER_DETAIL.replace(':id', orderId)}><AppButton>Thu lai thanh toan</AppButton></Link>}
           <Link to={ROUTE_PATHS.MY_ORDERS}><AppButton variant="outline">Ve danh sach don</AppButton></Link>

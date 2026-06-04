@@ -205,7 +205,7 @@ const PurchaseOrdersPage: React.FC = () => {
     try {
       setActioningId(order.id);
       await purchaseOrderApi.remove(order.id);
-      push('Da rut/huy phieu mua.', 'success');
+      push('Đã rút/hủy phiếu mua.', 'success');
       await load();
     } catch (e: any) {
       push(toVietnameseApiError(e, 'Rut/huy phieu mua that bai.'), 'error');
@@ -244,7 +244,7 @@ const PurchaseOrdersPage: React.FC = () => {
                 Duyet
               </AppButton>
               <AppButton size='sm' variant='ghost' disabled={busy} onClick={() => void cancelOrder(item)}>
-                Tu choi/Huy
+                Tu choi/Hủy
               </AppButton>
             </div>
           );

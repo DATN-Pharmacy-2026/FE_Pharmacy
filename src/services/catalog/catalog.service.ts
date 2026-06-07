@@ -25,6 +25,18 @@ const USE_MOCKS =
 
 import { MOCK_CATEGORIES, MOCK_BRANDS, MOCK_PRODUCTS } from './catalog.mock';
 
+const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000')
+  .replace(/\/api\/?$/, '')
+  .replace(/\/+$/, '');
+
+const readFileAsDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Không thể đọc file ảnh.'));
+    reader.readAsDataURL(file);
+  });
+
 // ── Helper: client-side pagination for mock data ─────────────────────────────
 function paginateMock<T>(
   items: T[],
@@ -233,6 +245,17 @@ export const catalogService = {
   createProduct: async (payload: CreateProductPayload): Promise<Product> => {
     const response = await apiClient.post<Product>('/products', payload);
     return unwrapResponse<Product>(response.data);
+  },
+
+  uploadProductImage: async (file: File): Promise<string> => {
+    const data = await readFileAsDataUrl(file);
+    const response = await apiClient.post<{ url: string }>('/uploads/product-images', {
+      fileName: file.name,
+      mimeType: file.type,
+      data,
+    });
+    const uploaded = unwrapResponse<{ url: string }>(response.data);
+    return uploaded.url.startsWith('http') ? uploaded.url : `${API_ORIGIN}${uploaded.url}`;
   },
 
   addProductImage: async (productId: string, payload: CreateProductImagePayload): Promise<ProductImage> => {

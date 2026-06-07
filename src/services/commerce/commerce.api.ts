@@ -152,6 +152,7 @@ export const checkoutApi = {
       {
         cartId: payload.cartId,
         sessionId: getCartSessionId(),
+        branchId: payload.branchId,
         customerName: payload.customerName ?? 'Demo Customer',
         customerPhone: payload.customerPhone ?? '0900000000',
         shippingAddress: payload.shippingAddress ?? 'Demo shipping address',

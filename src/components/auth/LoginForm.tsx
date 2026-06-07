@@ -45,6 +45,11 @@ const resolvePersonaRoute = (persona: LoginPersona): string => {
   return ROUTE_PATHS.MY_ORDERS;
 };
 
+const resolveEffectivePersona = (user: AuthUser, selectedPersona: LoginPersona): LoginPersona => {
+  if (canAccessPersona(user, 'admin')) return 'admin';
+  return selectedPersona;
+};
+
 const canUseRedirectForPersona = (redirect: string, persona: LoginPersona): boolean => {
   if (persona === 'admin') return redirect.startsWith(ROUTE_PATHS.ADMIN);
   if (persona === 'employee') return redirect.startsWith(ROUTE_PATHS.POS);
@@ -99,13 +104,14 @@ const LoginForm: React.FC = () => {
         return;
       }
 
+      const effectivePersona = resolveEffectivePersona(user, persona);
       const redirect = searchParams.get('redirect');
-      if (redirect && canUseRedirectForPersona(redirect, persona)) {
+      if (redirect && canUseRedirectForPersona(redirect, effectivePersona)) {
         navigate(redirect);
         return;
       }
 
-      navigate(resolvePersonaRoute(persona));
+      navigate(resolvePersonaRoute(effectivePersona));
     } catch {
       // Error is handled by AuthContext
     }

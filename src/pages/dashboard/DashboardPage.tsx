@@ -10,6 +10,8 @@ import { useAuth } from '@hooks/useAuth';
 import { formatCurrencyVnd, formatDateTime, getErrorMessage } from '@utils/formatters';
 import { normalizeRoles } from '@utils/permission';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { ROUTE_PATHS } from '@routes/route-paths';
 import '@styles/dashboard/dashboard.css';
 
 type DashboardKpi = {
@@ -37,6 +39,7 @@ type StatCard = {
   hint: string;
   color: 'purple' | 'amber' | 'pink' | 'teal';
   icon: React.ElementType;
+  detailPath: string;
 };
 
 const isNotFoundError = (error: unknown) => {
@@ -296,6 +299,7 @@ const DashboardPage: React.FC = () => {
           hint: 'Trong ca của nhân viên',
           color: 'purple',
           icon: WalletCards,
+          detailPath: ROUTE_PATHS.POS_RECEIPTS,
         },
         {
           key: 'staffShiftReceipts',
@@ -304,6 +308,7 @@ const DashboardPage: React.FC = () => {
           hint: 'Chỉ hóa đơn của tôi',
           color: 'amber',
           icon: ShoppingBag,
+          detailPath: ROUTE_PATHS.POS_RECEIPTS,
         },
         {
           key: 'staffShiftOpeningCash',
@@ -312,6 +317,7 @@ const DashboardPage: React.FC = () => {
           hint: 'Theo ca hiện tại/gần nhất',
           color: 'pink',
           icon: Store,
+          detailPath: ROUTE_PATHS.POS_SHIFT,
         },
         {
           key: 'staffShiftStatus',
@@ -320,6 +326,7 @@ const DashboardPage: React.FC = () => {
           hint: 'Không hiển thị tổng nhân viên khác',
           color: 'teal',
           icon: Users,
+          detailPath: ROUTE_PATHS.POS_SHIFT,
         },
       ]
     : [
@@ -330,6 +337,7 @@ const DashboardPage: React.FC = () => {
           hint: 'Tổng theo bộ lọc hiện tại',
           color: 'purple',
           icon: WalletCards,
+          detailPath: ROUTE_PATHS.ADMIN_REPORTS,
         },
         {
           key: 'posOrders',
@@ -338,6 +346,7 @@ const DashboardPage: React.FC = () => {
           hint: 'So với kỳ trước +3%',
           color: 'amber',
           icon: ShoppingBag,
+          detailPath: ROUTE_PATHS.POS_RECEIPTS,
         },
         {
           key: 'onlineOrders',
@@ -346,6 +355,7 @@ const DashboardPage: React.FC = () => {
           hint: 'Đang theo dõi toàn hệ thống',
           color: 'pink',
           icon: Users,
+          detailPath: ROUTE_PATHS.ADMIN_ORDERS,
         },
         {
           key: 'activeBranches',
@@ -354,6 +364,7 @@ const DashboardPage: React.FC = () => {
           hint: 'Chi nhánh đang hoạt động',
           color: 'teal',
           icon: Store,
+          detailPath: ROUTE_PATHS.ADMIN_BRANCHES,
         },
       ];
 
@@ -413,7 +424,12 @@ const DashboardPage: React.FC = () => {
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
-            <section key={card.key} className={`dashboard-stat dashboard-stat--${card.color}`}>
+            <Link
+              key={card.key}
+              to={card.detailPath}
+              className={`dashboard-stat dashboard-stat--${card.color}`}
+              aria-label={`Xem chi tiết ${card.label}`}
+            >
               <div>
                 <strong>{card.value}</strong>
                 <span>{card.label}</span>
@@ -422,7 +438,7 @@ const DashboardPage: React.FC = () => {
               <span className='dashboard-stat__icon'>
                 <Icon size={22} />
               </span>
-            </section>
+            </Link>
           );
         })}
       </div>

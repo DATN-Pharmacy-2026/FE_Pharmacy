@@ -14,7 +14,7 @@ import { cartApi } from '@services/commerce/commerce.api';
 import { useToast } from '@stores/toast.store';
 import { useCartState } from '@stores/cart.store';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, toAvailabilityLabel } from '@services/public/availability.service';
+import { availabilityService } from '@services/public/availability.service';
 
 interface ProductTableProps {
   products: Product[];
@@ -32,7 +32,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
 
   const handleAddToCart = async (product: Product) => {
     const branchStatus = selectedBranchId
-      ? availabilityService.availabilityFor(product.id, selectedBranchId)
+      ? (await availabilityService.availabilityFor(product.id, selectedBranchId)).status
       : 'IN_STOCK';
     if (branchStatus === 'OUT_OF_STOCK') {
       toast.push('Sản phẩm dang het hang tai chi nhanh da chon.', 'error');
@@ -137,7 +137,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
           requiresPrescription={item.requiresPrescription}
           labelOverride={
             !isAdminPage && selectedBranchId
-              ? toAvailabilityLabel(availabilityService.availabilityFor(item.id, selectedBranchId))
+              ? 'Kiểm tra tại chi tiết sản phẩm'
               : undefined
           }
         />

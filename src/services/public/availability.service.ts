@@ -1,7 +1,7 @@
-import { branchApi } from '@services/operation/operation.api';
+import { branchApi, publicInventoryApi } from '@services/operation/operation.api';
 import type { Branch } from '@services/operation/operation.types';
 export const PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE =
-  'Thong tin ton kho theo nha thuoc chua ho tro trong ban demo nay.';
+  'Chọn chi nhánh để kiểm tra tồn kho thực tế.';
 export type BranchAvailabilityStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
 const normalizeText = (value?: string) =>
@@ -31,14 +31,23 @@ export const availabilityService = {
   regionOf(branch: Branch) {
     return inferRegion(branch);
   },
-  availabilityFor(productId: string, branchId: string): BranchAvailabilityStatus {
-    // Demo fallback: deterministic pseudo availability by product+branch pair.
-    const key = `${productId}:${branchId}`;
-    let hash = 0;
-    for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) % 997;
-    if (hash % 7 === 0) return 'OUT_OF_STOCK';
-    if (hash % 3 === 0) return 'LOW_STOCK';
-    return 'IN_STOCK';
+  async availabilityFor(productId: string, branchId: string, quantity = 1): Promise<{
+    status: BranchAvailabilityStatus;
+    availableQty: number;
+    available: boolean;
+  }> {
+    const result = await publicInventoryApi.availability({ productId, branchId, quantity });
+    const status: BranchAvailabilityStatus =
+      result.availableQty <= 0
+        ? 'OUT_OF_STOCK'
+        : result.availableQty <= 10
+          ? 'LOW_STOCK'
+          : 'IN_STOCK';
+    return {
+      status,
+      availableQty: result.availableQty,
+      available: result.available,
+    };
   },
 };
 

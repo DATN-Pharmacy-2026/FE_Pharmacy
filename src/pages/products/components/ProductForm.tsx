@@ -11,10 +11,22 @@ import {
 import { DOSAGE_FORMS, UNITS } from '@constants/product';
 import { ImagePlus, Save, Info, Pill } from 'lucide-react';
 import { AppButton } from '@components/common';
+import { branchApi, warehouseApi } from '@services/operation/operation.api';
+import type { Branch, Warehouse } from '@services/operation/operation.types';
+import { formatVndInput, parseVndInput } from '@utils/formatters';
 
 export interface ProductFormValues extends CreateProductPayload {
   imageUrl?: string;
   imageAlt?: string;
+  imageFile?: File;
+  createInitialStock?: boolean;
+  branchId?: string;
+  warehouseId?: string;
+  batchNo?: string;
+  manufactureDate?: string;
+  expiryDate?: string;
+  initialQuantity?: number;
+  unitCost?: number;
 }
 
 interface ProductFormProps {
@@ -24,10 +36,20 @@ interface ProductFormProps {
   isLoading?: boolean;
 }
 
+const RequiredLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <>
+    {typeof children === 'string' ? children.replace(/\s*\*+\s*$/, '') : children}
+    <span className="ml-1 text-red-600" aria-hidden="true">*</span>
+  </>
+);
+
 const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCancel, isLoading }) => {
   const { t } = useTranslation('catalog');
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [localImagePreview, setLocalImagePreview] = useState('');
 
   const [formData, setFormData] = useState<ProductFormValues>({
     categoryId: initialData?.categoryId || '',
@@ -47,14 +69,41 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
     status: (initialData?.status as ProductStatus) || 'DRAFT',
     imageUrl: initialData?.images?.[0]?.url || '',
     imageAlt: initialData?.images?.[0]?.alt || initialData?.name || '',
+    imageFile: undefined,
+    createInitialStock: !initialData,
+    branchId: '',
+    warehouseId: '',
+    batchNo: '',
+    manufactureDate: '',
+    expiryDate: '',
+    initialQuantity: 1,
+    unitCost: Number(initialData?.basePrice || 0),
   });
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [cats, brs] = await Promise.all([catalogService.getCategories(), catalogService.getBrands()]);
+        const [cats, brs, branchRes, warehouseRes] = await Promise.all([
+          catalogService.getCategories(),
+          catalogService.getBrands(),
+          branchApi.list({ page: 1, limit: 100 }),
+          warehouseApi.list({ page: 1, limit: 100 }),
+        ]);
         setCategories(cats);
         setBrands(brs);
+        setBranches(branchRes.items);
+        setWarehouses(warehouseRes.items);
+        if (!initialData) {
+          const firstBranch = branchRes.items[0];
+          const firstWarehouse =
+            warehouseRes.items.find((warehouse) => warehouse.branchId === firstBranch?.id) ??
+            warehouseRes.items[0];
+          setFormData((previous) => ({
+            ...previous,
+            branchId: previous.branchId || firstBranch?.id || '',
+            warehouseId: previous.warehouseId || firstWarehouse?.id || '',
+          }));
+        }
       } catch (error) {
         console.error('Failed to fetch form data', error);
       }
@@ -82,10 +131,54 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
     }));
   };
 
+  const handleMoneyChange = (name: 'basePrice' | 'unitCost', value: string) => {
+    setFormData((previous) => ({
+      ...previous,
+      [name]: parseVndInput(value),
+    }));
+  };
+
+  const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      window.alert('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      window.alert('Ảnh phải nhỏ hơn 5 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => setLocalImagePreview(String(reader.result || ''));
+    reader.readAsDataURL(file);
+    setFormData((previous) => ({
+      ...previous,
+      imageFile: file,
+      imageAlt: previous.imageAlt || previous.name,
+    }));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      formData.createInitialStock &&
+      formData.manufactureDate &&
+      formData.expiryDate &&
+      new Date(formData.manufactureDate) >= new Date(formData.expiryDate)
+    ) {
+      window.alert('Ngày sản xuất phải trước hạn sử dụng.');
+      return;
+    }
     onSubmit(formData);
   };
+
+  const availableWarehouses = formData.branchId
+    ? warehouses.filter((warehouse) => warehouse.branchId === formData.branchId)
+    : warehouses;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in duration-500">
@@ -99,18 +192,18 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="md:col-span-2">
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.form.labels.name')}</label>
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.form.labels.name')}</RequiredLabel></label>
                 <input type="text" name="name" value={formData.name} onChange={handleNameChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground" placeholder={t('products.form.placeholders.name')} />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.form.labels.slug')}</label>
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.form.labels.slug')}</RequiredLabel></label>
                 <input type="text" name="slug" value={formData.slug} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/60 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none font-mono text-xs text-foreground" placeholder={t('products.form.placeholders.slug')} />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.fields.status')}</label>
-                <select name="status" value={formData.status} onChange={handleChange} className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground">
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.fields.status')}</RequiredLabel></label>
+                <select name="status" value={formData.status} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground">
                   {(['ACTIVE', 'INACTIVE', 'DRAFT', 'DISCONTINUED'] as ProductStatus[]).map((value) => (
                     <option key={value} value={value} className="bg-card text-foreground">
                       {t(`products.status.${value}`)}
@@ -125,6 +218,81 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
               </div>
             </div>
           </div>
+
+          {!initialData && (
+            <div className="bg-card p-6 rounded-2xl border border-border shadow-sm text-foreground">
+              <h3 className="text-lg font-bold text-foreground mb-6">Tồn kho ban đầu</h3>
+              <p className="mb-4 text-sm text-muted-foreground">
+                Bắt buộc nhập tồn kho để hệ thống xác định số lượng còn hàng và hết hàng.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>Chi nhánh</RequiredLabel></label>
+                    <select
+                      name="branchId"
+                      value={formData.branchId || ''}
+                      onChange={(event) => {
+                        const branchId = event.target.value;
+                        const firstWarehouse = warehouses.find((warehouse) => warehouse.branchId === branchId);
+                        setFormData((previous) => ({
+                          ...previous,
+                          branchId,
+                          warehouseId: firstWarehouse?.id || '',
+                        }));
+                      }}
+                      required
+                      className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl"
+                    >
+                      <option value="">Chọn chi nhánh</option>
+                      {branches.map((branch) => (
+                        <option key={branch.id} value={branch.id}>{branch.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>Kho nhập</RequiredLabel></label>
+                    <select name="warehouseId" value={formData.warehouseId || ''} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl">
+                      <option value="">Chọn kho</option>
+                      {availableWarehouses.map((warehouse) => (
+                        <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>Mã lô</RequiredLabel></label>
+                    <input name="batchNo" value={formData.batchNo || ''} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>Số lượng nhập</RequiredLabel></label>
+                    <input type="number" min={1} name="initialQuantity" value={formData.initialQuantity || 1} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>Ngày sản xuất</RequiredLabel></label>
+                    <input type="date" name="manufactureDate" value={formData.manufactureDate || ''} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>Hạn sử dụng</RequiredLabel></label>
+                    <input type="date" name="expiryDate" value={formData.expiryDate || ''} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>Giá vốn</RequiredLabel></label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        name="unitCost"
+                        value={formatVndInput(formData.unitCost)}
+                        onChange={(event) => handleMoneyChange('unitCost', event.target.value)}
+                        required
+                        placeholder="Ví dụ: 12.000"
+                        className="w-full rounded-xl border border-border bg-muted/40 px-4 py-2.5 pr-16 text-right font-semibold"
+                      />
+                      <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm font-bold text-muted-foreground">VND</span>
+                    </div>
+                  </div>
+              </div>
+            </div>
+          )}
 
           <div className="bg-card p-6 rounded-2xl border border-border shadow-sm text-foreground">
             <h3 className="text-lg font-bold text-foreground mb-6 flex items-center">
@@ -175,7 +343,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.fields.category')} *</label>
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.fields.category')}</RequiredLabel></label>
                 <select name="categoryId" value={formData.categoryId} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground">
                   <option value="" className="bg-card text-foreground">{t('products.form.placeholders.selectCategory')}</option>
                   {categories.map((cat) => (
@@ -187,7 +355,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.fields.brand')} *</label>
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.fields.brand')}</RequiredLabel></label>
                 <select name="brandId" value={formData.brandId} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground">
                   <option value="" className="bg-card text-foreground">{t('products.form.placeholders.selectBrand')}</option>
                   {brands.map((brand) => (
@@ -207,6 +375,17 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
             </h3>
 
             <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-muted-foreground mb-2">Tải ảnh từ máy</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageFileChange}
+                  className="block w-full rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-primary-foreground"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">JPG, PNG hoặc WebP; tối đa 5 MB.</p>
+              </div>
+
               <div>
                 <label className="block text-sm font-bold text-muted-foreground mb-2">URL ảnh</label>
                 <input
@@ -231,9 +410,9 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
                 />
               </div>
 
-              {formData.imageUrl ? (
+              {localImagePreview || formData.imageUrl ? (
                 <img
-                  src={formData.imageUrl}
+                  src={localImagePreview || formData.imageUrl}
                   alt={formData.imageAlt || formData.name || 'Ảnh sản phẩm'}
                   className="aspect-square w-full rounded-xl border border-border object-cover bg-muted/30"
                   loading="lazy"
@@ -251,7 +430,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.fields.sku')} *</label>
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.fields.sku')}</RequiredLabel></label>
                 <input type="text" name="sku" value={formData.sku} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none font-mono text-foreground" placeholder={t('products.form.placeholders.sku')} />
               </div>
 
@@ -267,12 +446,24 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.form.labels.basePrice')}</label>
-                <input type="number" name="basePrice" value={formData.basePrice} onChange={handleChange} required min="0" className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-lg font-bold text-blue-600 dark:text-blue-400" />
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.form.labels.basePrice')}</RequiredLabel></label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    name="basePrice"
+                    value={formatVndInput(formData.basePrice)}
+                    onChange={(event) => handleMoneyChange('basePrice', event.target.value)}
+                    required
+                    placeholder="Ví dụ: 12.000"
+                    className="w-full rounded-xl border border-border bg-muted/40 px-4 py-2.5 pr-16 text-right text-lg font-bold text-blue-600 outline-none transition-all focus:border-ring focus:ring-2 focus:ring-ring dark:text-blue-400"
+                  />
+                  <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm font-bold text-muted-foreground">VND</span>
+                </div>
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-muted-foreground mb-2">{t('products.form.labels.baseUnit')}</label>
+                <label className="block text-sm font-bold text-muted-foreground mb-2"><RequiredLabel>{t('products.form.labels.baseUnit')}</RequiredLabel></label>
                 <select name="unit" value={formData.unit} onChange={handleChange} required className="w-full px-4 py-2.5 bg-muted/40 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-ring transition-all outline-none text-foreground">
                   {UNITS.map((unit) => (
                     <option key={unit} value={unit} className="bg-card text-foreground">

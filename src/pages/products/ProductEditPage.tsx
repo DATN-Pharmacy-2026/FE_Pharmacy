@@ -6,6 +6,7 @@ import ProductForm, { ProductFormValues } from './components/ProductForm';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { Edit } from 'lucide-react';
 import { useToast } from '@stores/toast.store';
+import { productManagementService } from '@services/catalog/product-management.service';
 
 const ProductEditPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,15 +38,7 @@ const ProductEditPage: React.FC = () => {
     if (!id) return;
     try {
       setIsUpdating(true);
-      const { imageUrl, imageAlt, ...productPayload } = data;
-      const updatedProduct = await catalogService.updateProduct(id, productPayload);
-      if (imageUrl?.trim()) {
-        await catalogService.addProductImage(id, {
-          url: imageUrl.trim(),
-          alt: imageAlt?.trim() || updatedProduct.name,
-          sortOrder: 0,
-        });
-      }
+      await productManagementService.update(id, data);
       navigate(ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', id));
     } catch {
       toast.push('Thao tác thất bại. Vui lòng thử lại.', 'error');

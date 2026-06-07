@@ -21,6 +21,7 @@ export interface Cart {
 
 export interface CheckoutPayload {
   cartId?: string;
+  branchId?: string;
   paymentMethod: string;
   couponCode?: string;
   customerName?: string;

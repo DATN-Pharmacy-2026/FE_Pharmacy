@@ -1,4 +1,10 @@
 ﻿export const formatCurrencyVnd = (value: number | null | undefined) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
+export const formatVndInput = (value: number | null | undefined) =>
+  Number(value || 0) > 0 ? Number(value).toLocaleString('vi-VN') : '';
+export const parseVndInput = (value: string) => {
+  const digits = value.replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
+};
 export const formatDateTime = (value?: string | Date | null) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
 export const formatDate = (value?: string | Date | null) => (value ? new Date(value).toLocaleDateString('vi-VN') : '-');
 export const formatQuantity = (value: number | string | null | undefined) => Number(value || 0).toLocaleString('vi-VN');

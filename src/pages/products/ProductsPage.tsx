@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import ProductForm, { ProductFormValues } from './components/ProductForm';
 import { useToast } from '@stores/toast.store';
 import { getErrorMessage } from '@utils/formatters';
+import { productManagementService } from '@services/catalog/product-management.service';
 
 const DEFAULT_LIMIT = 10;
 const PUBLIC_DEFAULT_STATUS = 'ACTIVE';
@@ -50,26 +51,11 @@ const ProductsPage: React.FC = () => {
   const handleFormSubmit = async (data: ProductFormValues) => {
     try {
       setIsFormSubmitting(true);
-      const { imageUrl, imageAlt, ...productPayload } = data;
       if (editingProduct) {
-        const updatedProduct = await catalogService.updateProduct(editingProduct.id, productPayload);
-        if (imageUrl?.trim()) {
-          await catalogService.addProductImage(editingProduct.id, {
-            url: imageUrl.trim(),
-            alt: imageAlt?.trim() || updatedProduct.name,
-            sortOrder: 0,
-          });
-        }
+        await productManagementService.update(editingProduct.id, data);
         toast.push('Cap nhat san pham thanh cong.', 'success');
       } else {
-        const newProduct = await catalogService.createProduct(productPayload);
-        if (imageUrl?.trim()) {
-          await catalogService.addProductImage(newProduct.id, {
-            url: imageUrl.trim(),
-            alt: imageAlt?.trim() || newProduct.name,
-            sortOrder: 0,
-          });
-        }
+        await productManagementService.create(data);
         toast.push('Tao san pham thanh cong.', 'success');
       }
       setIsFormOpen(false);

@@ -116,6 +116,29 @@ export const inventoryApi = {
   },
 };
 
+export const publicInventoryApi = {
+  async availability(params: { productId: string; branchId: string; quantity?: number }) {
+    const res = await apiClient.get(`${API_ENDPOINTS.operation.publicInventory}/availability`, { params });
+    return unwrapResponse<{
+      productId: string;
+      branchId: string;
+      requestedQty: number;
+      availableQty: number;
+      available: boolean;
+      warehouses: Array<{ id: string; code?: string; name?: string; availableQty: number }>;
+    }>(res.data);
+  },
+  async verifyCart(payload: { branchId: string; items: Array<{ productId: string; quantity: number }> }) {
+    const res = await apiClient.post(`${API_ENDPOINTS.operation.publicInventory}/verify-cart`, payload);
+    return unwrapResponse<{
+      available: boolean;
+      branchId: string;
+      warehouseId?: string | null;
+      items: Array<{ productId: string; quantity?: number; requestedQty?: number; availableQty: number; available: boolean }>;
+    }>(res.data);
+  },
+};
+
 export const batchApi = {
   async list(params: any = {}): Promise<BatchList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.batches, { params });
@@ -158,7 +181,7 @@ export const goodsReceiptApi = {
     const res = await apiClient.post(API_ENDPOINTS.operation.goodsReceipts, payload);
     return unwrapResponse<GoodsReceipt>(res.data);
   },
-  async updateStatus(id: string, payload: { status: string; note?: string }): Promise<GoodsReceipt> {
+  async updateStatus(id: string, payload: { status: string; receivedAt?: string }): Promise<GoodsReceipt> {
     const res = await apiClient.patch(`${API_ENDPOINTS.operation.goodsReceipts}/${id}/status`, payload);
     return unwrapResponse<GoodsReceipt>(res.data);
   },

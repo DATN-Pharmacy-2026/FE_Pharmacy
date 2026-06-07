@@ -9,7 +9,7 @@ import ProductImageList from './components/ProductImageList';
 import { formatCurrencyVnd } from '@utils/formatters';
 import { useCartState } from '@stores/cart.store';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
+import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE, toAvailabilityLabel } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { wishlistService } from '@services/public/wishlist.service';
 import { reviewService, type PublicReview } from '@services/public/review.service';
@@ -126,6 +126,12 @@ const ProductDetailPage: React.FC = () => {
   const [cartMessage, setCartMessage] = useState<string | null>(null);
   const [relatedItems, setRelatedItems] = useState<Product[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [availability, setAvailability] = useState<{
+    status: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
+    availableQty: number;
+    available: boolean;
+  } | null>(null);
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
   const [inWishlist, setInWishlist] = useState(false);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [rating, setRating] = useState(5);
@@ -143,6 +149,10 @@ const ProductDetailPage: React.FC = () => {
       try {
         setIsLoading(true);
         const data = await catalogService.getProduct(id);
+        if (data.status !== 'ACTIVE') {
+          navigate(ROUTE_PATHS.PRODUCTS, { replace: true });
+          return;
+        }
         setProduct(data);
         setInWishlist(wishlistService.has(data.id));
         setReviews(reviewService.list(data.id));
@@ -190,6 +200,33 @@ const ProductDetailPage: React.FC = () => {
     void run();
   }, [selectedRegion, selectedBranchId, setSelectedBranchId]);
 
+  useEffect(() => {
+    if (!product || !selectedBranchId) {
+      setAvailability(null);
+      return;
+    }
+    let active = true;
+    const run = async () => {
+      try {
+        setIsCheckingAvailability(true);
+        const result = await availabilityService.availabilityFor(
+          product.id,
+          selectedBranchId,
+          quantity,
+        );
+        if (active) setAvailability(result);
+      } catch {
+        if (active) setAvailability(null);
+      } finally {
+        if (active) setIsCheckingAvailability(false);
+      }
+    };
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [product, selectedBranchId, quantity]);
+
   const ratingSummary = useMemo(() => (product ? reviewService.summary(product.id) : { avg: 0, count: 0 }), [product, reviews]);
 
   if (isLoading || !product) {
@@ -205,6 +242,14 @@ const ProductDetailPage: React.FC = () => {
   const shortDescription = getShortDescription(product);
 
   const handleAddToCart = async () => {
+    if (!selectedBranchId) {
+      toast.push('Vui lòng chọn chi nhánh trước khi mua.', 'error');
+      return;
+    }
+    if (!availability?.available) {
+      toast.push('Sản phẩm không đủ tồn kho tại chi nhánh đã chọn.', 'error');
+      return;
+    }
     try {
       setIsCartBusy(true);
       const updatedCart = await cartApi.addItem(product.id, quantity);
@@ -222,6 +267,14 @@ const ProductDetailPage: React.FC = () => {
   };
 
   const handleBuyNow = async () => {
+    if (!selectedBranchId) {
+      toast.push('Vui lòng chọn chi nhánh trước khi mua.', 'error');
+      return;
+    }
+    if (!availability?.available) {
+      toast.push('Sản phẩm không đủ tồn kho tại chi nhánh đã chọn.', 'error');
+      return;
+    }
     try {
       setIsCartBusy(true);
       const updatedCart = await cartApi.addItem(product.id, quantity);
@@ -330,7 +383,7 @@ const ProductDetailPage: React.FC = () => {
           </div>
 
           <div className="public-product-actions" style={detailStyles.actionGrid}>
-            <AppButton type="button" data-testid="public-add-to-cart-button" size="lg" className="w-full rounded-full font-bold" onClick={handleBuyNow} loading={isCartBusy} disabled={isCartBusy}>
+            <AppButton type="button" data-testid="public-add-to-cart-button" size="lg" className="w-full rounded-full font-bold" onClick={handleBuyNow} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>
               Chọn mua
             </AppButton>
             <AppButton type="button" variant="secondary" size="lg" className="w-full rounded-full font-bold">
@@ -483,14 +536,26 @@ const ProductDetailPage: React.FC = () => {
           <option value="">Chọn chi nhánh để kiểm tra tồn kho</option>
           {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
         </select>
-        <p data-testid="public-store-availability">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</p>
-        {selectedBranchId && <p data-testid="public-branch-availability">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</p>}
+        <p data-testid="public-store-availability">
+          {!selectedBranchId
+            ? PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE
+            : isCheckingAvailability
+              ? 'Đang kiểm tra tồn kho...'
+              : availability
+                ? `${toAvailabilityLabel(availability.status)} - khả dụng ${availability.availableQty}`
+                : 'Không thể tải thông tin tồn kho.'}
+        </p>
+        {selectedBranchId && (
+          <p data-testid="public-branch-availability">
+            {availability?.available ? 'Có thể đặt mua tại chi nhánh này.' : 'Không đủ hàng để đặt mua.'}
+          </p>
+        )}
       </div>
 
       <div className="public-mobile-sticky-cta lg:hidden">
         <p>{formatCurrencyVnd(product.basePrice)}</p>
-        <AppButton type="button" data-testid="public-add-to-cart-button-mobile" onClick={handleAddToCart} loading={isCartBusy} disabled={isCartBusy}>Thêm giỏ</AppButton>
-        <AppButton type="button" variant="secondary" onClick={handleBuyNow} loading={isCartBusy} disabled={isCartBusy}>Mua ngay</AppButton>
+        <AppButton type="button" data-testid="public-add-to-cart-button-mobile" onClick={handleAddToCart} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>Thêm giỏ</AppButton>
+        <AppButton type="button" variant="secondary" onClick={handleBuyNow} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>Mua ngay</AppButton>
       </div>
     </div>
   );

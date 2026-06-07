@@ -31,6 +31,7 @@ export const API_ENDPOINTS = {
     stores: '/stores',
     warehouses: '/warehouses',
     inventory: '/inventory',
+    publicInventory: '/public-inventory',
     batches: '/batches',
     purchaseOrders: '/purchase-orders',
     goodsReceipts: '/goods-receipts',

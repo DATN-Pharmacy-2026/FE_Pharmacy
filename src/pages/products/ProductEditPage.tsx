@@ -39,6 +39,7 @@ const ProductEditPage: React.FC = () => {
     try {
       setIsUpdating(true);
       await productManagementService.update(id, data);
+      toast.push('Cập nhật sản phẩm thành công.', 'success');
       navigate(ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', id));
     } catch {
       toast.push('Thao tác thất bại. Vui lòng thử lại.', 'error');

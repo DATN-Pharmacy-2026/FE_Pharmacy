@@ -1,11 +1,25 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CreditCard, ReceiptText, WalletCards } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { AppCard, EmptyState, ErrorState, LoadingState } from '@components/common';
-import { posSessionApi, receiptApi } from '@services/operation/operation.api';
-import type { Receipt } from '@services/operation/operation.types';
+import { posPaymentApi, posSessionApi } from '@services/operation/operation.api';
+import type { PosPaymentListItem } from '@services/operation/operation.types';
 import { useAuth } from '@hooks/useAuth';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { formatCurrencyVnd, formatDateTime, getErrorMessage } from '@utils/formatters';
+import {
+  getPosAmountValue,
+  getPosCreatedAt,
+  getPosCustomerLabel,
+  getPosDisplayCode,
+  getPosPaymentMethodLabel,
+  getPosPaymentMethodValue,
+  getPosPaymentStatusLabel,
+  getPosPaymentStatusValue,
+  getPosReceiptId,
+  isCashPayment,
+} from './pos-display';
+import { subscribePosDataChanged } from './pos-sync';
 import '@styles/pos/receipts.css';
 
 type PosSessionSummary = {
@@ -28,40 +42,18 @@ const isNotFoundError = (error: unknown) => {
   return status === 404 || message.includes('not found') || message.includes('không tìm thấy');
 };
 
-const getReceiptCode = (receipt: Receipt) => receipt.receiptNo || receipt.code || receipt.posOrder?.orderNo || receipt.id.slice(0, 8);
-const getReceiptTime = (receipt: Receipt) => receipt.issuedAt || receipt.createdAt;
-const getPaymentLabel = (receipt: Receipt) => receipt.paymentMethod || 'POS';
-const getStatusLabel = (status?: string) => {
-  const normalized = (status || 'COMPLETED').toUpperCase();
-  const labels: Record<string, string> = {
-    COMPLETED: 'Hoàn tất',
-    PAID: 'Đã thanh toán',
-    CREATED: 'Mới tạo',
-    PENDING: 'Chờ xử lý',
-    CANCELLED: 'Đã hủy',
-    REFUNDED: 'Đã hoàn tiền',
-  };
-  return labels[normalized] || normalized;
-};
-
 const PosPaymentsPage: React.FC = () => {
   const { user } = useAuth();
   const { selectedBranchId } = useBranchContext();
   const [session, setSession] = useState<PosSessionSummary | null>(null);
-  const [items, setItems] = useState<Receipt[]>([]);
+  const [items, setItems] = useState<PosPaymentListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const totalAmount = useMemo(
-    () => items.reduce((sum, item) => sum + Number(item.totalAmount ?? item.posOrder?.grandTotal ?? 0), 0),
-    [items],
-  );
-  const cashCount = useMemo(
-    () => items.filter((item) => (item.paymentMethod || '').toUpperCase() === 'CASH').length,
-    [items],
-  );
+  const totalAmount = useMemo(() => items.reduce((sum, item) => sum + getPosAmountValue(item), 0), [items]);
+  const cashCount = useMemo(() => items.filter((item) => isCashPayment(item)).length, [items]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!user?.id || !selectedBranchId) {
       setItems([]);
       setSession(null);
@@ -88,31 +80,52 @@ const PosPaymentsPage: React.FC = () => {
         cashierUserId: user.id,
       });
       const scopedSession = activeSession ?? latestSessions.items?.[0] ?? null;
-      const issuedDateFrom = toDateInputValue(scopedSession?.openedAt);
-      const issuedDateTo = scopedSession?.closedAt ? toDateInputValue(scopedSession.closedAt) : undefined;
+      const dateFrom = toDateInputValue(scopedSession?.openedAt);
+      const dateTo = scopedSession?.closedAt ? toDateInputValue(scopedSession.closedAt) : undefined;
 
-      const result = await receiptApi.list({
+      const result = await posPaymentApi.list({
         page: 1,
         limit: 100,
         branchId: selectedBranchId,
-        issuedByUserId: user.id,
-        ...(issuedDateFrom ? { issuedDateFrom } : {}),
-        ...(issuedDateTo ? { issuedDateTo } : {}),
+        cashierUserId: user.id,
+        ...(scopedSession?.id ? { posSessionId: scopedSession.id } : {}),
+        ...(dateFrom ? { dateFrom } : {}),
+        ...(dateTo ? { dateTo } : {}),
       });
 
       setSession(scopedSession);
-      setItems(result.items ?? []);
+      setItems((result.items ?? []) as PosPaymentListItem[]);
     } catch (loadError) {
       setItems([]);
       setError(getErrorMessage(loadError) || 'Không tải được thanh toán POS theo ca.');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [selectedBranchId, user?.id]);
 
   useEffect(() => {
     void load();
-  }, [selectedBranchId, user?.id]);
+  }, [load]);
+
+  useEffect(() => {
+    const unsubscribe = subscribePosDataChanged(() => {
+      void load();
+    });
+    const handleVisibilityRefresh = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityRefresh);
+    document.addEventListener('visibilitychange', handleVisibilityRefresh);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', handleVisibilityRefresh);
+      document.removeEventListener('visibilitychange', handleVisibilityRefresh);
+    };
+  }, [load]);
 
   if (isLoading) return <LoadingState />;
   if (error && items.length === 0) return <ErrorState title='Thanh toán POS' message={error} retry={load} />;
@@ -133,7 +146,7 @@ const PosPaymentsPage: React.FC = () => {
           <div className='flex items-center gap-3'>
             <ReceiptText className='text-primary' size={24} />
             <div>
-              <div className='text-sm text-muted-foreground'>Số hóa đơn của tôi</div>
+              <div className='text-sm text-muted-foreground'>Số giao dịch của tôi</div>
               <div className='text-xl font-bold'>{items.length}</div>
             </div>
           </div>
@@ -155,7 +168,10 @@ const PosPaymentsPage: React.FC = () => {
           <span className='ml-2 text-sm font-normal text-muted-foreground'>Tiền mặt: {cashCount}</span>
         </div>
         {items.length === 0 ? (
-          <EmptyState title='Chưa có thanh toán trong ca' description='Các thanh toán từ hóa đơn POS của nhân viên sẽ hiển thị tại đây.' />
+          <EmptyState
+            title='Chưa có thanh toán trong ca'
+            description='Các thanh toán từ hóa đơn POS của nhân viên sẽ hiển thị tại đây.'
+          />
         ) : (
           <div className='pos-receipts-table-scroll'>
             <table className='pos-receipts-table' data-testid='pos-payment-table'>
@@ -163,21 +179,37 @@ const PosPaymentsPage: React.FC = () => {
                 <tr>
                   <th>Số phiếu</th>
                   <th>Thời gian</th>
+                  <th>Khách hàng</th>
                   <th>Phương thức</th>
                   <th>Trạng thái</th>
                   <th>Tổng tiền</th>
+                  <th>Chi tiết</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>{getReceiptCode(item)}</td>
-                    <td>{formatDateTime(getReceiptTime(item))}</td>
-                    <td>{getPaymentLabel(item)}</td>
-                    <td>{getStatusLabel(item.posOrder?.status)}</td>
-                    <td>{formatCurrencyVnd(Number(item.totalAmount ?? item.posOrder?.grandTotal ?? 0))}</td>
-                  </tr>
-                ))}
+                {items.map((item) => {
+                  const receiptId = getPosReceiptId(item);
+                  const createdAt = getPosCreatedAt(item);
+                  return (
+                    <tr key={item.id || `${getPosDisplayCode(item)}-${createdAt || 'unknown'}`}>
+                      <td>{getPosDisplayCode(item)}</td>
+                      <td>{createdAt ? formatDateTime(createdAt) : '-'}</td>
+                      <td>{getPosCustomerLabel(item)}</td>
+                      <td>{getPosPaymentMethodLabel(getPosPaymentMethodValue(item))}</td>
+                      <td>{getPosPaymentStatusLabel(getPosPaymentStatusValue(item))}</td>
+                      <td>{formatCurrencyVnd(getPosAmountValue(item))}</td>
+                      <td>
+                        {receiptId ? (
+                          <Link className='pos-receipts-view' to={`/pos/receipts/${receiptId}`}>
+                            Xem
+                          </Link>
+                        ) : (
+                          <span>-</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

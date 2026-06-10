@@ -1,0 +1,173 @@
+{
+    "products":  {
+                     "title":  "Products",
+                     "description":  "Manage pharmaceutical catalog and e-commerce products.",
+                     "actions":  {
+                                     "create":  "Add product",
+                                     "refresh":  "Refresh",
+                                     "view":  "View",
+                                     "edit":  "Edit",
+                                     "delete":  "Delete",
+                                     "addToCart":  "Add to cart"
+                                 },
+                     "filters":  {
+                                     "title":  "Filters",
+                                     "search":  "Search products...",
+                                     "sku":  "SKU Code",
+                                     "barcode":  "Barcode",
+                                     "activeIngredient":  "Active Ingredient",
+                                     "status":  "Status",
+                                     "requiresPrescription":  "Requires Prescription",
+                                     "category":  "Category",
+                                     "brand":  "Brand",
+                                     "reset":  "Reset filters",
+                                     "apply":  "Apply",
+                                     "allStatuses":  "All statuses",
+                                     "allCategories":  "All categories",
+                                     "allBrands":  "All brands",
+                                     "minPrice":  "Price from",
+                                     "maxPrice":  "Price to",
+                                     "availability":  "Availability",
+                                     "allAvailabilities":  "All availabilities",
+                                     "availabilityInStock":  "In stock",
+                                     "availabilityOutOfStock":  "Out of stock",
+                                     "availabilityConsult":  "Consultation Required",
+                                     "sortBy":  "Sort by",
+                                     "sortOrder":  "Order",
+                                     "sortNewest":  "Newest",
+                                     "sortPrice":  "Price",
+                                     "sortName":  "Name",
+                                     "sortDesc":  "Descending",
+                                     "sortAsc":  "Ascending",
+                                     "sortPriceAsc": "Price low to high",
+                                     "sortPriceDesc": "Price high to low",
+                                     "sortNameAsc": "Name A-Z",
+                                     "mobileToggle": "Product filters",
+                                     "sortByLabel": "Sort"
+                                 },
+                     "table":  {
+                                   "empty":  "No products found. Try adjusting filters or adding a new product."
+                               },
+                     "pagination":  {
+                                        "total":  "Total {{total}} products",
+                                        "showing":  "Showing {{from}} to {{to}} of {{total}} results"
+                                    },
+                     "toolbar":  {
+                                     "total":  "{{count}} products",
+                                     "foundCount": "Found {{count}} products"
+                                 },
+                     "fields":  {
+                                    "sku":  "SKU Code",
+                                    "barcode":  "Barcode",
+                                    "name":  "Product Name",
+                                    "activeIngredient":  "Active Ingredient",
+                                    "dosageForm":  "Dosage Form",
+                                    "strength":  "Strength",
+                                    "requiresPrescription":  "Prescription",
+                                    "unit":  "Unit",
+                                    "basePrice":  "Base Price",
+                                    "status":  "Status",
+                                    "actions":  "Actions",
+                                    "category":  "Category",
+                                    "brand":  "Brand",
+                                    "registrationNumber":  "Registration Number"
+                                },
+                     "status":  {
+                                    "ACTIVE":  "Active",
+                                    "INACTIVE":  "Inactive",
+                                    "DRAFT":  "Draft",
+                                    "DISCONTINUED":  "Discontinued",
+                                    "UNKNOWN":  "Unknown"
+                                },
+                     "prescription":  {
+                                          "required":  "Prescription required",
+                                          "notRequired":  "Non-prescription"
+                                      },
+                     "createPage":  {
+                                         "title":  "Create product",
+                                         "description":  "Add new pharmaceutical product to catalog.",
+                                         "dialogDescription": "Enter full product information, then click Save to update data."
+                                     },
+                      "editPage": {
+                                      "title": "Edit product: {{name}}",
+                                      "dialogDescription": "Enter full product information, then click Save to update data."
+                                  },
+                      "seo": {
+                                 "searchTitle": "Search: {{keyword}} | PharmPlus",
+                                 "defaultTitle": "Product List | PharmPlus",
+                                 "searchDesc": "Search results for keyword {{keyword}}.",
+                                 "defaultDesc": "List of drugs and healthcare products.",
+                                 "searchResult": "Search results: \"{{keyword}}\"",
+                                 "searchHint": "Search by product name and active ingredient."
+                             },
+                      "breadcrumb": {
+                                        "home": "Home",
+                                        "products": "Products",
+                                        "search": "Search: {{keyword}}"
+                                    },
+                      "errors": {
+                                    "notFoundTitle": "No products found",
+                                    "notFoundDescAdmin": "Try a different keyword or choose a popular one below.",
+                                    "notFoundDescPublic": "No matching results found. Try shorter keywords, active ingredient name, or similar category.",
+                                    "suggestionsLabel": "Suggested replacement keywords:"
+                                },
+                      "messages": {
+                                      "createSuccess": "Product created successfully.",
+                                      "updateSuccess": "Product updated successfully.",
+                                      "permissionError": "You do not have permission to create/update products."
+                                  },
+                     "form":  {
+                                  "sections":  {
+                                                   "general":  "General Information",
+                                                   "pharmacy":  "Pharmaceutical Information",
+                                                   "categorization":  "Categorization",
+                                                   "inventoryIds":  "Inventory Management Codes",
+                                                   "pricing":  "Pricing and Unit"
+                                               },
+                                  "labels":  {
+                                                 "name":  "Product Name *",
+                                                 "slug":  "Slug (URL identifier) *",
+                                                 "description":  "Description",
+                                                 "requiresPrescription":  "Requires prescription",
+                                                 "basePrice":  "Base price (₫) *",
+                                                 "baseUnit":  "Base unit *"
+                                             },
+                                  "placeholders":  {
+                                                       "name":  "Example: Paracetamol 500mg",
+                                                       "slug":  "paracetamol-500mg",
+                                                       "description":  "Detailed product description...",
+                                                       "activeIngredient":  "Example: Paracetamol",
+                                                       "strength":  "Example: 500mg",
+                                                       "registrationNumber":  "Example: VD-12345-21",
+                                                       "selectCategory":  "Select Category",
+                                                       "selectBrand":  "Select Brand",
+                                                       "sku":  "PRD-001",
+                                                       "barcode":  "893000000001"
+                                                   },
+                                  "actions":  {
+                                                  "cancel":  "Cancel",
+                                                  "create":  "Create product",
+                                                  "update":  "Update product"
+                                              }
+                              }
+                 },
+    "categories":  {
+                       "title":  "Categories",
+                       "description":  "Manage product categories.",
+                       "create":  "Create category",
+                       "search":  "Search categories...",
+                       "empty":  "No categories.",
+                       "emptyFiltered":  "No matching categories found.",
+                       "slug":  "Slug"
+                   },
+    "brands":  {
+                   "title":  "Brands",
+                   "description":  "Manage brands.",
+                   "create":  "Create brand",
+                   "search":  "Search brands...",
+                   "empty":  "No brands.",
+                   "emptyFiltered":  "No matching brands found.",
+                   "country":  "Country",
+                   "notSpecified":  "Not specified"
+               }
+}

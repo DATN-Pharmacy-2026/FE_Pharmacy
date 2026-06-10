@@ -11,6 +11,8 @@ import viPos from './locales/vi/pos.json';
 import viAdmin from './locales/vi/admin.json';
 import viPublic from './locales/vi/public.json';
 
+import enCatalog from './locales/en/catalog.json';
+
 const resources = {
   vi: {
     common: viCommon,
@@ -23,6 +25,9 @@ const resources = {
     admin: viAdmin,
     public: viPublic,
   },
+  en: {
+    catalog: enCatalog,
+  },
 };
 
 i18n
@@ -30,7 +35,7 @@ i18n
   .init({
     resources,
     lng: 'vi',
-    supportedLngs: ['vi'],
+    supportedLngs: ['vi', 'en'],
     fallbackLng: 'vi',
     ns: ['common', 'auth', 'navigation', 'dashboard', 'errors', 'catalog', 'pos', 'admin', 'public'],
     defaultNS: 'common',

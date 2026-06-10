@@ -1,25 +1,32 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SlidersHorizontal } from 'lucide-react';
+import { Eye, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-  AppCard,
-  AppPagination,
-  AppTable,
-  AppPageHeader,
-  AppInput,
-  AppSelect,
+  AppBadge,
   AppButton,
+  AppCard,
+  AppIconButton,
+  AppInput,
+  AppPageHeader,
+  AppPagination,
+  AppSelect,
+  AppTable,
   EmptyState,
   ErrorState,
   LoadingState,
+  RowActions,
   type AppTableColumn,
 } from '@components/common';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { paymentApi } from '@services/commerce/commerce.api';
 import type { Payment } from '@services/commerce/commerce.types';
-import { formatCurrencyVnd } from '@utils/formatters';
-import { formatPaymentMethod, formatPaymentStatus } from '@utils/statusLabels';
+import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
+import {
+  formatPaymentMethod,
+  formatPaymentStatus,
+  getStatusBadgeClassName,
+} from '@utils/statusLabels';
 
 const PaymentsPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
@@ -29,7 +36,6 @@ const PaymentsPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   const [status, setStatus] = useState('');
   const [method, setMethod] = useState('');
   const [search, setSearch] = useState('');
@@ -62,41 +68,120 @@ const PaymentsPage: React.FC = () => {
     void load();
   }, [page, status, method, search]);
 
+  const renderPaymentStatusBadge = (value?: string | null) => (
+    <AppBadge className={getStatusBadgeClassName(value)}>
+      {formatPaymentStatus(value)}
+    </AppBadge>
+  );
+
   const cols: AppTableColumn<Payment>[] = [
-    { header: t('common:labels.id'), cell: (p) => p.id },
     {
-      header: t('admin:payments.fields.orderCode', { defaultValue: 'Mã đơn hàng' }),
-      cell: (p) => (
+      header: 'Mã đơn hàng',
+      headerClassName: 'min-w-[170px]',
+      cellClassName: 'align-top',
+      cell: (payment) => (
         <div className="space-y-1">
-          <div className="font-medium text-foreground">{p.orderCode || '-'}</div>
-          {p.orderId ? (
-            <div className="text-xs text-muted-foreground">ID: {p.orderId}</div>
-          ) : (
-            <div className="text-xs text-muted-foreground">
-              {t('admin:payments.notFoundOrder', { defaultValue: 'Không tìm thấy đơn hàng' })}
-            </div>
-          )}
+          <div className="font-semibold text-slate-900 dark:text-slate-100">
+            {payment.paymentCode || payment.orderCode || '-'}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {payment.orderCode ? `Đơn: ${payment.orderCode}` : 'Không có mã đơn'}
+          </div>
         </div>
       ),
     },
-    { header: t('common:labels.amount'), cell: (p) => formatCurrencyVnd(p.amount || 0) },
-    { header: t('common:labels.method'), cell: (p) => formatPaymentMethod(p.method || '') },
-    { header: t('common:labels.provider'), cell: (p) => p.provider || '-' },
     {
-      header: t('common:labels.status'),
-      cell: (p) => (
-        <span data-testid="payment-status-badge" className="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">
-          {formatPaymentStatus(p.status || '')}
+      header: 'Khách hàng',
+      headerClassName: 'min-w-[180px]',
+      cellClassName: 'align-top',
+      cell: (payment) => (
+        <div className="space-y-1">
+          <div className="font-medium text-slate-900 dark:text-slate-100">
+            {payment.customerName || '-'}
+          </div>
+          <div className="truncate text-xs text-muted-foreground">
+            {payment.shippingAddress || 'Không có địa chỉ'}
+          </div>
+        </div>
+      ),
+    },
+    {
+      header: 'Số điện thoại',
+      headerClassName: 'min-w-[130px]',
+      cellClassName: 'align-top',
+      cell: (payment) => (
+        <span className="whitespace-nowrap font-mono text-sm text-slate-700 dark:text-slate-200">
+          {payment.customerPhone || '-'}
         </span>
       ),
     },
     {
-      header: t('common:actions.view'),
-      cell: (p) =>
-        p.orderId ? (
-          <Link className="text-primary hover:underline" to={ROUTE_PATHS.ADMIN_ORDER_DETAIL.replace(':id', p.orderId)}>
-            {t('common:actions.view')}
-          </Link>
+      header: 'Số tiền',
+      headerClassName: 'min-w-[130px] text-right',
+      cellClassName: 'text-right align-top',
+      cell: (payment) => (
+        <span className="whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100">
+          {formatCurrencyVnd(payment.amount || 0)}
+        </span>
+      ),
+    },
+    {
+      header: 'Phương thức thanh toán',
+      headerClassName: 'min-w-[150px] text-center',
+      cellClassName: 'text-center align-top',
+      cell: (payment) => (
+        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+          {formatPaymentMethod(payment.method || '')}
+        </span>
+      ),
+    },
+    {
+      header: 'Nhà cung cấp',
+      headerClassName: 'min-w-[120px] text-center',
+      cellClassName: 'text-center align-top',
+      cell: (payment) => payment.provider || '-',
+    },
+    {
+      header: 'Trạng thái thanh toán',
+      headerClassName: 'min-w-[160px] text-center',
+      cellClassName: 'text-center align-top',
+      cell: (payment) => (
+        <span data-testid="payment-status-badge">
+          {renderPaymentStatusBadge(payment.status)}
+        </span>
+      ),
+    },
+    {
+      header: 'Ngày tạo',
+      headerClassName: 'min-w-[155px]',
+      cellClassName: 'align-top',
+      cell: (payment) => {
+        const [time = '-', date = ''] = formatDateTime(payment.createdAt).split(' ');
+        return (
+          <div className="space-y-1 whitespace-nowrap">
+            <div className="font-medium text-slate-900 dark:text-slate-100">{time}</div>
+            <div className="text-xs text-muted-foreground">{date}</div>
+          </div>
+        );
+      },
+    },
+    {
+      id: 'actions',
+      header: 'Xem chi tiết',
+      headerClassName: 'w-24 text-right',
+      cellClassName: 'w-24 text-right align-top',
+      cell: (payment) =>
+        payment.orderId ? (
+          <RowActions>
+            <Link to={ROUTE_PATHS.ADMIN_ORDER_DETAIL.replace(':id', payment.orderId)}>
+              <AppIconButton
+                variant="view"
+                icon={<Eye size={16} />}
+                title={t('common:actions.view')}
+                aria-label={t('common:actions.view')}
+              />
+            </Link>
+          </RowActions>
         ) : (
           '-'
         ),
@@ -104,7 +189,9 @@ const PaymentsPage: React.FC = () => {
   ];
 
   if (isLoading && items.length === 0) return <LoadingState variant="table" />;
-  if (error && items.length === 0) return <ErrorState title={t('admin:payments.title')} message={error} retry={load} />;
+  if (error && items.length === 0) {
+    return <ErrorState title={t('admin:payments.title')} message={error} retry={load} />;
+  }
 
   return (
     <div data-testid="payment-list-page" className="space-y-4">
@@ -137,7 +224,7 @@ const PaymentsPage: React.FC = () => {
               options={[
                 { value: 'ALL', label: t('admin:payments.options.allStatuses') },
                 { value: 'PENDING', label: formatPaymentStatus('PENDING') },
-                { value: 'COMPLETED', label: formatPaymentStatus('COMPLETED') },
+                { value: 'PAID', label: formatPaymentStatus('PAID') },
                 { value: 'FAILED', label: formatPaymentStatus('FAILED') },
               ]}
             />
@@ -180,10 +267,24 @@ const PaymentsPage: React.FC = () => {
         <EmptyState title={t('admin:payments.empty')} description={t('admin:payments.emptyDesc')} />
       ) : (
         <div className="space-y-4">
-          <div className="glass-card overflow-x-auto rounded-2xl">
-            <AppTable<Payment> tableTestId="payment-table" columns={cols} data={items} rowKey={(p) => p.id} />
+          <div className="overflow-hidden rounded-2xl border border-border/80 bg-white/90 shadow-sm dark:bg-card/95">
+            <AppTable<Payment>
+              tableTestId="payment-table"
+              columns={cols}
+              data={items}
+              rowKey={(payment) => payment.id}
+              className="admin-orders-table [&_[data-slot=table]]:min-w-[1280px]"
+            />
           </div>
-          {total > 0 && <AppPagination page={page} limit={limit} total={total} totalPages={totalPages} onPageChange={setPage} />}
+          {total > 0 && (
+            <AppPagination
+              page={page}
+              limit={limit}
+              total={total}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
+          )}
         </div>
       )}
     </div>

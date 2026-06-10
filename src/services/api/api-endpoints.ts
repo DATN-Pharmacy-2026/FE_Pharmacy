@@ -30,6 +30,7 @@ export const API_ENDPOINTS = {
     branches: '/branches',
     stores: '/stores',
     warehouses: '/warehouses',
+    suppliers: '/suppliers',
     inventory: '/inventory',
     publicInventory: '/public-inventory',
     batches: '/batches',

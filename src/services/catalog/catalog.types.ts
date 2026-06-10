@@ -47,6 +47,7 @@ export interface Product {
   requiresPrescription: boolean;
   unit: string;
   basePrice: number;
+  minStockLevel?: number;
   status: ProductStatus | string;
   createdAt: string;
   updatedAt: string;
@@ -143,10 +144,11 @@ export interface CreateProductPayload {
   requiresPrescription: boolean;
   unit: string;
   basePrice: number;
+  minStockLevel?: number;
   status?: ProductStatus;
 }
 
-export interface UpdateProductPayload extends Partial<CreateProductPayload> {}
+export type UpdateProductPayload = Partial<CreateProductPayload>;
 
 export interface CreateCategoryPayload {
   parentId?: string | null;
@@ -156,7 +158,7 @@ export interface CreateCategoryPayload {
   isActive?: boolean;
 }
 
-export interface UpdateCategoryPayload extends Partial<CreateCategoryPayload> {}
+export type UpdateCategoryPayload = Partial<CreateCategoryPayload>;
 
 export interface CreateBrandPayload {
   name: string;
@@ -165,4 +167,4 @@ export interface CreateBrandPayload {
   isActive?: boolean;
 }
 
-export interface UpdateBrandPayload extends Partial<CreateBrandPayload> {}
+export type UpdateBrandPayload = Partial<CreateBrandPayload>;

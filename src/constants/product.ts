@@ -33,14 +33,14 @@ export const DOSAGE_FORMS = [
 ];
 
 export const UNITS = [
-  'Box',
-  'Bottle',
-  'Tube',
-  'Vial',
-  'Strip',
-  'Tablet',
-  'Capsule',
-  'Pcs',
-  'Sachet',
-  'Ampoule',
+  { value: 'Box', label: 'Hộp' },
+  { value: 'Strip', label: 'Vỉ' },
+  { value: 'Tablet', label: 'Viên' },
+  { value: 'Bottle', label: 'Chai' },
+  { value: 'Tube', label: 'Tuýp' },
+  { value: 'Sachet', label: 'Gói' },
+  { value: 'Vial', label: 'Lọ' },
+  { value: 'Ampoule', label: 'Ống' },
+  { value: 'Capsule', label: 'Viên nang' },
+  { value: 'Pcs', label: 'Cái' },
 ];

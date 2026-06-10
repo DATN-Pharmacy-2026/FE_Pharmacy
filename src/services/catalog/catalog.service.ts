@@ -18,10 +18,10 @@ import {
 } from './catalog.types';
 
 // ── Mock toggle ─────────────────────────────────────────────────────────────
-// Set VITE_USE_MOCK_CATALOG=true in .env to use mock data while backend is not ready.
-// If the env variable is not set, defaults to true (safe fallback during development).
+// Set VITE_USE_MOCK_CATALOG=false in .env to use real backend data.
+// If the env variable is not set, mock data is used as a safe fallback during development.
 const USE_MOCKS =
-  import.meta.env.VITE_USE_MOCK_CATALOG === 'true';
+  import.meta.env.VITE_USE_MOCK_CATALOG !== 'false';
 
 import { MOCK_CATEGORIES, MOCK_BRANDS, MOCK_PRODUCTS } from './catalog.mock';
 
@@ -239,6 +239,16 @@ export const catalogService = {
       return prod;
     }
     const response = await apiClient.get<Product>(`/products/barcode/${barcode}`);
+    return unwrapResponse<Product>(response.data);
+  },
+
+  getProductBySlug: async (slug: string): Promise<Product> => {
+    if (USE_MOCKS) {
+      const prod = MOCK_PRODUCTS.find((p) => p.slug === slug);
+      if (!prod) throw new Error(`Product not found by slug: ${slug}`);
+      return prod;
+    }
+    const response = await apiClient.get<Product>(`/products/slug/${slug}`);
     return unwrapResponse<Product>(response.data);
   },
 

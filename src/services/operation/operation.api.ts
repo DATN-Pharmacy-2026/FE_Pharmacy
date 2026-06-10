@@ -19,13 +19,28 @@ import type {
   PurchaseOrder,
   PurchaseOrderList,
   Receipt,
+  ReceiptPrintData,
   ReceiptList,
   StockTransfer,
   StockTransferList,
+  Supplier,
+  SupplierList,
   Warehouse,
   WarehouseMutationPayload,
   WarehouseList,
 } from './operation.types';
+
+const unwrapCount = (rawData: unknown): number => {
+  const data = unwrapResponse<unknown>(rawData);
+  if (Array.isArray(data)) return data.length;
+  if (data && typeof data === 'object') {
+    const candidate = data as Record<string, unknown>;
+    if (Array.isArray(candidate.items)) return Number((candidate.meta as Record<string, unknown> | undefined)?.total ?? candidate.items.length ?? 0);
+    if (typeof candidate.total === 'number') return candidate.total;
+    if (typeof candidate.count === 'number') return candidate.count;
+  }
+  return 0;
+};
 
 const asPaginated = <T>(items: T[]): PaginatedResponse<T> => ({
   items,
@@ -73,6 +88,23 @@ function safePaginatedUnwrap<T>(rawData: unknown): PaginatedResponse<T> {
   return emptyPaginated<T>();
 }
 
+const normalizeInventoryRow = (row: InventoryRow & {
+  quantityOnHand?: number;
+  quantityReserved?: number;
+  quantityAvailable?: number;
+}): InventoryRow => ({
+  ...row,
+  quantity: Number(row.quantity ?? row.quantityOnHand ?? 0),
+  reservedQuantity: Number(row.reservedQuantity ?? row.quantityReserved ?? 0),
+  availableQuantity: Number(
+    row.availableQuantity ??
+    row.quantityAvailable ??
+    row.quantity ??
+    row.quantityOnHand ??
+    0
+  ),
+});
+
 export const branchApi = {
   async list(params: any = {}): Promise<BranchList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.branches, { params });
@@ -109,10 +141,29 @@ export const warehouseApi = {
   },
 };
 
+export const supplierApi = {
+  async list(params: any = {}): Promise<SupplierList> {
+    const res = await apiClient.get(API_ENDPOINTS.operation.suppliers, { params });
+    return safePaginatedUnwrap<Supplier>(res.data);
+  },
+};
+
 export const inventoryApi = {
   async list(params: any = {}): Promise<InventoryList> {
     const res = await apiClient.get(API_ENDPOINTS.operation.inventory, { params });
-    return safePaginatedUnwrap<InventoryRow>(res.data);
+    const result = safePaginatedUnwrap<InventoryRow>(res.data);
+    return {
+      ...result,
+      items: result.items.map(normalizeInventoryRow),
+    };
+  },
+  async lowStock(params: any = {}): Promise<number> {
+    const res = await apiClient.get(`${API_ENDPOINTS.operation.inventory}/low-stock`, { params });
+    return unwrapCount(res.data);
+  },
+  async expiring(params: any = {}): Promise<number> {
+    const res = await apiClient.get(`${API_ENDPOINTS.operation.inventory}/expiring`, { params });
+    return unwrapCount(res.data);
   },
 };
 
@@ -261,9 +312,20 @@ export const fefoApi = {
 };
 
 export const posApi = {
+  async list(params: any = {}) {
+    const res = await apiClient.get(API_ENDPOINTS.operation.posOrders, { params });
+    return safePaginatedUnwrap<any>(res.data);
+  },
   async submit(payload: any): Promise<PosOrderResult> {
     const res = await apiClient.post(API_ENDPOINTS.operation.posOrders, payload);
     return unwrapResponse<PosOrderResult>(res.data);
+  },
+};
+
+export const posPaymentApi = {
+  async list(params: any = {}) {
+    const res = await apiClient.get(API_ENDPOINTS.operation.posPayments, { params });
+    return safePaginatedUnwrap<any>(res.data);
   },
 };
 
@@ -308,6 +370,10 @@ export const receiptApi = {
   async detail(id: string): Promise<Receipt> {
     const res = await apiClient.get(`${API_ENDPOINTS.operation.receipts}/${id}`);
     return unwrapResponse<Receipt>(res.data);
+  },
+  async printData(id: string): Promise<ReceiptPrintData> {
+    const res = await apiClient.get(`${API_ENDPOINTS.operation.receipts}/${id}/print-data`);
+    return unwrapResponse<ReceiptPrintData>(res.data);
   },
 };
 

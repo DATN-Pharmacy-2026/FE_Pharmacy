@@ -1,4 +1,4 @@
-﻿{
+{
   "layout": {
     "title": "POS",
     "cashier": "Thu ngân",
@@ -21,6 +21,7 @@
     "cart": "Giỏ hàng",
     "quantity": "Số lượng",
     "total": "Tổng cộng",
+    "customer": "Khách hàng",
     "customerName": "Khách hàng (tùy chọn)",
     "customerPhone": "Số điện thoại (tùy chọn)",
     "cashReceived": "Khách đưa",
@@ -35,6 +36,7 @@
     "emptyBranchWarehouseDesc": "Vui lòng chọn chi nhánh và kho trước khi bán hàng.",
     "validationMissingContext": "Chưa chọn chi nhánh/kho.",
     "validationEmptyCart": "Giỏ hàng đang trống.",
+    "validationInvalidTotal": "Tổng tiền phải lớn hơn 0.",
     "validationNotEnoughCash": "Khách đưa chưa đủ tiền.",
     "submitSuccessToast": "Hoàn tất bán hàng thành công.",
     "confirmClearTitle": "Xác nhận xóa giỏ hàng?",

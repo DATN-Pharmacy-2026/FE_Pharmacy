@@ -16,7 +16,10 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [cart, setCart] = useState<Cart | null>(null);
 
   const applyCart = useCallback((data: Cart) => {
-    const count = (data.items ?? []).reduce((sum, item) => sum + Number(item.quantity ?? 0), 0);
+    const count = (data.items ?? []).reduce(
+      (total, item) => total + Number(item.quantity ?? 0),
+      0,
+    );
     setItemCount(count);
     setCart(data);
   }, []);

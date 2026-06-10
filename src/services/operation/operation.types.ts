@@ -2,6 +2,7 @@ import type { PaginatedResponse } from '@services/api/response-normalizer';
 
 export interface Branch { id: string; name: string; code?: string; address?: string; phone?: string; isActive?: boolean; status?: string; createdAt?: string; }
 export interface Warehouse { id: string; name: string; code?: string; branchId?: string; address?: string; location?: string; isActive?: boolean; status?: string; createdAt?: string; }
+export interface Supplier { id: string; code?: string; name: string; taxCode?: string; phone?: string; email?: string; address?: string; status?: string; createdAt?: string; }
 
 export interface InventoryRow {
   id: string;
@@ -96,6 +97,8 @@ export interface GoodsReceipt {
   updatedAt?: string;
 }
 
+export type SupplierList = PaginatedResponse<Supplier>;
+
 export interface StockTransferItem {
   id: string;
   productId: string;
@@ -148,6 +151,139 @@ export interface FefoAllocationRecord {
   updatedAt: string;
 }
 export interface PosOrderResult { id?: string; receiptId?: string; status?: string; }
+export interface ReceiptParty {
+  id?: string;
+  code?: string;
+  name?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+}
+
+export interface ReceiptPrintItem {
+  id?: string;
+  productId?: string;
+  sku?: string;
+  productName?: string;
+  productNameSnapshot?: string;
+  unit?: string;
+  unitName?: string;
+  uom?: string;
+  quantity?: number;
+  unitPrice?: number;
+  discountAmount?: number;
+  totalAmount?: number;
+  lineTotal?: number;
+}
+
+export interface ReceiptPrintPayment {
+  id?: string;
+  method?: string;
+  status?: string;
+  amount?: number;
+  paidAt?: string;
+  paymentCode?: string | null;
+  transactionNo?: string | null;
+  provider?: string | null;
+}
+
+export interface PosReceiptSummary {
+  id?: string;
+  code?: string;
+  receiptCode?: string;
+  receiptNo?: string;
+  createdAt?: string;
+  issuedAt?: string;
+  grandTotal?: number;
+  totalAmount?: number;
+  amount?: number;
+}
+
+export interface PosListPaymentItem {
+  id?: string;
+  method?: string;
+  paymentMethod?: string;
+  status?: string;
+  paymentStatus?: string;
+  amount?: number;
+  totalAmount?: number;
+  grandTotal?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  paidAt?: string;
+}
+
+export interface PosOrderListItem {
+  id?: string;
+  orderNo?: string;
+  orderCode?: string;
+  posCode?: string;
+  receiptId?: string;
+  receiptCode?: string;
+  customerName?: string;
+  customerPhone?: string;
+  cashierUserId?: string;
+  cashierName?: string;
+  status?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  payments?: PosListPaymentItem[];
+  receipt?: PosReceiptSummary;
+  amount?: number;
+  grandTotal?: number;
+  totalAmount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  posOrder?: PosOrderListItem;
+}
+
+export interface PosPaymentListItem {
+  id?: string;
+  posOrderId?: string;
+  orderNo?: string;
+  orderCode?: string;
+  posCode?: string;
+  receiptId?: string;
+  receiptCode?: string;
+  customerName?: string;
+  customerPhone?: string;
+  cashierUserId?: string;
+  cashierName?: string;
+  status?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  method?: string;
+  amount?: number;
+  grandTotal?: number;
+  totalAmount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  paidAt?: string;
+  payments?: PosListPaymentItem[];
+  receipt?: PosReceiptSummary;
+  posOrder?: PosOrderListItem;
+}
+
+export interface ReceiptPosOrder {
+  id?: string;
+  orderNo?: string;
+  status?: string;
+  subtotal?: number;
+  discountTotal?: number;
+  taxTotal?: number;
+  shippingFee?: number;
+  grandTotal?: number;
+  amountPaid?: number;
+  changeAmount?: number;
+  customerName?: string;
+  customerPhone?: string;
+  note?: string;
+  items?: ReceiptPrintItem[];
+  payments?: ReceiptPrintPayment[];
+  posTerminal?: { id?: string; code?: string; name?: string };
+  posSession?: { id?: string; openedAt?: string; closedAt?: string; status?: string };
+}
+
 export interface Receipt {
   id: string;
   code?: string;
@@ -158,12 +294,19 @@ export interface Receipt {
   issuedAt?: string;
   issuedByUserId?: string;
   cashierName?: string;
-  posOrder?: {
-    id?: string;
-    orderNo?: string;
-    status?: string;
-    grandTotal?: number;
-  };
+  branch?: ReceiptParty;
+  store?: ReceiptParty;
+  posOrder?: ReceiptPosOrder;
+}
+
+export interface ReceiptPrintData {
+  receipt: Receipt;
+  branch?: ReceiptParty;
+  store?: ReceiptParty;
+  posOrder?: ReceiptPosOrder;
+  items: ReceiptPrintItem[];
+  payments: ReceiptPrintPayment[];
+  onlineOrderDetailUnavailable?: boolean;
 }
 
 export type BranchList = PaginatedResponse<Branch>;

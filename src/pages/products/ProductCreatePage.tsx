@@ -17,6 +17,7 @@ const ProductCreatePage: React.FC = () => {
     try {
       setIsLoading(true);
       const newProduct = await productManagementService.create(data);
+      toast.push('Tạo sản phẩm thành công.', 'success');
       navigate(ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', newProduct.id));
     } catch {
       toast.push(t('common:states.failure'), 'error');

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton, AppCard, ConfirmDialog, EmptyState } from '@components/common';
+import { useCallback } from 'react';
 import { catalogService } from '@services/catalog/catalog.service';
-import { inventoryApi, posApi } from '@services/operation/operation.api';
+import { inventoryApi, posApi, posSessionApi, storeApi, posTerminalApi } from '@services/operation/operation.api';
 import { userApi } from '@/api/user.api';
 import type { Product } from '@services/catalog/catalog.types';
 import { useToast } from '@stores/toast.store';
@@ -12,6 +13,9 @@ import { useTranslation } from 'react-i18next';
 import '@styles/pos/sale.css';
 import type { AdminUser } from '@/api/user.api';
 import { ROUTE_PATHS } from '@routes/route-paths';
+import { notifyPosDataChanged } from './pos-sync';
+import BarcodeScannerModal from './BarcodeScannerModal';
+import { useAuth } from '@hooks/useAuth';
 
 type PosCartItem = {
   productId: string;
@@ -25,12 +29,15 @@ type PosCartItem = {
 };
 
 type UiPaymentMethod = 'CASH' | 'COD' | 'MOMO' | 'VNPAY' | 'ZALOPAY' | 'MOCK';
+type PosCustomerBadge = 'GUEST' | 'EXISTING' | 'NEW';
 
 type HeldPosCart = {
   id: string;
   name: string;
   customerName: string;
   customerPhone: string;
+  customerBadge: PosCustomerBadge;
+  selectedCustomerId?: string;
   doctorName: string;
   doctorNote: string;
   manualOrderNo: string;
@@ -51,7 +58,35 @@ type HeldPosCart = {
   createdAt: string;
 };
 
+type PosInvoiceSnapshot = {
+  id: string;
+  name: string;
+  cartItems: PosCartItem[];
+  paymentMethod: UiPaymentMethod;
+  qrPaymentConfirmed: boolean;
+  cashReceived: string;
+  customerName: string;
+  customerPhone: string;
+  customerBadge: PosCustomerBadge;
+  doctorName: string;
+  doctorNote: string;
+  manualOrderNo: string;
+  loyaltyPoints: string;
+  taxPercent: string;
+  saleChannel: string;
+  priceTier: string;
+  paymentReference: string;
+  isWholesale: boolean;
+  isSampleOrder: boolean;
+  isDestroyed: boolean;
+  selectedCustomerId?: string;
+  discountType: 'AMOUNT' | 'PERCENT';
+  discountValue: string;
+  orderNote: string;
+};
+
 const POS_HELD_CARTS_KEY = 'pharmplus_pos_held_carts_v1';
+const POS_GUEST_LABEL = 'Khách lẻ';
 const inputClass =
   'w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring dark:bg-card';
 
@@ -71,20 +106,149 @@ const mapPaymentMethodToBackend = (method: UiPaymentMethod): 'CASH' | 'COD' | 'B
 const asUiPaymentMethod = (value: string): UiPaymentMethod =>
   ['CASH', 'COD', 'MOMO', 'VNPAY', 'ZALOPAY', 'MOCK'].includes(value) ? (value as UiPaymentMethod) : 'CASH';
 
+const QR_PAYMENT_METHODS = new Set<UiPaymentMethod>(['MOMO', 'VNPAY', 'ZALOPAY']);
+const POS_PAYMENT_METHODS: UiPaymentMethod[] = ['CASH', 'COD', 'MOMO', 'VNPAY', 'ZALOPAY', 'MOCK'];
+const getCartItemSubtotal = (item: PosCartItem) => item.quantity * item.unitPrice;
+const isQrPaymentMethod = (method: UiPaymentMethod) => QR_PAYMENT_METHODS.has(method);
+const getPaymentMethodLabel = (method: UiPaymentMethod) => {
+  switch (method) {
+    case 'CASH':
+      return 'Tiền mặt';
+    case 'COD':
+      return 'COD';
+    case 'MOMO':
+      return 'MoMo';
+    case 'VNPAY':
+      return 'VNPay';
+    case 'ZALOPAY':
+      return 'ZaloPay';
+    default:
+      return method;
+  }
+};
+
+const normalizePhone = (value: string) => {
+  let cleaned = value.replace(/\D/g, '');
+  if (cleaned.startsWith('84') && cleaned.length > 2) {
+    cleaned = '0' + cleaned.slice(2);
+  }
+  return cleaned;
+};
+
+const createEmptyInvoice = (index: number): PosInvoiceSnapshot => ({
+  id: crypto.randomUUID(),
+  name: `Hóa đơn ${index}`,
+  cartItems: [],
+  paymentMethod: 'CASH',
+  qrPaymentConfirmed: false,
+  cashReceived: '',
+  customerName: POS_GUEST_LABEL,
+  customerPhone: '',
+  customerBadge: 'GUEST',
+  doctorName: '',
+  doctorNote: '',
+  manualOrderNo: '',
+  loyaltyPoints: '0',
+  taxPercent: '0',
+  saleChannel: 'OFFLINE_COUNTER',
+  priceTier: 'RETAIL',
+  paymentReference: '',
+  isWholesale: false,
+  isSampleOrder: false,
+  isDestroyed: false,
+  selectedCustomerId: undefined,
+  discountType: 'AMOUNT',
+  discountValue: '',
+  orderNote: '',
+});
+
 const POSPage: React.FC = () => {
   const { t } = useTranslation('pos');
   const navigate = useNavigate();
   const { push } = useToast();
+  const { user } = useAuth();
   const { selectedBranchId, selectedWarehouseId } = useBranchContext();
-  const searchRef = useRef<HTMLInputElement | null>(null);
-  const [query, setQuery] = useState('');
-  const [barcode, setBarcode] = useState('');
-  const [results, setResults] = useState<Product[]>([]);
+  const productSearchRef = useRef<HTMLInputElement | null>(null);
+  const productCodeRef = useRef<HTMLInputElement | null>(null);
+
+  const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [currentSession, setCurrentSession] = useState<any>(null);
+
+  const sessionCode = useMemo(() => {
+    if (!currentSession?.id) return '';
+    const id = currentSession.id;
+    if (id.length > 10) {
+      const parts = id.split('-');
+      const lastPart = parts[parts.length - 1] || id;
+      return lastPart.slice(-5).toUpperCase();
+    }
+    return id.replace(/^CA-/i, '');
+  }, [currentSession]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentDate(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatDateTime = useCallback((date: Date) => {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const hh = pad(date.getHours());
+    const mm = pad(date.getMinutes());
+    const ss = pad(date.getSeconds());
+    const dd = date.getDate();
+    const MM = date.getMonth() + 1;
+    const yyyy = date.getFullYear();
+    return `${hh}:${mm}:${ss} ${dd}/${MM}/${yyyy}`;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadSession = async () => {
+      if (!selectedBranchId) return;
+      try {
+        const stores = await storeApi.list({ page: 1, limit: 1, branchId: selectedBranchId, status: 'ACTIVE' });
+        const firstStore = stores.items?.[0];
+        if (!firstStore?.id) return;
+        const terminals = await posTerminalApi.list({
+          page: 1,
+          limit: 1,
+          branchId: selectedBranchId,
+          storeId: firstStore.id,
+          status: 'ACTIVE',
+        });
+        const firstTerminal = terminals.items?.[0];
+        if (!firstTerminal?.id) return;
+        const session = await posSessionApi.current({
+          branchId: selectedBranchId,
+          storeId: firstStore.id,
+          posTerminalId: firstTerminal.id,
+        });
+        if (active) {
+          setCurrentSession(session);
+        }
+      } catch (err) {
+        console.error('Failed to load active POS session:', err);
+      }
+    };
+    void loadSession();
+    return () => {
+      active = false;
+    };
+  }, [selectedBranchId]);
+  const initialInvoice = createEmptyInvoice(1);
+  const [productSearchText, setProductSearchText] = useState('');
+  const [productCodeText, setProductCodeText] = useState('');
+  const [productSuggestions, setProductSuggestions] = useState<Product[]>([]);
+  const [highlightedProductIndex, setHighlightedProductIndex] = useState<number>(-1);
   const [cartItems, setCartItems] = useState<PosCartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<UiPaymentMethod>('CASH');
+  const [qrPaymentConfirmed, setQrPaymentConfirmed] = useState(false);
   const [cashReceived, setCashReceived] = useState('');
-  const [customerName, setCustomerName] = useState('');
+  const [customerName, setCustomerName] = useState(POS_GUEST_LABEL);
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerBadge, setCustomerBadge] = useState<PosCustomerBadge>('GUEST');
   const [doctorName, setDoctorName] = useState('');
   const [doctorNote, setDoctorNote] = useState('');
   const [manualOrderNo, setManualOrderNo] = useState('');
@@ -100,11 +264,19 @@ const POSPage: React.FC = () => {
   const [customerSuggestions, setCustomerSuggestions] = useState<AdminUser[]>([]);
   const [showCustomerSuggest, setShowCustomerSuggest] = useState(false);
   const [isLoadingCustomerSuggest, setIsLoadingCustomerSuggest] = useState(false);
+  const [customerLookupMessage, setCustomerLookupMessage] = useState('');
+  const [showQuickCustomerForm, setShowQuickCustomerForm] = useState(false);
+  const [quickCustomerName, setQuickCustomerName] = useState('');
+  const [quickCustomerPhone, setQuickCustomerPhone] = useState('');
+  const [isCreatingQuickCustomer, setIsCreatingQuickCustomer] = useState(false);
   const [showProductSuggest, setShowProductSuggest] = useState(false);
   const [isLoadingProductSuggest, setIsLoadingProductSuggest] = useState(false);
   const [discountType, setDiscountType] = useState<'AMOUNT' | 'PERCENT'>('AMOUNT');
   const [discountValue, setDiscountValue] = useState('');
   const [orderNote, setOrderNote] = useState('');
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+  const [invoiceTabs, setInvoiceTabs] = useState<PosInvoiceSnapshot[]>(() => [initialInvoice]);
+  const [activeInvoiceId, setActiveInvoiceId] = useState<string>(() => initialInvoice.id);
   const [heldCarts, setHeldCarts] = useState<HeldPosCart[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,13 +284,103 @@ const POSPage: React.FC = () => {
   const [saleSuccess, setSaleSuccess] = useState<{ receiptId?: string; orderId?: string } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [productAvailableMap, setProductAvailableMap] = useState<Record<string, number>>({});
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   useEffect(() => {
-    searchRef.current?.focus();
+    productCodeRef.current?.focus();
   }, []);
 
-  const total = useMemo(() => cartItems.reduce((sum, item) => sum + item.subtotal, 0), [cartItems]);
-  const totalQuantity = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems]);
+  const captureActiveInvoice = (): PosInvoiceSnapshot => ({
+    id: activeInvoiceId || initialInvoice.id,
+    name: invoiceTabs.find((tab) => tab.id === activeInvoiceId)?.name || `Hóa đơn ${invoiceTabs.length || 1}`,
+    cartItems,
+    paymentMethod,
+    qrPaymentConfirmed,
+    cashReceived,
+    customerName,
+    customerPhone,
+    customerBadge,
+    doctorName,
+    doctorNote,
+    manualOrderNo,
+    loyaltyPoints,
+    taxPercent,
+    saleChannel,
+    priceTier,
+    paymentReference,
+    isWholesale,
+    isSampleOrder,
+    isDestroyed,
+    selectedCustomerId,
+    discountType,
+    discountValue,
+    orderNote,
+  });
+
+  const applyInvoiceSnapshot = (snapshot: PosInvoiceSnapshot) => {
+    setCartItems(snapshot.cartItems);
+    setPaymentMethod(snapshot.paymentMethod);
+    setQrPaymentConfirmed(snapshot.qrPaymentConfirmed);
+    setCashReceived(snapshot.cashReceived);
+    setCustomerName(snapshot.customerName);
+    setCustomerPhone(snapshot.customerPhone);
+    setCustomerBadge(snapshot.customerBadge || 'GUEST');
+    setDoctorName(snapshot.doctorName);
+    setDoctorNote(snapshot.doctorNote);
+    setManualOrderNo(snapshot.manualOrderNo);
+    setLoyaltyPoints(snapshot.loyaltyPoints);
+    setTaxPercent(snapshot.taxPercent);
+    setSaleChannel(snapshot.saleChannel);
+    setPriceTier(snapshot.priceTier);
+    setPaymentReference(snapshot.paymentReference);
+    setIsWholesale(snapshot.isWholesale);
+    setIsSampleOrder(snapshot.isSampleOrder);
+    setIsDestroyed(snapshot.isDestroyed);
+    setSelectedCustomerId(snapshot.selectedCustomerId);
+    setDiscountType(snapshot.discountType);
+    setDiscountValue(snapshot.discountValue);
+    setOrderNote(snapshot.orderNote);
+    setProductSearchText('');
+    setProductCodeText('');
+    setProductSuggestions([]);
+    setHighlightedProductIndex(-1);
+    setShowProductSuggest(false);
+    setCustomerSuggestions([]);
+    setShowCustomerSuggest(false);
+    setCustomerLookupMessage('');
+    setShowQuickCustomerForm(false);
+    setQuickCustomerName('');
+    setQuickCustomerPhone('');
+  };
+
+  const persistActiveInvoice = (snapshot: PosInvoiceSnapshot = captureActiveInvoice()) => {
+    setInvoiceTabs((prev) => prev.map((tab) => (tab.id === activeInvoiceId ? { ...snapshot, id: tab.id } : tab)));
+  };
+
+  const switchToInvoice = (id: string) => {
+    const next = invoiceTabs.find((tab) => tab.id === id);
+    if (!next || next.id === activeInvoiceId) return;
+    persistActiveInvoice();
+    setActiveInvoiceId(id);
+    setSaleError('');
+    setSaleSuccess(null);
+    setConfirmClear(false);
+    applyInvoiceSnapshot(next);
+  };
+
+  const createNewInvoice = () => {
+    const currentSnapshot = captureActiveInvoice();
+    const nextIndex = invoiceTabs.length + 1;
+    const nextInvoice = createEmptyInvoice(nextIndex);
+    setInvoiceTabs((prev) => prev.map((tab) => (tab.id === activeInvoiceId ? { ...currentSnapshot, id: tab.id } : tab)).concat(nextInvoice));
+    setActiveInvoiceId(nextInvoice.id);
+    setSaleError('');
+    setSaleSuccess(null);
+    setConfirmClear(false);
+    applyInvoiceSnapshot(nextInvoice);
+  };
+
+  const total = useMemo(() => cartItems.reduce((sum, item) => sum + getCartItemSubtotal(item), 0), [cartItems]);
   const discountAmount = useMemo(() => {
     const raw = Number(discountValue || 0);
     if (!raw || raw <= 0) return 0;
@@ -133,12 +395,90 @@ const POSPage: React.FC = () => {
   }, [taxPercent, finalTotal]);
   const payableTotal = useMemo(() => Math.max(0, finalTotal + taxTotal), [finalTotal, taxTotal]);
   const cashReceivedAmount = useMemo(() => parseMoneyInput(cashReceived), [cashReceived]);
+  const qrAmount = useMemo(() => Math.max(0, Math.round(payableTotal)), [payableTotal]);
+  const hasItems = cartItems.length > 0;
+  const hasValidPayableTotal = payableTotal > 0;
+  const hasSelectedPaymentMethod = Boolean(paymentMethod);
+  const hasStockConflict = useMemo(
+    () =>
+      cartItems.some((item) => {
+        const available = productAvailableMap[item.productId];
+        return available !== undefined && item.quantity > available;
+      }),
+    [cartItems, productAvailableMap],
+  );
+  const isCashPayment = paymentMethod === 'CASH';
+  const isCodPayment = paymentMethod === 'COD';
+  const isOnlinePayment = isQrPaymentMethod(paymentMethod);
+  const isCashPaymentValid = !isCashPayment || cashReceivedAmount >= payableTotal;
+  const isOnlinePaymentValid = !isOnlinePayment || qrPaymentConfirmed;
+  const shouldShowQr = hasItems && hasValidPayableTotal && isOnlinePayment;
+  const submitDisabledReason = useMemo(() => {
+    if (isSubmitting) return 'Đang xử lý hóa đơn POS.';
+    if (!selectedBranchId || !selectedWarehouseId) return t('sale.validationMissingContext');
+    if (!hasItems) return 'Chưa có sản phẩm trong hóa đơn. Tìm sản phẩm hoặc quét mã vạch để thêm.';
+    if (!hasValidPayableTotal) return t('sale.validationInvalidTotal');
+    if (!hasSelectedPaymentMethod) return 'Vui lòng chọn phương thức thanh toán.';
+    if (hasStockConflict) return 'Có sản phẩm vượt quá tồn kho hiện có. Vui lòng kiểm tra lại số lượng.';
+    if (!isCashPaymentValid) return t('sale.validationNotEnoughCash');
+    if (!isOnlinePaymentValid) return 'Vui lòng xác nhận thanh toán QR thành công trước khi lưu hóa đơn.';
+    return '';
+  }, [
+    hasItems,
+    hasSelectedPaymentMethod,
+    hasStockConflict,
+    hasValidPayableTotal,
+    isCashPaymentValid,
+    isOnlinePaymentValid,
+    isSubmitting,
+    selectedBranchId,
+    selectedWarehouseId,
+    t,
+  ]);
+  const canSubmitSale = submitDisabledReason === '';
+  const paymentStatusLabel = useMemo(() => {
+    if (!hasItems || !hasValidPayableTotal) return 'Chờ thanh toán';
+    if (paymentMethod === 'CASH') return cashReceivedAmount >= payableTotal ? 'Đã thanh toán' : 'Chờ thanh toán';
+    if (paymentMethod === 'COD') return 'Chờ thanh toán';
+    if (shouldShowQr) return qrPaymentConfirmed ? 'Đã thanh toán' : 'Chờ thanh toán';
+    return 'Đã thanh toán';
+  }, [cashReceivedAmount, hasItems, hasValidPayableTotal, payableTotal, paymentMethod, qrPaymentConfirmed, shouldShowQr]);
+  const paymentStatusClass = paymentStatusLabel === 'Đã thanh toán' ? 'is-paid' : 'is-pending';
+  const customerBadgeLabel = customerBadge === 'EXISTING' ? 'Khách cũ' : customerBadge === 'NEW' ? 'Khách mới' : 'Khách lẻ';
+  const canQuickCreateCustomer = Boolean(normalizePhone(customerPhone)) && !selectedCustomerId && !isLoadingCustomerSuggest;
 
   const changeAmount = useMemo(() => {
     if (paymentMethod !== 'CASH') return 0;
     const cash = cashReceivedAmount;
     return Math.max(0, cash - payableTotal);
   }, [cashReceivedAmount, paymentMethod, payableTotal]);
+
+  const qrPaymentReference = useMemo(
+    () => paymentReference.trim() || `POS-${Date.now().toString().slice(-8)}`,
+    [paymentReference],
+  );
+  const qrImageUrl = useMemo(() => {
+    if (!shouldShowQr) return '';
+    const mockPayload = [
+      'PHARMPLUS',
+      'THANH TOAN THANH CONG',
+      `SO TIEN: ${qrAmount} VND`,
+      `MA: ${qrPaymentReference}`,
+      `PHUONG THUC: ${paymentMethod}`,
+    ].join('\n');
+    const template =
+      (import.meta.env.VITE_POS_QR_IMAGE_URL_TEMPLATE as string | undefined) ||
+      'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data={payload}';
+    return template
+      .replaceAll('{amount}', encodeURIComponent(String(qrAmount)))
+      .replaceAll('{reference}', encodeURIComponent(qrPaymentReference))
+      .replaceAll('{method}', encodeURIComponent(paymentMethod))
+      .replaceAll('{payload}', encodeURIComponent(mockPayload));
+  }, [paymentMethod, qrAmount, qrPaymentReference, shouldShowQr]);
+
+  useEffect(() => {
+    setQrPaymentConfirmed(false);
+  }, [paymentMethod, payableTotal]);
 
   const loadHeldCarts = () => {
     try {
@@ -156,23 +496,27 @@ const POSPage: React.FC = () => {
     localStorage.setItem(POS_HELD_CARTS_KEY, JSON.stringify(next));
   };
 
-  const searchProducts = async () => {
-    try {
-      setIsSearching(true);
-      const data = await catalogService.getProducts({
-        page: 1,
-        limit: 20,
-        search: query || undefined,
-        barcode: barcode || undefined,
-      });
-      const rawItems = data.items;
-      if (!selectedWarehouseId) {
-        setResults(rawItems);
-        return;
+  const resetProductSearch = useCallback(() => {
+    setProductSearchText('');
+    setProductCodeText('');
+    setProductSuggestions([]);
+    setHighlightedProductIndex(-1);
+    setShowProductSuggest(false);
+  }, []);
+
+  const focusProductCodeInput = useCallback(() => {
+    productCodeRef.current?.focus();
+    productCodeRef.current?.select?.();
+  }, []);
+
+  const syncInventoryAvailability = useCallback(
+    async (products: Product[]) => {
+      if (!selectedWarehouseId || products.length === 0) {
+        return products;
       }
 
       const stockChecks = await Promise.all(
-        rawItems.map(async (product) => {
+        products.map(async (product) => {
           try {
             const inv = await inventoryApi.list({
               page: 1,
@@ -183,7 +527,7 @@ const POSPage: React.FC = () => {
             const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
             return { productId: product.id, available };
           } catch (error: any) {
-            if (error?.response?.status === 403) {
+            if (error?.response?.status === 401 || error?.response?.status === 403 || error?.response?.status === 503) {
               return { productId: product.id, available: null as number | null };
             }
             throw error;
@@ -192,19 +536,57 @@ const POSPage: React.FC = () => {
       );
 
       const nextAvailableMap: Record<string, number> = {};
-      const hasInventoryPermission = stockChecks.some((entry) => entry.available !== null);
       stockChecks.forEach((entry) => {
         if (entry.available !== null) nextAvailableMap[entry.productId] = entry.available;
       });
-      setProductAvailableMap(nextAvailableMap);
-      setResults(hasInventoryPermission ? rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0) : rawItems);
-    } catch (error) {
-      push(getErrorMessage(error), 'error');
-      setResults([]);
-    } finally {
-      setIsSearching(false);
-    }
-  };
+      setProductAvailableMap((prev) => ({ ...prev, ...nextAvailableMap }));
+      return products;
+    },
+    [selectedWarehouseId],
+  );
+
+  const fetchProductsByName = useCallback(
+    async (params: { searchTerm?: string; limit?: number }) => {
+      const data = await catalogService.getProducts({
+        page: 1,
+        limit: params.limit ?? 20,
+        search: params.searchTerm || undefined,
+      });
+      return syncInventoryAvailability(data.items);
+    },
+    [syncInventoryAvailability],
+  );
+
+  const lookupProductByCode = useCallback(
+    async (rawCode: string) => {
+      const code = rawCode.trim();
+      if (!code) return null;
+
+      try {
+        const byBarcode = await catalogService.getProductByBarcode(code);
+        await syncInventoryAvailability([byBarcode]);
+        return byBarcode;
+      } catch {
+        // Ignore and continue with SKU lookup.
+      }
+
+      try {
+        const bySku = await catalogService.getProductBySku(code);
+        await syncInventoryAvailability([bySku]);
+        return bySku;
+      } catch {
+        // Ignore and report not-found after both exact lookups fail.
+      }
+
+      return null;
+    },
+    [syncInventoryAvailability],
+  );
+
+  const syncProductSearchFields = useCallback((product: Product, preferredCode?: string) => {
+    setProductSearchText(product.name || '');
+    setProductCodeText(preferredCode || product.barcode || product.sku || '');
+  }, []);
 
   useEffect(() => {
     loadHeldCarts();
@@ -212,11 +594,11 @@ const POSPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    const q = query.trim();
-    const b = barcode.trim();
-    if (!q && !b) {
+    const q = productSearchText.trim();
+    if (!q) {
       setShowProductSuggest(false);
-      setResults([]);
+      setProductSuggestions([]);
+      setHighlightedProductIndex(-1);
       return () => {
         active = false;
       };
@@ -225,52 +607,18 @@ const POSPage: React.FC = () => {
     const timer = setTimeout(async () => {
       try {
         setIsLoadingProductSuggest(true);
-        const data = await catalogService.getProducts({
-          page: 1,
+        const rawItems = await fetchProductsByName({
+          searchTerm: q,
           limit: 8,
-          search: q || undefined,
-          barcode: b || undefined,
-        });
-        const rawItems = data.items;
-        if (!selectedWarehouseId) {
-          if (!active) return;
-          setResults(rawItems);
-          setShowProductSuggest(true);
-          return;
-        }
-
-        const stockChecks = await Promise.all(
-          rawItems.map(async (product) => {
-            try {
-              const inv = await inventoryApi.list({
-                page: 1,
-                limit: 100,
-                warehouseId: selectedWarehouseId,
-                productId: product.id,
-              });
-              const available = (inv.items || []).reduce((sum, row) => sum + Number(row.availableQuantity ?? row.quantity ?? 0), 0);
-              return { productId: product.id, available };
-            } catch (error: any) {
-              if (error?.response?.status === 403) {
-                return { productId: product.id, available: null as number | null };
-              }
-              throw error;
-            }
-          }),
-        );
-
-        const nextAvailableMap: Record<string, number> = {};
-        const hasInventoryPermission = stockChecks.some((entry) => entry.available !== null);
-        stockChecks.forEach((entry) => {
-          if (entry.available !== null) nextAvailableMap[entry.productId] = entry.available;
         });
         if (!active) return;
-        setProductAvailableMap((prev) => ({ ...prev, ...nextAvailableMap }));
-        setResults(hasInventoryPermission ? rawItems.filter((product) => (nextAvailableMap[product.id] || 0) > 0) : rawItems);
-        setShowProductSuggest(true);
+        setProductSuggestions(rawItems);
+        setHighlightedProductIndex(rawItems.length > 0 ? 0 : -1);
+        setShowProductSuggest(rawItems.length > 0);
       } catch {
         if (!active) return;
-        setResults([]);
+        setProductSuggestions([]);
+        setHighlightedProductIndex(-1);
         setShowProductSuggest(true);
       } finally {
         if (active) setIsLoadingProductSuggest(false);
@@ -281,16 +629,26 @@ const POSPage: React.FC = () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [query, barcode, selectedWarehouseId]);
+  }, [fetchProductsByName, productSearchText]);
 
   useEffect(() => {
     let active = true;
-    const keyword = customerName.trim().toLowerCase();
+    const normalizedPhone = normalizePhone(customerPhone);
 
-    if (!keyword) {
+    if (!normalizedPhone) {
       setCustomerSuggestions([]);
       setShowCustomerSuggest(false);
-      setSelectedCustomerId(undefined);
+      setCustomerLookupMessage('');
+      if (!selectedCustomerId && (customerName === '' || customerName === POS_GUEST_LABEL)) {
+        setCustomerName(POS_GUEST_LABEL);
+        setCustomerBadge('GUEST');
+      }
+      return () => {
+        active = false;
+      };
+    }
+
+    if (selectedCustomerId) {
       return () => {
         active = false;
       };
@@ -299,60 +657,201 @@ const POSPage: React.FC = () => {
     const timer = setTimeout(async () => {
       try {
         setIsLoadingCustomerSuggest(true);
-        const res = await userApi.list({ page: 1, limit: 20, search: customerName.trim() });
+        const res = await userApi.list({ page: 1, limit: 20, search: normalizedPhone });
         const apiItems = (res.items || []).filter(
-          (u) => (u.roleCode === 'CUSTOMER' || u.role === 'CUSTOMER' || !u.roleCode) && (u.fullName || u.name || u.phone),
-        );
+          (user: AdminUser) =>
+            (user.roleCode === 'CUSTOMER' || user.role === 'CUSTOMER' || !user.roleCode) &&
+            Boolean(user.id && user.phone),
+        ) as AdminUser[];
+        const exactMatch = apiItems.find((user) => normalizePhone(user.phone || '') === normalizedPhone);
         if (!active) return;
+
+        if (exactMatch) {
+          setSelectedCustomerId(exactMatch.id);
+          setCustomerName(exactMatch.fullName || exactMatch.name || POS_GUEST_LABEL);
+          setCustomerBadge('EXISTING');
+          setCustomerSuggestions(apiItems.slice(0, 8));
+          setShowCustomerSuggest(apiItems.length > 1);
+          setCustomerLookupMessage('');
+          setShowQuickCustomerForm(false);
+          setQuickCustomerName('');
+          setQuickCustomerPhone('');
+          return;
+        }
+
+        setSelectedCustomerId(undefined);
         setCustomerSuggestions(apiItems.slice(0, 8));
-        setShowCustomerSuggest(true);
+        setShowCustomerSuggest(apiItems.length > 0);
+        setCustomerLookupMessage('Chưa có khách hàng này.');
+        if (customerBadge !== 'NEW') {
+          setCustomerBadge('GUEST');
+        }
       } catch {
         if (!active) return;
         setCustomerSuggestions([]);
-        setShowCustomerSuggest(true);
+        setShowCustomerSuggest(false);
+        setCustomerLookupMessage('Chưa có khách hàng này.');
+        if (customerBadge !== 'NEW') {
+          setCustomerBadge('GUEST');
+        }
       } finally {
         if (active) setIsLoadingCustomerSuggest(false);
       }
-    }, 250);
+    }, 280);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [customerName]);
+  }, [customerBadge, customerName, customerPhone, selectedCustomerId]);
 
-  const pickCustomer = (user: AdminUser) => {
+  const pickCustomer = useCallback((user: AdminUser, badge: PosCustomerBadge = 'EXISTING') => {
     setSelectedCustomerId(user.id);
-    setCustomerName(user.fullName || user.name || '');
+    setCustomerName(user.fullName || user.name || POS_GUEST_LABEL);
     setCustomerPhone(user.phone || '');
+    setCustomerBadge(badge);
+    setCustomerLookupMessage('');
+    setQuickCustomerName('');
+    setQuickCustomerPhone('');
+    setShowQuickCustomerForm(false);
     setShowCustomerSuggest(false);
-  };
+  }, []);
 
-  const addProduct = (product: Product) => {
+  const markAsGuestCustomer = useCallback(() => {
+    setSelectedCustomerId(undefined);
+    setCustomerName(POS_GUEST_LABEL);
+    setCustomerPhone('');
+    setCustomerBadge('GUEST');
+    setCustomerSuggestions([]);
+    setShowCustomerSuggest(false);
+    setCustomerLookupMessage('');
+    setQuickCustomerName('');
+    setQuickCustomerPhone('');
+    setShowQuickCustomerForm(false);
+  }, []);
+
+  const searchCustomerByPhone = useCallback(async (rawPhone?: string) => {
+    const nextPhone = String(rawPhone ?? customerPhone).trim();
+    const normalizedPhone = normalizePhone(nextPhone);
+    if (!normalizedPhone) {
+      markAsGuestCustomer();
+      return undefined;
+    }
+
+    try {
+      setIsLoadingCustomerSuggest(true);
+      const res = await userApi.list({ page: 1, limit: 20, search: normalizedPhone });
+      const apiItems = (res.items || []).filter(
+        (user: AdminUser) =>
+          (user.roleCode === 'CUSTOMER' || user.role === 'CUSTOMER' || !user.roleCode) &&
+          Boolean(user.id && user.phone),
+      ) as AdminUser[];
+      const exactMatch = apiItems.find((user) => normalizePhone(user.phone || '') === normalizedPhone);
+
+      setCustomerSuggestions(apiItems.slice(0, 8));
+      setShowCustomerSuggest(Boolean(exactMatch) && apiItems.length > 1);
+
+      if (exactMatch) {
+        pickCustomer(exactMatch, 'EXISTING');
+        return exactMatch;
+      }
+
+      setSelectedCustomerId(undefined);
+      setCustomerPhone(nextPhone);
+      setCustomerLookupMessage('Chưa có khách hàng này.');
+      if (customerBadge !== 'NEW') {
+        setCustomerBadge('GUEST');
+      }
+      return undefined;
+    } finally {
+      setIsLoadingCustomerSuggest(false);
+    }
+  }, [customerBadge, customerPhone, markAsGuestCustomer, pickCustomer]);
+
+  const openQuickCreateCustomer = useCallback(() => {
+    setQuickCustomerName(customerName && customerName !== POS_GUEST_LABEL ? customerName : '');
+    setQuickCustomerPhone(customerPhone);
+    setShowQuickCustomerForm(true);
+  }, [customerName, customerPhone]);
+
+  const createQuickCustomer = useCallback(async () => {
+    const fullName = quickCustomerName.trim();
+    const normalizedPhone = normalizePhone(quickCustomerPhone);
+
+    if (!fullName) {
+      push('Vui lòng nhập tên khách hàng.', 'error');
+      return;
+    }
+
+    if (!normalizedPhone) {
+      push('Vui lòng nhập số điện thoại hợp lệ.', 'error');
+      return;
+    }
+
+    try {
+      setIsCreatingQuickCustomer(true);
+      const existing = await searchCustomerByPhone(normalizedPhone);
+      if (existing?.id) {
+        push('Số điện thoại này đã tồn tại. Đã gắn khách cũ vào hóa đơn.', 'info');
+        return;
+      }
+
+      const suffix = Date.now().toString();
+      const created = await userApi.create({
+        username: `pos_${normalizedPhone}_${suffix}`,
+        email: `pos-${normalizedPhone}-${suffix}@customer.local`,
+        fullName,
+        phone: normalizedPhone,
+        password: 'Pos@123456',
+        roleCode: 'CUSTOMER',
+        status: 'ACTIVE',
+      });
+
+      pickCustomer(
+        {
+          ...created,
+          id: created.id,
+          fullName: created.fullName || fullName,
+          phone: created.phone || normalizedPhone,
+        } as AdminUser,
+        'NEW',
+      );
+      push('Tạo khách hàng nhanh thành công.', 'success');
+    } catch (error) {
+      push(getErrorMessage(error), 'error');
+    } finally {
+      setIsCreatingQuickCustomer(false);
+    }
+  }, [pickCustomer, push, quickCustomerName, quickCustomerPhone, searchCustomerByPhone]);
+
+  const addProduct = useCallback((product: Product) => {
+    let wasAdded = false;
     const available = productAvailableMap[product.id];
     if (available !== undefined && available <= 0) {
-      push('Sản phẩm da het hang tai kho dang chon.', 'error');
-      return;
+      push('Sản phẩm không đủ tồn kho.', 'error');
+      return false;
     }
     setCartItems((prev) => {
       const found = prev.find((item) => item.productId === product.id);
       if (found) {
         if (available !== undefined && found.quantity >= available) {
-          push(`Số lượng toi da co the ban: ${available}`, 'error');
+          push('Sản phẩm không đủ tồn kho.', 'error');
           return prev;
         }
+        wasAdded = true;
         return prev.map((item) =>
           item.productId === product.id
             ? { ...item, quantity: item.quantity + 1, subtotal: (item.quantity + 1) * item.unitPrice }
             : item,
         );
       }
+      wasAdded = true;
       return [
         ...prev,
         {
           productId: product.id,
           sku: product.sku,
-          barcode: product.barcode,
+          barcode: product.barcode || undefined,
           name: product.name,
           unitPrice: Number(product.basePrice || 0),
           quantity: 1,
@@ -360,14 +859,19 @@ const POSPage: React.FC = () => {
         },
       ];
     });
-  };
+    if (wasAdded) {
+      resetProductSearch();
+      focusProductCodeInput();
+    }
+    return wasAdded;
+  }, [focusProductCodeInput, productAvailableMap, push, resetProductSearch]);
 
   const updateQuantity = (productId: string, quantity: number) => {
     const validQty = Math.max(1, quantity);
     const available = productAvailableMap[productId];
     const nextQty = available !== undefined ? Math.min(validQty, Math.max(available, 1)) : validQty;
     if (available !== undefined && validQty > available) {
-      push(`Số lượng toi da co the ban: ${available}`, 'error');
+      push(`Số lượng tối đa có thể bán: ${available}`, 'error');
     }
     setCartItems((prev) =>
       prev.map((item) =>
@@ -382,37 +886,114 @@ const POSPage: React.FC = () => {
 
   const clearCart = () => setCartItems([]);
 
-  const resetCurrentCartState = () => {
-    setCartItems([]);
-    setPaymentMethod('CASH');
-    setCashReceived('');
-    setCustomerName('');
-    setCustomerPhone('');
-    setDoctorName('');
-    setDoctorNote('');
-    setManualOrderNo('');
-    setLoyaltyPoints('0');
-    setTaxPercent('0');
-    setSaleChannel('OFFLINE_COUNTER');
-    setPriceTier('RETAIL');
-    setPaymentReference('');
-    setIsWholesale(false);
-    setIsSampleOrder(false);
-    setIsDestroyed(false);
-    setSelectedCustomerId(undefined);
-    setCustomerSuggestions([]);
-    setShowCustomerSuggest(false);
-    setDiscountType('AMOUNT');
-    setDiscountValue('');
-    setOrderNote('');
-  };
+  const resetCurrentCartState = useCallback((options?: { preserveSaleSuccess?: boolean }) => {
+    const currentTab = invoiceTabs.find((tab) => tab.id === activeInvoiceId);
+    const cleared = {
+      ...createEmptyInvoice(currentTab ? Number(currentTab.name.replace(/[^\d]/g, '')) || invoiceTabs.length : invoiceTabs.length),
+      id: activeInvoiceId,
+      name: currentTab?.name || `Hóa đơn ${invoiceTabs.length || 1}`,
+    };
+    applyInvoiceSnapshot(cleared);
+    setInvoiceTabs((prev) => prev.map((tab) => (tab.id === activeInvoiceId ? cleared : tab)));
+    setSaleError('');
+    if (!options?.preserveSaleSuccess) {
+      setSaleSuccess(null);
+    }
+    setConfirmClear(false);
+  }, [activeInvoiceId, invoiceTabs]);
 
-  const pickProduct = (product: Product) => {
-    setQuery(product.name || '');
-    setBarcode(product.barcode || product.sku || '');
+  const pickProduct = useCallback((product: Product) => {
+    syncProductSearchFields(product);
     addProduct(product);
     setShowProductSuggest(false);
-  };
+  }, [addProduct, syncProductSearchFields]);
+
+  const handleProductNameSubmit = useCallback(async () => {
+    const keyword = productSearchText.trim();
+    if (!keyword) {
+      push('Vui lòng nhập tên sản phẩm.', 'error');
+      return;
+    }
+
+    const selectedProduct =
+      highlightedProductIndex >= 0 ? productSuggestions[highlightedProductIndex] : undefined;
+
+    if (selectedProduct) {
+      pickProduct(selectedProduct);
+      return;
+    }
+
+    if (productSuggestions.length === 1) {
+      pickProduct(productSuggestions[0]);
+      return;
+    }
+
+    push('Vui lòng chọn sản phẩm trong danh sách.', 'error');
+  }, [highlightedProductIndex, pickProduct, productSearchText, productSuggestions, push]);
+
+  const handleProductCodeSubmit = useCallback(
+    async (rawCode?: string, options?: { keepCodeOnMiss?: boolean; source?: 'manual' | 'camera' }) => {
+      const code = String(rawCode ?? productCodeText).trim();
+      if (!code) return;
+
+      try {
+        setIsSearching(true);
+        const matchedProduct = await lookupProductByCode(code);
+
+        if (!matchedProduct) {
+          setProductCodeText(code);
+          if (!options?.keepCodeOnMiss) {
+            setProductSearchText('');
+          }
+          push(
+            options?.source === 'camera'
+              ? 'Không tìm thấy sản phẩm với mã vạch này.'
+              : 'Không tìm thấy sản phẩm với mã này.',
+            'error',
+          );
+          focusProductCodeInput();
+          return;
+        }
+
+        syncProductSearchFields(matchedProduct, code);
+        const added = addProduct(matchedProduct);
+        if (added && options?.source === 'camera') {
+          push('Đã thêm sản phẩm từ mã vạch.', 'success');
+        }
+      } catch (error) {
+        push(getErrorMessage(error), 'error');
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [addProduct, focusProductCodeInput, lookupProductByCode, productCodeText, push, syncProductSearchFields],
+  );
+
+  const isCameraScanSupported = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    const hostname = window.location.hostname;
+    return window.isSecureContext || hostname === 'localhost' || hostname === '127.0.0.1';
+  }, []);
+
+  const handleOpenScanner = useCallback(() => {
+    if (!isCameraScanSupported()) {
+      push(
+        'Tính năng quét bằng camera cần chạy trên HTTPS hoặc localhost. Với link HTTP hiện tại, vui lòng dùng máy quét mã vạch vật lý hoặc nhập mã bằng tay.',
+        'info',
+      );
+      return;
+    }
+    setIsScannerOpen(true);
+  }, [isCameraScanSupported, push]);
+
+  const handleDetectedBarcode = useCallback(
+    async (code: string) => {
+      setProductCodeText(code);
+      setProductSearchText('');
+      await handleProductCodeSubmit(code, { keepCodeOnMiss: true, source: 'camera' });
+    },
+    [handleProductCodeSubmit],
+  );
 
   const holdCurrentCart = () => {
     if (cartItems.length === 0) {
@@ -422,9 +1003,11 @@ const POSPage: React.FC = () => {
     const next: HeldPosCart[] = [
       {
         id: crypto.randomUUID(),
-        name: `Don tam ${heldCarts.length + 1}`,
+        name: `Đơn tạm ${heldCarts.length + 1}`,
         customerName,
         customerPhone,
+        customerBadge,
+        selectedCustomerId,
         doctorName,
         doctorNote,
         manualOrderNo,
@@ -457,6 +1040,7 @@ const POSPage: React.FC = () => {
     setCartItems(found.items);
     setCustomerName(found.customerName);
     setCustomerPhone(found.customerPhone);
+    setCustomerBadge(found.customerBadge || 'GUEST');
     setDoctorName(found.doctorName || '');
     setDoctorNote(found.doctorNote || '');
     setManualOrderNo(found.manualOrderNo || '');
@@ -468,7 +1052,7 @@ const POSPage: React.FC = () => {
     setIsWholesale(Boolean(found.isWholesale));
     setIsSampleOrder(Boolean(found.isSampleOrder));
     setIsDestroyed(Boolean(found.isDestroyed));
-    setSelectedCustomerId(undefined);
+    setSelectedCustomerId(found.selectedCustomerId);
     setPaymentMethod(asUiPaymentMethod(found.paymentMethod));
     setCashReceived(found.cashReceived);
     setDiscountType(found.discountType);
@@ -481,93 +1065,44 @@ const POSPage: React.FC = () => {
     saveHeldCarts(heldCarts.filter((item) => item.id !== id));
   };
 
-  const ensureCustomerUserId = async (): Promise<string | undefined> => {
-    const normalizedPhone = customerPhone.replace(/\D/g, '');
-    if (!normalizedPhone) return undefined;
-
-    const customerEmail = `pos-${normalizedPhone}@customer.local`;
-    const customerUsername = `pos_${normalizedPhone}`;
-    const fallbackName = customerName.trim() || `Khach ${normalizedPhone}`;
-
-    const existing = await userApi.list({ page: 1, limit: 20, search: customerEmail });
-    const matched = existing.items.find((user) => user.email?.toLowerCase() === customerEmail.toLowerCase());
-    if (matched?.id) return matched.id;
-
-    const created = await userApi.create({
-      username: customerUsername,
-      email: customerEmail,
-      fullName: fallbackName,
-      phone: normalizedPhone,
-      password: 'Pos@123456',
-      roleCode: 'CUSTOMER',
-      status: 'ACTIVE',
-    });
-
-    return created.id;
-  };
-
-  const submitSale = async () => {
+  const submitSale = useCallback(async () => {
     setSaleError('');
     setSaleSuccess(null);
 
-    if (!selectedBranchId || !selectedWarehouseId) {
-      setSaleError(t('sale.validationMissingContext'));
-      return;
-    }
-    if (cartItems.length === 0) {
-      setSaleError(t('sale.validationEmptyCart'));
-      return;
-    }
-    if (paymentMethod === 'CASH' && cashReceivedAmount < payableTotal) {
-      setSaleError(t('sale.validationNotEnoughCash'));
+    if (submitDisabledReason) {
+      setSaleError(submitDisabledReason);
+      push(submitDisabledReason, 'error');
       return;
     }
 
     try {
       setIsSubmitting(true);
-      const customerUserId = await ensureCustomerUserId();
-      const meta = {
-        doctorName,
-        doctorNote,
-        manualOrderNo,
-        loyaltyPoints: Number(loyaltyPoints || 0),
-        taxPercent: Number(taxPercent || 0),
-        saleChannel,
-        priceTier,
-        paymentReference,
-        flags: {
-          isWholesale,
-          isSampleOrder,
-          isDestroyed,
-        },
-      };
       const payload = {
         items: cartItems.map((item) => ({
           productId: item.productId,
+          sku: item.sku,
+          productNameSnapshot: item.name,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
         })),
         paymentMethod: mapPaymentMethodToBackend(paymentMethod),
-        customerUserId: selectedCustomerId || customerUserId,
+        customerUserId: selectedCustomerId,
         discountTotal: discountAmount,
         taxTotal,
         amountPaid: paymentMethod === 'CASH' ? cashReceivedAmount : payableTotal,
-        note: JSON.stringify({
-          freeText: orderNote || '',
-          ...meta,
-        }),
       };
       const result = await posApi.submit(payload);
+      resetCurrentCartState({ preserveSaleSuccess: true });
       setSaleSuccess({ receiptId: result.receiptId, orderId: result.id });
-      resetCurrentCartState();
-      push(t('sale.submitSuccessToast'), 'success');
+      notifyPosDataChanged({ orderId: result.id, receiptId: result.receiptId, source: 'sale' });
+      push('Tạo hóa đơn POS thành công', 'success');
     } catch (error) {
       const message = getErrorMessage(error);
       const normalized = (message || '').toLowerCase();
       if (normalized.includes('no open pos session')) {
         const shiftMessage = 'Chưa mở ca bán. Vui lòng mở ca trước khi bán hàng.';
         setSaleError(shiftMessage);
-        push('Chuyen sang man hinh ca ban de mo ca.', 'info');
+        push('Chuyển sang màn hình ca bán để mở ca.', 'info');
         navigate(ROUTE_PATHS.POS_SHIFT);
       } else {
         setSaleError(message);
@@ -575,7 +1110,81 @@ const POSPage: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [
+    cartItems,
+    cashReceivedAmount,
+    discountAmount,
+    navigate,
+    payableTotal,
+    paymentMethod,
+    push,
+    resetCurrentCartState,
+    selectedCustomerId,
+    submitDisabledReason,
+    taxTotal,
+  ]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+
+      const target = event.target as HTMLElement | null;
+      const tagName = target?.tagName?.toUpperCase();
+      const isTypingField = tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || Boolean(target?.isContentEditable);
+
+      if (event.key === 'F3') {
+        event.preventDefault();
+        productCodeRef.current?.focus();
+        productCodeRef.current?.select?.();
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setShowCustomerSuggest(false);
+        setShowProductSuggest(false);
+        setConfirmClear(false);
+        return;
+      }
+
+      if (event.key === 'F7') {
+        event.preventDefault();
+        void submitSale();
+        return;
+      }
+
+      if (event.key === 'Enter') {
+        if (showProductSuggest && productSuggestions.length > 0) {
+          event.preventDefault();
+          const selectedProduct =
+            highlightedProductIndex >= 0 ? productSuggestions[highlightedProductIndex] : productSuggestions[0];
+          if (selectedProduct) {
+            pickProduct(selectedProduct);
+          }
+          return;
+        }
+
+        if (!isTypingField && productSuggestions.length > 0) {
+          event.preventDefault();
+          const selectedProduct =
+            highlightedProductIndex >= 0 ? productSuggestions[highlightedProductIndex] : productSuggestions[0];
+          if (selectedProduct) {
+            pickProduct(selectedProduct);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [
+    canSubmitSale,
+    highlightedProductIndex,
+    pickProduct,
+    productSuggestions,
+    submitSale,
+    showProductSuggest,
+  ]);
 
   if (!selectedBranchId || !selectedWarehouseId) {
     return (
@@ -587,218 +1196,478 @@ const POSPage: React.FC = () => {
 
   return (
     <div data-testid='pos-sale-page' className='pos-detail-page'>
-      <div className='pos-detail-topbar'>
-        <div className='pos-detail-tab is-active'>Hóa đơn 1</div>
-        <button className='pos-detail-tab-add' onClick={resetCurrentCartState}>+</button>
+      <div className='pos-detail-topbar w-full justify-between'>
+        <div className='flex items-center gap-2'>
+          {invoiceTabs.map((invoice) => (
+            <button
+              key={invoice.id}
+              type='button'
+              className={`pos-detail-tab ${invoice.id === activeInvoiceId ? 'is-active' : ''}`}
+              onClick={() => switchToInvoice(invoice.id)}
+            >
+              {invoice.name}
+            </button>
+          ))}
+          <button className='pos-detail-tab-add' type='button' onClick={createNewInvoice}>+</button>
+        </div>
+        <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-xl border border-border/60'>
+          <span className='font-medium text-foreground'>Thời gian bán: {formatDateTime(currentDate)}</span>
+          <span className='h-3 w-px bg-border' />
+          <span>
+            {currentSession?.id ? `Ca: CA-${sessionCode}` : 'Chưa mở ca'}
+            {' · '}
+            Thu ngân: <strong className='text-foreground'>{user?.fullName || user?.name || user?.username || 'Super Admin Demo'}</strong>
+          </span>
+        </div>
       </div>
 
-      <AppCard className='pos-detail-shell'>
-        <div className='pos-detail-form-grid'>
-          <label className='pos-detail-field pos-customer-field'>
-            <span>Tìm khách hàng</span>
-            <input
-              className={inputClass}
-              value={customerName}
-              onChange={(e) => {
-                setCustomerName(e.target.value);
-                setSelectedCustomerId(undefined);
-              }}
-              onFocus={() => customerSuggestions.length && setShowCustomerSuggest(true)}
-              onBlur={() => setTimeout(() => setShowCustomerSuggest(false), 120)}
-            />
-            {showCustomerSuggest && (
-              <div className='pos-customer-suggest'>
-                {isLoadingCustomerSuggest && <div className='pos-customer-suggest-item muted'>Đang tìm...</div>}
-                {!isLoadingCustomerSuggest && customerSuggestions.length === 0 && (
-                  <div className='pos-customer-suggest-item muted'>Không có khách hàng phù hợp</div>
+      <AppCard className='pos-detail-shell' style={{ overflowY: 'auto' }}>
+        <section className='pos-order-summary' aria-label='Thông tin đơn hàng'>
+          <div className='pos-detail-topbar'>
+            <div className='pos-detail-tab is-active'>Hóa đơn 1</div>
+            <button className='pos-detail-tab-add' onClick={() => resetCurrentCartState()}>+</button>
+          </div>
+
+          <div className='pos-detail-form-grid items-start gap-4 pos-order-summary__primary' style={{ alignItems: 'start' }}>
+            <div className='pos-detail-field pos-customer-field flex flex-col justify-start col-span-3'>
+              <span className='mb-1 inline-flex min-h-6 items-center'>{t('sale.customer', 'Khách hàng')}</span>
+              <input
+                className={inputClass}
+                value={customerBadge === 'GUEST' && customerName === POS_GUEST_LABEL ? '' : customerName}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                  if (selectedCustomerId) {
+                    setSelectedCustomerId(undefined);
+                    setCustomerBadge('GUEST');
+                  }
+                }}
+                onFocus={() => setShowCustomerSuggest(true)}
+                onBlur={() => setTimeout(() => setShowCustomerSuggest(false), 150)}
+                placeholder='Khách lẻ hoặc tìm khách hàng'
+              />
+              {showCustomerSuggest && (
+                <div className='pos-customer-suggest'>
+                  <button
+                    type='button'
+                    className='pos-customer-suggest-item font-semibold text-primary'
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={markAsGuestCustomer}
+                  >
+                    <span>Bán cho khách lẻ</span>
+                    <small>Mặc định</small>
+                  </button>
+                  {isLoadingCustomerSuggest && <div className='pos-customer-suggest-item muted'>Đang tìm khách hàng...</div>}
+                  {!isLoadingCustomerSuggest && customerSuggestions.length === 0 && (customerBadge !== 'GUEST' || customerName !== POS_GUEST_LABEL) && customerName.trim() && (
+                    <div className='pos-customer-suggest-item muted'>Không có khách hàng phù hợp</div>
+                  )}
+                  {!isLoadingCustomerSuggest &&
+                    customerSuggestions.map((user) => (
+                      <button
+                        key={user.id}
+                        type='button'
+                        className='pos-customer-suggest-item'
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => pickCustomer(user)}
+                      >
+                        <span>{user.fullName || user.name || 'Khách lẻ'}</span>
+                        <small>{user.phone || '-'}</small>
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+            <div className='pos-detail-field flex flex-col justify-start col-span-3'>
+              <span className='mb-1 inline-flex min-h-6 items-center'>Số điện thoại</span>
+              <input
+                className={inputClass}
+                value={customerPhone}
+                onChange={(e) => {
+                  setCustomerPhone(e.target.value);
+                  if (selectedCustomerId) {
+                    setSelectedCustomerId(undefined);
+                    setCustomerName('');
+                    setCustomerBadge('GUEST');
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void searchCustomerByPhone(customerPhone);
+                  }
+                }}
+                placeholder='Nhập số điện thoại để tìm khách cũ'
+              />
+              {(customerLookupMessage || canQuickCreateCustomer) && (
+                <div className='mt-2 flex flex-col gap-1 text-xs'>
+                  <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                    {customerLookupMessage && <span className='text-amber-600'>{customerLookupMessage}</span>}
+                    {canQuickCreateCustomer && (
+                      <button type='button' className='font-medium text-primary underline-offset-2 hover:underline' onClick={openQuickCreateCustomer}>
+                        Tạo khách nhanh
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <label className='pos-detail-field flex flex-col justify-start col-span-3'>
+              <span className='mb-1 inline-flex min-h-6 items-center'>Trạng thái thanh toán</span>
+              <input className={inputClass} value={paymentStatusLabel} readOnly />
+            </label>
+
+            <div className='pos-detail-field flex flex-col justify-start col-span-3'>
+              <span className='mb-1 inline-flex min-h-6 items-center' />
+              <div className='flex items-center h-[42px]'>
+                <button
+                  type='button'
+                  className='pos-advanced-toggle'
+                  onClick={() => setIsAdvancedOpen((value) => !value)}
+                  aria-expanded={isAdvancedOpen}
+                >
+                  <span>Thông tin nâng cao</span>
+                  <span className={`pos-advanced-toggle__chevron ${isAdvancedOpen ? 'is-open' : ''}`}>▼</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {isAdvancedOpen && (
+            <div className='mt-3 mb-2 p-4 bg-muted/30 rounded-xl border border-border/80 space-y-3 w-full'>
+              <div className='text-xs font-bold uppercase tracking-wider text-muted-foreground'>
+                Thông tin nâng cao
+              </div>
+              <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 items-start'>
+                <label className='pos-detail-field flex flex-col justify-start'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Điểm hiện có</span>
+                  <input className={inputClass} value='1' readOnly />
+                </label>
+                <label className='pos-detail-field flex flex-col justify-start'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Điểm sử dụng</span>
+                  <input className={inputClass} value={loyaltyPoints} onChange={(e) => setLoyaltyPoints(e.target.value)} />
+                </label>
+                <label className='pos-detail-field flex flex-col justify-start'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Số phiếu</span>
+                  <input className={inputClass} value={manualOrderNo || saleSuccess?.orderId || ''} onChange={(e) => setManualOrderNo(e.target.value)} />
+                </label>
+                <label className='pos-detail-field flex flex-col justify-start'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Bác sĩ kê đơn</span>
+                  <input className={inputClass} value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder='Nhập tên bác sĩ' />
+                </label>
+                <label className='pos-detail-field flex flex-col justify-start'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Bảng giá</span>
+                  <select className={inputClass} value={priceTier} onChange={(e) => setPriceTier(e.target.value)}>
+                    <option value='RETAIL'>Bán lẻ</option>
+                    <option value='WHOLESALE'>Bán buôn</option>
+                    <option value='INSURANCE'>Bảo hiểm</option>
+                  </select>
+                </label>
+                <label className='pos-detail-field flex flex-col justify-start'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>VAT %</span>
+                  <input className={inputClass} type='number' min={0} value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} />
+                </label>
+                <label className='pos-detail-field flex flex-col justify-start xl:col-span-2'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Mã tham chiếu thanh toán</span>
+                  <input className={inputClass} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder='VD: MomoRef...' />
+                </label>
+                <label className='pos-detail-field flex flex-col justify-start xl:col-span-4'>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Ghi chú bác sĩ</span>
+                  <input className={inputClass} value={doctorNote} onChange={(e) => setDoctorNote(e.target.value)} placeholder='Liều dùng, cảnh báo...' />
+                </label>
+                
+                {/* Checkboxes row */}
+                <div className='col-span-full flex flex-wrap gap-6 pt-3 mt-1 border-t border-border/50'>
+                  <label className='inline-flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none'>
+                    <input type='checkbox' className='rounded border-border text-primary focus:ring-primary' checked={isDestroyed} onChange={(e) => setIsDestroyed(e.target.checked)} />
+                    <span>Xuất hủy</span>
+                  </label>
+                  <label className='inline-flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none'>
+                    <input type='checkbox' className='rounded border-border text-primary focus:ring-primary' checked={isWholesale} onChange={(e) => setIsWholesale(e.target.checked)} />
+                    <span>Giá bán buôn</span>
+                  </label>
+                  <label className='inline-flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none'>
+                    <input type='checkbox' className='rounded border-border text-primary focus:ring-primary' checked={isSampleOrder} onChange={(e) => setIsSampleOrder(e.target.checked)} />
+                    <span>Tạo đơn mẫu</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className='pos-workspace'>
+          <section className='pos-workspace-panel pos-workspace-panel--products' aria-label='Tìm kiếm và giỏ hàng'>
+            <div className='mb-3 flex items-center justify-between gap-3'>
+              <div>
+                <div className='text-sm font-semibold text-foreground'>Tìm kiếm và giỏ hàng</div>
+                <div className='text-xs text-muted-foreground'>Tìm theo tên, SKU hoặc mã vạch để thêm sản phẩm nhanh vào hóa đơn.</div>
+              </div>
+              <div className='text-xs text-muted-foreground'>Số dòng sản phẩm: {cartItems.length}</div>
+            </div>
+            <div className='pos-detail-search-row'>
+              <div className='pos-detail-field'>
+                <input
+                  ref={productSearchRef}
+                  data-testid='pos-product-search-input'
+                  className={inputClass}
+                  value={productSearchText}
+                  onChange={(e) => setProductSearchText(e.target.value)}
+                  onFocus={() => productSuggestions.length && setShowProductSuggest(true)}
+                  onBlur={() => setTimeout(() => setShowProductSuggest(false), 120)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleProductNameSubmit();
+                    }
+                    if (e.key === 'ArrowDown' && productSuggestions.length > 0) {
+                      e.preventDefault();
+                      setHighlightedProductIndex((current) => {
+                        if (current < 0) return 0;
+                        return Math.min(current + 1, productSuggestions.length - 1);
+                      });
+                    }
+                    if (e.key === 'ArrowUp' && productSuggestions.length > 0) {
+                      e.preventDefault();
+                      setHighlightedProductIndex((current) => Math.max(current - 1, 0));
+                    }
+                  }}
+                  placeholder='Tìm theo tên sản phẩm'
+                />
+              </div>
+              <div className='pos-detail-field'>
+                <input
+                  ref={productCodeRef}
+                  data-testid='pos-barcode-input'
+                  className={inputClass}
+                  value={productCodeText}
+                  onChange={(e) => setProductCodeText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleProductCodeSubmit(productCodeText);
+                    }
+                  }}
+                  placeholder='Quét hoặc nhập mã vạch / SKU'
+                />
+              </div>
+              <AppButton data-testid='pos-product-search-button' onClick={() => void handleProductNameSubmit()} loading={isSearching}>Tìm sản phẩm</AppButton>
+              <AppButton variant='outline' onClick={handleOpenScanner}>Quét mã</AppButton>
+              <AppButton variant='outline' onClick={holdCurrentCart}>Giữ đơn</AppButton>
+            </div>
+            <div className='mt-2 text-xs text-muted-foreground'>Tìm theo tên để chọn sản phẩm, hoặc quét mã vạch/SKU để thêm nhanh.</div>
+
+            {showProductSuggest && (
+              <div className='pos-product-suggest'>
+                {isLoadingProductSuggest && <div className='pos-customer-suggest-item muted'>Đang tìm...</div>}
+                {!isLoadingProductSuggest && productSuggestions.length === 0 && (
+                  <div className='pos-customer-suggest-item muted'>Không có sản phẩm phù hợp</div>
                 )}
-                {!isLoadingCustomerSuggest &&
-                  customerSuggestions.map((user) => (
+                {!isLoadingProductSuggest &&
+                  productSuggestions.map((product, index) => (
                     <button
-                      key={user.id}
+                      key={product.id}
                       type='button'
-                      className='pos-customer-suggest-item'
+                      className={`pos-customer-suggest-item ${highlightedProductIndex === index ? 'bg-muted' : ''}`}
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => pickCustomer(user)}
+                      onClick={() => pickProduct(product)}
                     >
-                      <span>{user.fullName || user.name || 'Khach le'}</span>
-                      <small>{user.phone || '-'}</small>
+                      <span>{product.name}</span>
+                      <small>{product.barcode || product.sku || '-'} | Tồn: {productAvailableMap[product.id] ?? 0}</small>
                     </button>
                   ))}
               </div>
             )}
-          </label>
-          <label className='pos-detail-field small'><span>Diem</span><input className={inputClass} value='1' readOnly /></label>
-          <label className='pos-detail-field'><span>Diem</span><input className={inputClass} value={loyaltyPoints} onChange={(e) => setLoyaltyPoints(e.target.value)} /></label>
-          <label className='pos-detail-field'><span>Số phiếu</span><input className={inputClass} value={manualOrderNo || saleSuccess?.orderId || ''} onChange={(e) => setManualOrderNo(e.target.value)} /></label>
-          <label className='pos-detail-field'><span>Ngày bán</span><input className={inputClass} value={new Date().toLocaleString('vi-VN')} readOnly /></label>
-          <label className='pos-detail-field'><span>HTTT</span><input className={inputClass} value={paymentMethod} readOnly /></label>
-          <label className='pos-detail-field'><span>Nguoi ban</span><input className={inputClass} value='Duoc si POS' readOnly /></label>
-        </div>
-        <div className='pos-detail-form-grid' style={{ marginTop: 8 }}>
-          <label className='pos-detail-field'><span>Bác sĩ kê đơn</span><input className={inputClass} value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder='Nhập tên bác sĩ' /></label>
-          <label className='pos-detail-field'><span>Loai gia</span>
-            <select className={inputClass} value={priceTier} onChange={(e) => setPriceTier(e.target.value)}>
-              <option value='RETAIL'>Bán lẻ</option>
-              <option value='WHOLESALE'>Bán buôn</option>
-              <option value='INSURANCE'>Bao hiem</option>
-            </select>
-          </label>
-          <label className='pos-detail-field'><span>Kenh ban</span>
-            <select className={inputClass} value={saleChannel} onChange={(e) => setSaleChannel(e.target.value)}>
-              <option value='OFFLINE_COUNTER'>Tại quầy</option>
-              <option value='PHONE_ORDER'>Điện thoại</option>
-              <option value='SOCIAL_CHAT'>Zalo/Facebook</option>
-            </select>
-          </label>
-          <label className='pos-detail-field'><span>VAT %</span><input className={inputClass} type='number' min={0} value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} /></label>
-          <label className='pos-detail-field'><span>Mã tham chiếu TT</span><input className={inputClass} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder='VD: MomoRef...' /></label>
-          <label className='pos-detail-field'><span>Chi dan / ghi chu BS</span><input className={inputClass} value={doctorNote} onChange={(e) => setDoctorNote(e.target.value)} placeholder='Lieu dung, canh bao...' /></label>
-        </div>
 
-        <div className='pos-detail-search-row'>
-          <div className='pos-detail-field'>
-            <input
-              ref={searchRef}
-              data-testid='pos-product-search-input'
-              className={inputClass}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onFocus={() => results.length && setShowProductSuggest(true)}
-              onBlur={() => setTimeout(() => setShowProductSuggest(false), 120)}
-              onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-              placeholder='Tìm kiếm sản phẩm (F3)'
-            />
-          </div>
-          <div className='pos-detail-field'>
-            <input
-              data-testid='pos-barcode-input'
-              className={inputClass}
-              value={barcode}
-              onChange={(e) => setBarcode(e.target.value)}
-              onFocus={() => results.length && setShowProductSuggest(true)}
-              onBlur={() => setTimeout(() => setShowProductSuggest(false), 120)}
-              onKeyDown={(e) => e.key === 'Enter' && void searchProducts()}
-              placeholder='Mã vạch / SKU'
-            />
-          </div>
-          <input className={inputClass} value={cartItems[0]?.quantity || 1} readOnly />
-          <input className={inputClass} value={cartItems[0]?.unitPrice || ''} readOnly />
-          <AppButton data-testid='pos-product-search-button' onClick={() => void searchProducts()} loading={isSearching}>Tìm đơn thuốc</AppButton>
-          <AppButton variant='outline' onClick={holdCurrentCart}>Giu don</AppButton>
-        </div>
-
-        {showProductSuggest && (
-          <div className='pos-product-suggest'>
-            {isLoadingProductSuggest && <div className='pos-customer-suggest-item muted'>Đang tìm...</div>}
-            {!isLoadingProductSuggest && results.length === 0 && (
-              <div className='pos-customer-suggest-item muted'>Không có sản phẩm phù hợp</div>
+            {productSuggestions.length > 0 && (
+              <div className='pos-detail-result-strip' data-testid='pos-product-result-list'>
+                {productSuggestions.slice(0, 6).map((product, index) => (
+                  <button
+                    key={product.id}
+                    data-testid='pos-product-result-item'
+                    className={`pos-result-pill ${highlightedProductIndex === index ? 'ring-2 ring-ring' : ''}`}
+                    onClick={() => pickProduct(product)}
+                  >
+                    {product.name} ({productAvailableMap[product.id] ?? 0})
+                  </button>
+                ))}
+              </div>
             )}
-            {!isLoadingProductSuggest &&
-              results.map((product) => (
-                <button
-                  key={product.id}
-                  type='button'
-                  className='pos-customer-suggest-item'
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => pickProduct(product)}
+
+            <div className='pos-detail-table-wrap' data-testid='pos-cart'>
+              {cartItems.length > 0 ? (
+                <table className='pos-detail-table'>
+                  <thead>
+                    <tr>
+                      <th className='pos-table-col--stt'>STT</th>
+                      <th>Mã SP</th>
+                      <th>Tên sản phẩm</th>
+                      <th className='pos-table-col--unit'>ĐVT</th>
+                      <th className='pos-table-col--qty'>Số lượng</th>
+                      <th className='pos-table-col--money'>Giá bán</th>
+                      <th className='pos-table-col--money'>Giảm giá</th>
+                      <th className='pos-table-col--money'>Thành tiền</th>
+                      <th className='pos-table-col--action'>Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cartItems.map((item, index) => {
+                      const available = productAvailableMap[item.productId];
+                      const lineDiscount = total > 0 ? (discountAmount * getCartItemSubtotal(item)) / total : 0;
+                      const lineTotal = Math.max(0, getCartItemSubtotal(item) - lineDiscount);
+                      const stockWarning = available !== undefined && item.quantity > available;
+
+                      return (
+                        <tr key={item.productId} data-testid='pos-cart-item' className={stockWarning ? 'is-stock-warning' : ''}>
+                          <td className='pos-table-col--stt'>{String(index + 1)}</td>
+                          <td>{item.sku || '-'}</td>
+                          <td>
+                            <div className='pos-cart-product-name'>
+                              <span className='pos-cart-product-name__text'>{item.name}</span>
+                              {stockWarning && (
+                                <span className='pos-cart-stock-warning'>
+                                  Chỉ còn {available ?? 0} trong kho
+                                </span>
+                              )}
+                              {available !== undefined && available <= 0 && (
+                                <span className='pos-cart-stock-warning is-out'>Hết hàng</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className='pos-table-col--unit'>Hộp</td>
+                          <td>
+                            <div className='pos-qty-inline'>
+                              <button type='button' onClick={() => updateQuantity(item.productId, item.quantity - 1)}>-</button>
+                              <input data-testid='pos-cart-quantity-input' type='number' min={1} value={item.quantity} onChange={(e) => updateQuantity(item.productId, Number(e.target.value || 1))} />
+                              <button type='button' onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
+                            </div>
+                          </td>
+                          <td className='pos-table-col--money'>{formatCurrencyVnd(item.unitPrice)}</td>
+                          <td className='pos-table-col--money'>{formatCurrencyVnd(lineDiscount)}</td>
+                          <td className='pos-table-col--money'>{formatCurrencyVnd(lineTotal)}</td>
+                          <td className='pos-table-col--action'><button data-testid='pos-cart-remove-button' className='pos-delete' onClick={() => removeItem(item.productId)}>Xóa</button></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <EmptyState
+                  title='Chưa có sản phẩm trong hóa đơn'
+                  description='Chưa có sản phẩm trong hóa đơn. Tìm sản phẩm hoặc quét mã vạch để thêm.'
+                />
+              )}
+            </div>
+          </section>
+
+          <section className='pos-workspace-panel pos-workspace-panel--payment' aria-label='Thanh toán'>
+            <div className='pos-payment-card border border-primary/20 shadow-sm'>
+              <div className='pos-payment-card__header'>
+                <div>
+                  <div className='pos-payment-card__eyebrow'>Thanh toán</div>
+                  <div className='pos-payment-card__title'>Tổng phải thu</div>
+                </div>
+                <span className={`pos-payment-status ${paymentStatusClass}`}>{paymentStatusLabel}</span>
+              </div>
+
+              <div className='pos-payment-card__amount'>{formatCurrencyVnd(payableTotal)}</div>
+
+              <div className='pos-payment-card__summary'>
+                <div className='pos-payment-line'>
+                  <span>Tạm tính</span>
+                  <strong>{formatCurrencyVnd(total)}</strong>
+                </div>
+                <div className='pos-payment-line'>
+                  <span>Giảm giá</span>
+                  <strong>{formatCurrencyVnd(discountAmount)}</strong>
+                </div>
+                <div className='pos-payment-line'>
+                  <span>VAT</span>
+                  <strong>{formatCurrencyVnd(taxTotal)}</strong>
+                </div>
+                <div className='pos-payment-line'>
+                  <span>Tổng thanh toán</span>
+                  <strong>{formatCurrencyVnd(payableTotal)}</strong>
+                </div>
+              </div>
+
+              <div className='pos-pay-methods pos-pay-methods--segmented' role='tablist' aria-label='Phương thức thanh toán'>
+                {POS_PAYMENT_METHODS.filter((method) => method !== 'MOCK').map((method) => (
+                  <button key={method} type='button' className={`pos-pay-btn ${paymentMethod === method ? 'is-active' : ''}`} onClick={() => setPaymentMethod(method)}>
+                    {getPaymentMethodLabel(method)}
+                  </button>
+                ))}
+              </div>
+
+              {isCashPayment && (
+                <div className='pos-payment-card__cash'>
+                  <input
+                    data-testid='pos-cash-received-input'
+                    className={inputClass}
+                    type='text'
+                    inputMode='numeric'
+                    value={formatMoneyInput(cashReceived)}
+                    onChange={(e) => setCashReceived(e.target.value.replace(/[^\d]/g, ''))}
+                    placeholder='Khách trả (VD: 150.000)'
+                  />
+                  <div className='pos-payment-line'>
+                    <span>Tiền thừa</span>
+                    <strong>{formatCurrencyVnd(changeAmount)}</strong>
+                  </div>
+                  {!isCashPaymentValid && hasItems && hasValidPayableTotal && (
+                    <div className='text-sm text-red-600'>Tiền khách đưa chưa đủ để thanh toán hóa đơn này.</div>
+                  )}
+                </div>
+              )}
+
+              {isCodPayment && (
+                <div className='pos-payment-card__hint'>Khách thanh toán khi nhận hàng.</div>
+              )}
+
+              {isOnlinePayment && !shouldShowQr && (
+                <div className='pos-payment-card__hint'>Thêm sản phẩm để tạo thanh toán.</div>
+              )}
+
+              {shouldShowQr && (
+                <div className='pos-qr-payment'>
+                  <div className='pos-qr-payment__title'>QR mô phỏng thanh toán {formatCurrencyVnd(qrAmount)}</div>
+                  <img className='pos-qr-payment__image' src={qrImageUrl} alt={`QR mô phỏng ${paymentMethod}`} />
+                  <div className='pos-qr-payment__reference'>Nội dung: {qrPaymentReference}</div>
+                  <div className='pos-qr-payment__reference'>Quét mã sẽ đọc: Thanh toán thành công</div>
+                  <label className='pos-qr-payment__confirm'>
+                    <input
+                      type='checkbox'
+                      checked={qrPaymentConfirmed}
+                      onChange={(event) => setQrPaymentConfirmed(event.target.checked)}
+                    />
+                    Đã quét QR thành công
+                  </label>
+                </div>
+              )}
+
+              <div className={`pos-flags-row ${isAdvancedOpen ? 'is-open' : 'is-collapsed'}`}>
+                <label><input type='checkbox' checked={isDestroyed} onChange={(e) => setIsDestroyed(e.target.checked)} /> Xuất hủy</label>
+                <label><input type='checkbox' checked={isWholesale} onChange={(e) => setIsWholesale(e.target.checked)} /> Giá bán buôn</label>
+                <label><input type='checkbox' checked={isSampleOrder} onChange={(e) => setIsSampleOrder(e.target.checked)} /> Tạo đơn mẫu</label>
+              </div>
+
+              <div className='pos-main-actions pos-main-actions--payment'>
+                <AppButton data-testid='pos-cart-clear-button' variant='outline' onClick={() => setConfirmClear(true)}>Xóa giỏ hàng</AppButton>
+                <AppButton
+                  data-testid='pos-submit-sale-button'
+                  onClick={() => void submitSale()}
+                  loading={isSubmitting}
+                  disabled={!canSubmitSale}
                 >
-                  <span>{product.name}</span>
-                  <small>{product.barcode || product.sku || '-'} | Tồn: {productAvailableMap[product.id] ?? 0}</small>
-                </button>
-              ))}
-          </div>
-        )}
-
-        {results.length > 0 && (
-          <div className='pos-detail-result-strip' data-testid='pos-product-result-list'>
-            {results.slice(0, 6).map((product) => (
-              <button key={product.id} data-testid='pos-product-result-item' className='pos-result-pill' onClick={() => addProduct(product)}>
-                {product.name} ({productAvailableMap[product.id] ?? 0})
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className='pos-detail-table-wrap' data-testid='pos-cart'>
-          <table className='pos-detail-table'>
-            <thead>
-              <tr>
-                <th>Mã SP</th>
-                <th>Tên sản phẩm</th>
-                <th>DVT</th>
-                <th>Số lượng</th>
-                <th>Gia ban</th>
-                <th>Tổng tien</th>
-                <th>%CK</th>
-                <th>Chiet khau</th>
-                <th>Con lai</th>
-                <th>Xóa</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cartItems.map((item) => (
-                <tr key={item.productId} data-testid='pos-cart-item'>
-                  <td>{item.sku || '-'}</td>
-                  <td>{item.name}</td>
-                  <td>Hop</td>
-                  <td>
-                    <div className='pos-qty-inline'>
-                      <button type='button' onClick={() => updateQuantity(item.productId, item.quantity - 1)}>-</button>
-                      <input data-testid='pos-cart-quantity-input' type='number' min={1} value={item.quantity} onChange={(e) => updateQuantity(item.productId, Number(e.target.value || 1))} />
-                      <button type='button' onClick={() => updateQuantity(item.productId, item.quantity + 1)}>+</button>
-                    </div>
-                  </td>
-                  <td>{formatCurrencyVnd(item.unitPrice)}</td>
-                  <td>{formatCurrencyVnd(item.subtotal)}</td>
-                  <td>{discountType === 'PERCENT' ? discountValue || 0 : 0}</td>
-                  <td>{formatCurrencyVnd(discountType === 'AMOUNT' ? Number(discountValue || 0) : (item.subtotal * Number(discountValue || 0)) / 100)}</td>
-                  <td>{formatCurrencyVnd(Math.max(0, item.subtotal - (discountType === 'AMOUNT' ? Number(discountValue || 0) : (item.subtotal * Number(discountValue || 0)) / 100)))}</td>
-                  <td><button data-testid='pos-cart-remove-button' className='pos-delete' onClick={() => removeItem(item.productId)}>Xóa</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className='pos-detail-bottom'>
-          <div className='pos-bottom-fields'>
-            <input className={inputClass} placeholder='Chiet khau / ghi chu' value={orderNote} onChange={(e) => setOrderNote(e.target.value)} />
-            <div className='pos-summary-box'>Tổng tien: {formatCurrencyVnd(total)}</div>
-            <div className='pos-summary-box'>Giam: {formatCurrencyVnd(discountAmount)}</div>
-            <div className='pos-summary-box'>VAT: {formatCurrencyVnd(taxTotal)}</div>
-            <div className='pos-summary-box strong'>Tiền phải thu: {formatCurrencyVnd(payableTotal)}</div>
-            <input
-              data-testid='pos-cash-received-input'
-              className={inputClass}
-              type='text'
-              inputMode='numeric'
-              value={formatMoneyInput(cashReceived)}
-              onChange={(e) => setCashReceived(e.target.value.replace(/[^\d]/g, ''))}
-              placeholder='Khach dua (VD: 1.000.000)'
-            />
-            <div data-testid='pos-change-amount' className='pos-summary-box'>Tiền thừa: {formatCurrencyVnd(changeAmount)}</div>
-          </div>
-
-          <div className='pos-flags-row'>
-            <label><input type='checkbox' checked={isDestroyed} onChange={(e) => setIsDestroyed(e.target.checked)} /> Xuat huy</label>
-            <label><input type='checkbox' checked={isWholesale} onChange={(e) => setIsWholesale(e.target.checked)} /> Gia ban buon</label>
-            <label><input type='checkbox' checked={isSampleOrder} onChange={(e) => setIsSampleOrder(e.target.checked)} /> Tao don mau</label>
-          </div>
-
-          <div className='pos-bottom-actions'>
-            <div className='pos-pay-methods'>
-              {['CASH', 'COD', 'MOMO', 'VNPAY', 'ZALOPAY', 'MOCK'].map((method) => (
-                <button key={method} type='button' className={`pos-pay-btn ${paymentMethod === method ? 'is-active' : ''}`} onClick={() => setPaymentMethod(method)}>
-                  {method}
-                </button>
-              ))}
+                  {isSubmitting ? 'Đang xử lý...' : 'Lưu & In hóa đơn F7'}
+                </AppButton>
+              </div>
+              {!canSubmitSale && submitDisabledReason && (
+                <div className='rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground'>
+                  Chưa thể lưu hóa đơn: {submitDisabledReason}
+                </div>
+              )}
             </div>
-            <div className='pos-main-actions'>
-              <AppButton data-testid='pos-cart-clear-button' variant='outline' onClick={() => setConfirmClear(true)}>Xóa giỏ</AppButton>
-              <AppButton data-testid='pos-submit-sale-button' onClick={() => void submitSale()} loading={isSubmitting}>Lưu & In (F7)</AppButton>
-            </div>
-          </div>
+          </section>
         </div>
 
         {heldCarts.length > 0 && (
@@ -806,7 +1675,7 @@ const POSPage: React.FC = () => {
             {heldCarts.map((held) => (
               <div key={held.id} className='pos-held-item'>
                 <span>{held.name}</span>
-                <button onClick={() => restoreHeldCart(held.id)}>Mo</button>
+                <button onClick={() => restoreHeldCart(held.id)}>Mở</button>
                 <button onClick={() => removeHeldCart(held.id)}>Xóa</button>
               </div>
             ))}
@@ -818,10 +1687,71 @@ const POSPage: React.FC = () => {
           <div data-testid='pos-sale-success-message' className='rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-700 dark:text-sky-300'>
             {t('sale.saleSuccess')}
             <div data-testid='pos-created-order-code'>{t('sale.orderCode')}: {saleSuccess.orderId || '-'}</div>
-            {saleSuccess.receiptId && <Link data-testid='pos-view-receipt-button' className='underline' to={`/pos/receipts/${saleSuccess.receiptId}`}>{t('sale.viewReceipt')}</Link>}
+            <div className='mt-2 flex flex-wrap gap-3'>
+              {saleSuccess.receiptId && (
+                <Link data-testid='pos-view-receipt-button' className='underline' to={`/pos/receipts/${saleSuccess.receiptId}`}>
+                  Xem/In hóa đơn
+                </Link>
+              )}
+              <button type='button' className='underline' onClick={() => resetCurrentCartState()}>
+                Tạo hóa đơn mới
+              </button>
+            </div>
           </div>
         )}
       </AppCard>
+
+      {showQuickCustomerForm && (
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4'>
+          <div className='w-full max-w-md rounded-2xl bg-background p-5 shadow-xl'>
+            <div className='mb-4'>
+              <div className='text-base font-semibold text-foreground'>Tạo khách nhanh</div>
+              <div className='text-sm text-muted-foreground'>Tạo nhanh khách hàng mới ngay tại quầy từ tên và số điện thoại.</div>
+            </div>
+            <div className='space-y-3'>
+              <label className='pos-detail-field'>
+                <span>Tên khách hàng</span>
+                <input
+                  className={inputClass}
+                  value={quickCustomerName}
+                  onChange={(e) => setQuickCustomerName(e.target.value)}
+                  placeholder='Nhập tên khách hàng'
+                />
+              </label>
+              <label className='pos-detail-field'>
+                <span>Số điện thoại</span>
+                <input
+                  className={inputClass}
+                  value={quickCustomerPhone}
+                  onChange={(e) => setQuickCustomerPhone(e.target.value)}
+                  placeholder='Nhập số điện thoại'
+                />
+              </label>
+            </div>
+            <div className='mt-5 flex justify-end gap-3'>
+              <AppButton
+                variant='outline'
+                onClick={() => {
+                  setShowQuickCustomerForm(false);
+                  setQuickCustomerName('');
+                  setQuickCustomerPhone('');
+                }}
+              >
+                Đóng
+              </AppButton>
+              <AppButton onClick={() => void createQuickCustomer()} loading={isCreatingQuickCustomer}>
+                Tạo khách nhanh
+              </AppButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <BarcodeScannerModal
+        isOpen={isScannerOpen}
+        onClose={() => setIsScannerOpen(false)}
+        onDetected={handleDetectedBarcode}
+      />
 
       <ConfirmDialog
         isOpen={confirmClear}
@@ -840,3 +1770,5 @@ const POSPage: React.FC = () => {
 };
 
 export default POSPage;
+
+

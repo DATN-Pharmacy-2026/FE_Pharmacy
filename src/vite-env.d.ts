@@ -1,4 +1,12 @@
 /// <reference types="vite/client" />
+interface ImportMetaEnv {
+  readonly VITE_POS_QR_IMAGE_URL_TEMPLATE?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
 // src/env.d.ts
 declare global {
   interface Window {

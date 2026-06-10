@@ -17,6 +17,7 @@ export interface ManagedProductFormData {
   requiresPrescription: boolean;
   unit: string;
   basePrice: number;
+  minStockLevel?: number;
   status?: ProductStatus;
   imageUrl?: string;
   imageAlt?: string;
@@ -24,6 +25,7 @@ export interface ManagedProductFormData {
   createInitialStock?: boolean;
   branchId?: string;
   warehouseId?: string;
+  supplierId?: string;
   batchNo?: string;
   manufactureDate?: string;
   expiryDate?: string;
@@ -39,6 +41,7 @@ const splitFormData = (data: ManagedProductFormData) => {
     createInitialStock,
     branchId,
     warehouseId,
+    supplierId,
     batchNo,
     manufactureDate,
     expiryDate,
@@ -46,12 +49,29 @@ const splitFormData = (data: ManagedProductFormData) => {
     unitCost,
     ...productPayload
   } = data;
+
+  const normalizedProductPayload = {
+    ...productPayload,
+    brandId: productPayload.brandId?.trim() ? productPayload.brandId.trim() : undefined,
+    barcode: productPayload.barcode?.trim() ? productPayload.barcode.trim() : undefined,
+    name: productPayload.name.trim(),
+    slug: productPayload.slug.trim(),
+    sku: productPayload.sku.trim(),
+    description: productPayload.description?.trim() || undefined,
+    activeIngredient: productPayload.activeIngredient?.trim() || undefined,
+    dosageForm: productPayload.dosageForm?.trim() || undefined,
+    strength: productPayload.strength?.trim() || undefined,
+    registrationNumber: productPayload.registrationNumber?.trim() || undefined,
+    unit: productPayload.unit.trim(),
+  };
+
   return {
-    productPayload,
+    productPayload: normalizedProductPayload,
     inventory: {
       createInitialStock,
       branchId,
       warehouseId,
+      supplierId,
       batchNo,
       manufactureDate,
       expiryDate,
@@ -86,21 +106,8 @@ export const productManagementService = {
     const { productPayload, inventory, imageUrl, imageAlt, imageFile } = splitFormData(data);
     const desiredStatus = productPayload.status ?? 'DRAFT';
 
-    if (
-      !inventory.branchId ||
-      !inventory.warehouseId ||
-      !inventory.batchNo ||
-      !inventory.manufactureDate ||
-      !inventory.expiryDate ||
-      Number(inventory.initialQuantity || 0) <= 0
-    ) {
-      throw new Error('Vui lòng nhập đầy đủ thông tin tồn kho ban đầu.');
-    }
-
-    if (
-      new Date(inventory.manufactureDate!) >= new Date(inventory.expiryDate!)
-    ) {
-      throw new Error('Ngày sản xuất phải trước hạn sử dụng.');
+    if (desiredStatus === 'ACTIVE' && !inventory.createInitialStock) {
+      throw new Error('Sản phẩm đang bán phải có tồn kho ban đầu.');
     }
 
     const product = await catalogService.createProduct({
@@ -109,26 +116,45 @@ export const productManagementService = {
     });
     await saveImage(product, imageUrl, imageAlt, imageFile);
 
-    const receipt = await goodsReceiptApi.create({
-      branchId: inventory.branchId,
-      warehouseId: inventory.warehouseId,
-      receivedAt: new Date().toISOString(),
-      note: `Nhập tồn ban đầu khi tạo sản phẩm ${product.sku}`,
-      items: [
-        {
-          productId: product.id,
-          batchNo: inventory.batchNo,
-          manufactureDate: inventory.manufactureDate,
-          expiryDate: inventory.expiryDate,
-          quantity: Number(inventory.initialQuantity),
-          unitCost: Number(inventory.unitCost ?? product.basePrice ?? 0),
-        },
-      ],
-    });
-    await goodsReceiptApi.updateStatus(receipt.id, {
-      status: 'RECEIVED',
-      receivedAt: new Date().toISOString(),
-    });
+    if (inventory.createInitialStock) {
+      if (
+        !inventory.branchId ||
+        !inventory.warehouseId ||
+        !inventory.batchNo ||
+        !inventory.manufactureDate ||
+        !inventory.expiryDate ||
+        Number(inventory.initialQuantity || 0) <= 0
+      ) {
+        throw new Error('Vui lòng nhập đầy đủ thông tin tồn kho ban đầu.');
+      }
+
+      if (new Date(inventory.manufactureDate) >= new Date(inventory.expiryDate)) {
+        throw new Error('Ngày sản xuất phải trước hạn sử dụng.');
+      }
+
+      const receipt = await goodsReceiptApi.create({
+        branchId: inventory.branchId,
+        warehouseId: inventory.warehouseId,
+        supplierId: inventory.supplierId,
+        receivedAt: new Date().toISOString(),
+        note: `Nhập tồn ban đầu khi tạo sản phẩm ${product.sku}`,
+        items: [
+          {
+            productId: product.id,
+            batchNo: inventory.batchNo,
+            manufactureDate: inventory.manufactureDate,
+            expiryDate: inventory.expiryDate,
+            quantity: Number(inventory.initialQuantity),
+            unitCost: Number(inventory.unitCost ?? product.basePrice ?? 0),
+          },
+        ],
+      });
+
+      await goodsReceiptApi.updateStatus(receipt.id, {
+        status: 'RECEIVED',
+        receivedAt: new Date().toISOString(),
+      });
+    }
 
     if (desiredStatus !== 'DRAFT') {
       return catalogService.updateProduct(product.id, { status: desiredStatus });
@@ -146,8 +172,7 @@ export const productManagementService = {
         hasAvailableQuantity: true,
       });
       const available = inventory.items.reduce(
-        (total, item) =>
-          total + Number(item.availableQuantity ?? item.quantity ?? 0),
+        (total, item) => total + Number(item.availableQuantity ?? item.quantity ?? 0),
         0,
       );
       if (available <= 0) {

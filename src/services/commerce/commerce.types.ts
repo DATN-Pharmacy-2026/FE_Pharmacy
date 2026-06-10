@@ -56,8 +56,13 @@ export interface Order {
   prescriptionReviewStatus?: string;
   paymentStatus?: string;
   paymentMethod?: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  shippingAddress?: string;
   totalAmount?: number;
   createdAt?: string;
+  updatedAt?: string;
   items?: OrderItem[];
 }
 
@@ -68,12 +73,22 @@ export interface OrderQuery {
   paymentStatus?: string;
   paymentMethod?: string;
   q?: string;
+  branchId?: string;
+  warehouseId?: string;
+  assignedWarehouseId?: string;
+  date?: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 export interface Payment {
   id: string;
   orderId?: string;
   orderCode?: string | null;
+  paymentCode?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  shippingAddress?: string | null;
   status?: string;
   method?: string;
   provider?: string;

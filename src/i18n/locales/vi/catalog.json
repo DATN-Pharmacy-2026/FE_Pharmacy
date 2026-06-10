@@ -1,4 +1,4 @@
-﻿{
+{
     "products":  {
                      "title":  "Sản phẩm",
                      "description":  "Quản lý danh mục dược phẩm và sản phẩm thương mại điện tử.",
@@ -38,7 +38,12 @@
                                      "sortPrice":  "Giá",
                                      "sortName":  "Tên",
                                      "sortDesc":  "Giảm dần",
-                                     "sortAsc":  "Tăng dần"
+                                     "sortAsc":  "Tăng dần",
+                                     "sortPriceAsc": "Giá thấp đến cao",
+                                     "sortPriceDesc": "Giá cao đến thấp",
+                                     "sortNameAsc": "Tên A-Z",
+                                     "mobileToggle": "Bộ lọc sản phẩm",
+                                     "sortByLabel": "Sắp xếp"
                                  },
                      "table":  {
                                    "empty":  "Không tìm thấy sản phẩm. Hãy thử điều chỉnh bộ lọc hoặc thêm sản phẩm mới."
@@ -48,7 +53,8 @@
                                         "showing":  "Hiển thị {{from}} đến {{to}} trong tổng số {{total}} kết quả"
                                     },
                      "toolbar":  {
-                                     "total":  "{{count}} sản phẩm"
+                                     "total":  "{{count}} sản phẩm",
+                                     "foundCount": "Tìm thấy {{count}} sản phẩm"
                                  },
                      "fields":  {
                                     "sku":  "Mã SKU",
@@ -78,9 +84,38 @@
                                           "notRequired":  "Không kê đơn"
                                       },
                      "createPage":  {
-                                        "title":  "Tạo sản phẩm mới",
-                                        "description":  "Thêm sản phẩm dược phẩm mới vào danh mục."
+                                         "title":  "Tạo sản phẩm mới",
+                                         "description":  "Thêm sản phẩm dược phẩm mới vào danh mục.",
+                                         "dialogDescription": "Nhập đầy đủ thông tin sản phẩm, sau đó bấm Lưu để cập nhật dữ liệu."
+                                     },
+                      "editPage": {
+                                      "title": "Chỉnh sửa sản phẩm: {{name}}",
+                                      "dialogDescription": "Nhập đầy đủ thông tin sản phẩm, sau đó bấm Lưu để cập nhật dữ liệu."
+                                  },
+                      "seo": {
+                                 "searchTitle": "Tìm kiếm: {{keyword}} | PharmPlus",
+                                 "defaultTitle": "Danh sách sản phẩm | PharmPlus",
+                                 "searchDesc": "Kết quả tìm kiếm cho từ khóa {{keyword}}.",
+                                 "defaultDesc": "Danh sách thuốc và sản phẩm chăm sóc sức khỏe.",
+                                 "searchResult": "Kết quả tìm kiếm: \"{{keyword}}\"",
+                                 "searchHint": "Tìm theo tên sản phẩm và hoạt chất."
+                             },
+                      "breadcrumb": {
+                                        "home": "Trang chủ",
+                                        "products": "Sản phẩm",
+                                        "search": "Tìm kiếm: {{keyword}}"
                                     },
+                      "errors": {
+                                    "notFoundTitle": "Không tìm thấy sản phẩm",
+                                    "notFoundDescAdmin": "Thử từ khóa khác hoặc chọn từ khóa phổ biến bên dưới.",
+                                    "notFoundDescPublic": "Không có kết quả phù hợp. Thử đổi từ khóa ngắn hơn, tên hoạt chất hoặc danh mục tương tự.",
+                                    "suggestionsLabel": "Gợi ý từ khóa thay thế:"
+                                },
+                      "messages": {
+                                      "createSuccess": "Tạo sản phẩm thành công.",
+                                      "updateSuccess": "Cập nhật sản phẩm thành công.",
+                                      "permissionError": "Bạn không có quyền tạo/cập nhật sản phẩm."
+                                  },
                      "form":  {
                                   "sections":  {
                                                    "general":  "Thông tin chung",

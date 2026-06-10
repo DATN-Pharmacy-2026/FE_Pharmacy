@@ -235,3 +235,28 @@
 .app-table-scroll [data-slot="table-container"]::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--primary) / 0.5);
 }
+
+.admin-orders-table table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-orders-table thead tr {
+  box-shadow: inset 0 -1px 0 hsl(var(--border) / 0.9);
+}
+
+.admin-orders-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: hsl(var(--muted) / 0.78);
+  backdrop-filter: blur(10px);
+}
+
+.admin-orders-table tbody tr:nth-child(even) {
+  background: hsl(var(--muted) / 0.18);
+}
+
+.admin-orders-table tbody tr:hover {
+  background: hsl(var(--primary) / 0.06);
+}

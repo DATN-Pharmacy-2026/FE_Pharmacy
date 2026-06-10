@@ -1,11 +1,23 @@
-﻿export const formatCurrencyVnd = (value: number | null | undefined) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
+export const formatCurrencyVnd = (value: number | null | undefined) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
 export const formatVndInput = (value: number | null | undefined) =>
-  Number(value || 0) > 0 ? Number(value).toLocaleString('vi-VN') : '';
+  value === null || value === undefined || Number.isNaN(Number(value))
+    ? ''
+    : Number(value).toLocaleString('vi-VN');
 export const parseVndInput = (value: string) => {
   const digits = value.replace(/\D/g, '');
   return digits ? Number(digits) : 0;
 };
-export const formatDateTime = (value?: string | Date | null) => (value ? new Date(value).toLocaleString('vi-VN') : '-');
+export const formatDateTime = (value?: string | Date | null) => {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${day}/${month}/${year} ${hours}:${minutes}`;
+};
 export const formatDate = (value?: string | Date | null) => (value ? new Date(value).toLocaleDateString('vi-VN') : '-');
 export const formatQuantity = (value: number | string | null | undefined) => Number(value || 0).toLocaleString('vi-VN');
 export const formatPercent = (value: number | null | undefined) => `${Number(value || 0).toLocaleString('vi-VN')}%`;

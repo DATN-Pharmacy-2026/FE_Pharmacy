@@ -23,6 +23,7 @@ import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
 import { prescriptionService } from '@services/public/prescription.service';
 import AccountNav from '@components/public/AccountNav';
 import { useTranslation } from 'react-i18next';
+import { getStatusLabel } from '@utils/statusLabels';
 
 const OrdersPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'public', 'common']);
@@ -50,6 +51,13 @@ const OrdersPage: React.FC = () => {
   const detailPath = isPublicOrders ? ROUTE_PATHS.MY_ORDER_DETAIL : ROUTE_PATHS.ADMIN_ORDER_DETAIL;
   const orderStatusLabel = (statusValue: string) => t(`public:publicAccount.ordersPage.statusLabels.${statusValue}`);
   const paymentStatusLabel = (statusValue: string) => t(`public:publicAccount.ordersPage.paymentLabels.${statusValue}`);
+  const paymentMethodLabel = (value?: string | null) => {
+    const method = (value || '').toUpperCase();
+    if (!method) return '-';
+    return t(`public:publicAccount.orderDetail.paymentMethods.${method}`, {
+      defaultValue: getStatusLabel(value),
+    });
+  };
 
   const renderOrderStatusBadge = (statusValue?: string) => {
     const value = (statusValue || 'PENDING').toUpperCase();
@@ -65,6 +73,28 @@ const OrdersPage: React.FC = () => {
     if (value === 'PAID') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{paymentStatusLabel('PAID')}</AppBadge>;
     if (value === 'FAILED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{paymentStatusLabel('FAILED')}</AppBadge>;
     return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{paymentStatusLabel('PENDING')}</AppBadge>;
+  };
+
+  const renderPaymentMethodChip = (value?: string | null) => (
+    <span className='inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200'>
+      {paymentMethodLabel(value)}
+    </span>
+  );
+
+  const renderPrescriptionStatusChip = (value?: string | null) => {
+    const statusValue = (value || 'NO_PRESCRIPTION_REQUIRED').toUpperCase();
+    const isRequiredFlow = statusValue !== 'NO_PRESCRIPTION_REQUIRED';
+    return (
+      <span
+        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
+          isRequiredFlow
+            ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
+            : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'
+        }`}
+      >
+        {statusValue}
+      </span>
+    );
   };
 
   const load = async () => {
@@ -98,33 +128,121 @@ const OrdersPage: React.FC = () => {
     void load();
   }, [page, status, paymentStatus]);
 
-  const cols: AppTableColumn<Order>[] = [
-    { header: t('admin:orders.fields.orderNo'), cell: (o) => o.code || '-' },
-    { header: t('public:publicAccount.orderDetail.fields.orderStatus'), cell: (o) => renderOrderStatusBadge(o.status) },
-    { header: t('public:publicAccount.orderDetail.fields.paymentStatus'), cell: (o) => renderPaymentStatusBadge(o.paymentStatus) },
-    {
-      header: t('admin:orders.fields.prescriptionReviewStatus'),
-      cell: (o) => (
-        <span data-testid={isPublicOrders ? 'public-prescription-review-status' : undefined}>
-          {o.prescriptionReviewStatus || 'NO_PRESCRIPTION_REQUIRED'}
-        </span>
-      ),
-    },
-    { header: t('public:publicAccount.orderDetail.fields.amount'), cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
-    { header: t('public:publicAccount.orderDetail.fields.created'), cell: (o) => formatDateTime(o.createdAt) },
-    {
-      id: 'actions',
-      header: <span className='sr-only'>{t('public:publicAccount.orderDetail.fields.actions')}</span>,
-      className: 'text-right',
-      cell: (o) => (
-        <RowActions>
-          <Link to={detailPath.replace(':id', o.id)}>
-            <AppIconButton variant='view' icon={<Eye size={16} />} title={t('public:publicAccount.orderDetail.actions.view')} aria-label={t('public:publicAccount.orderDetail.actions.view')} />
-          </Link>
-        </RowActions>
-      ),
-    },
-  ];
+  const cols: AppTableColumn<Order>[] = isPublicOrders
+    ? [
+        { header: t('admin:orders.fields.orderNo'), cell: (o) => o.code || '-' },
+        { header: t('public:publicAccount.orderDetail.fields.orderStatus'), cell: (o) => renderOrderStatusBadge(o.status) },
+        { header: t('public:publicAccount.orderDetail.fields.paymentStatus'), cell: (o) => renderPaymentStatusBadge(o.paymentStatus) },
+        {
+          header: t('admin:orders.fields.prescriptionReviewStatus'),
+          cell: (o) => (
+            <span data-testid='public-prescription-review-status'>
+              {o.prescriptionReviewStatus || 'NO_PRESCRIPTION_REQUIRED'}
+            </span>
+          ),
+        },
+        { header: t('public:publicAccount.orderDetail.fields.amount'), cell: (o) => formatCurrencyVnd(o.totalAmount || 0) },
+        { header: t('public:publicAccount.orderDetail.fields.created'), cell: (o) => formatDateTime(o.createdAt) },
+        {
+          id: 'actions',
+          header: <span className='sr-only'>{t('public:publicAccount.orderDetail.fields.actions')}</span>,
+          className: 'text-right',
+          cell: (o) => (
+            <RowActions>
+              <Link to={detailPath.replace(':id', o.id)}>
+                <AppIconButton variant='view' icon={<Eye size={16} />} title={t('public:publicAccount.orderDetail.actions.view')} aria-label={t('public:publicAccount.orderDetail.actions.view')} />
+              </Link>
+            </RowActions>
+          ),
+        },
+      ]
+    : [
+        {
+          header: t('admin:orders.fields.orderNo'),
+          headerClassName: 'min-w-[160px]',
+          cellClassName: 'align-top',
+          cell: (o) => (
+            <div className='space-y-1'>
+              <div className='whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100'>{o.code || '-'}</div>
+              <div className='text-xs text-muted-foreground'>{o.id.slice(0, 8)}</div>
+            </div>
+          ),
+        },
+        {
+          header: 'Khách hàng',
+          headerClassName: 'min-w-[180px]',
+          cellClassName: 'align-top',
+          cell: (o) => (
+            <div className='space-y-1'>
+              <div className='font-medium text-slate-900 dark:text-slate-100'>{o.customerName || '-'}</div>
+              <div className='text-xs text-muted-foreground'>{o.customerEmail || 'Không có email'}</div>
+            </div>
+          ),
+        },
+        {
+          header: 'Số điện thoại',
+          headerClassName: 'min-w-[130px]',
+          cellClassName: 'align-top',
+          cell: (o) => <span className='whitespace-nowrap font-mono text-sm text-slate-700 dark:text-slate-200'>{o.customerPhone || '-'}</span>,
+        },
+        {
+          header: t('public:publicAccount.orderDetail.fields.orderStatus'),
+          headerClassName: 'min-w-[140px] text-center',
+          cellClassName: 'text-center align-top',
+          cell: (o) => renderOrderStatusBadge(o.status),
+        },
+        {
+          header: t('public:publicAccount.orderDetail.fields.paymentStatus'),
+          headerClassName: 'min-w-[150px] text-center',
+          cellClassName: 'text-center align-top',
+          cell: (o) => renderPaymentStatusBadge(o.paymentStatus),
+        },
+        {
+          header: t('admin:orders.fields.prescriptionReviewStatus'),
+          headerClassName: 'min-w-[170px] text-center',
+          cellClassName: 'text-center align-top',
+          cell: (o) => renderPrescriptionStatusChip(o.prescriptionReviewStatus),
+        },
+        {
+          header: 'Phương thức thanh toán',
+          headerClassName: 'min-w-[150px] text-center',
+          cellClassName: 'text-center align-top',
+          cell: (o) => renderPaymentMethodChip(o.paymentMethod),
+        },
+        {
+          header: t('public:publicAccount.orderDetail.fields.amount'),
+          headerClassName: 'min-w-[140px] text-right',
+          cellClassName: 'text-right align-top',
+          cell: (o) => <span className='whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100'>{formatCurrencyVnd(o.totalAmount || 0)}</span>,
+        },
+        {
+          header: t('public:publicAccount.orderDetail.fields.created'),
+          headerClassName: 'min-w-[155px]',
+          cellClassName: 'align-top',
+          cell: (o) => {
+            const [time = '-', date = ''] = formatDateTime(o.createdAt).split(' ');
+            return (
+              <div className='space-y-1 whitespace-nowrap'>
+                <div className='font-medium text-slate-900 dark:text-slate-100'>{time}</div>
+                <div className='text-xs text-muted-foreground'>{date}</div>
+              </div>
+            );
+          },
+        },
+        {
+          id: 'actions',
+          header: <span className='sr-only'>{t('public:publicAccount.orderDetail.fields.actions')}</span>,
+          headerClassName: 'w-20 text-right',
+          cellClassName: 'w-20 text-right align-top',
+          cell: (o) => (
+            <RowActions>
+              <Link to={detailPath.replace(':id', o.id)}>
+                <AppIconButton variant='view' icon={<Eye size={16} />} title={t('public:publicAccount.orderDetail.actions.view')} aria-label={t('public:publicAccount.orderDetail.actions.view')} />
+              </Link>
+            </RowActions>
+          ),
+        },
+      ];
 
   if (isLoading) return <LoadingState variant='table' />;
   if (error) return <ErrorState title={isPublicOrders ? t('publicAccount.ordersPage.title') : t('admin:orders.title')} message={error} retry={load} />;
@@ -197,7 +315,7 @@ const OrdersPage: React.FC = () => {
         <EmptyState title={t('admin:orders.empty')} description={t('admin:orders.emptyFiltered')} className='m-4' />
       ) : (
         <div className='space-y-4'>
-          <div className='glass-card overflow-x-auto rounded-2xl'>
+          <div className='overflow-hidden rounded-2xl border border-border/80 bg-white/90 shadow-sm dark:bg-card/95'>
             <div data-testid={isPublicOrders ? 'public-order-list' : undefined}>
               <AppTable<Order>
                 tableTestId='order-table'
@@ -205,6 +323,7 @@ const OrdersPage: React.FC = () => {
                 data={items}
                 rowKey={(o) => o.id}
                 rowTestId={isPublicOrders ? (() => 'public-order-item') : undefined}
+                className={!isPublicOrders ? 'admin-orders-table [&_[data-slot=table]]:min-w-[1320px]' : undefined}
               />
             </div>
           </div>

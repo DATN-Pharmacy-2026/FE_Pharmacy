@@ -53,10 +53,10 @@ const ProductsPage: React.FC = () => {
       setIsFormSubmitting(true);
       if (editingProduct) {
         await productManagementService.update(editingProduct.id, data);
-        toast.push('Cap nhat san pham thanh cong.', 'success');
+        toast.push(t('products.messages.updateSuccess'), 'success');
       } else {
         await productManagementService.create(data);
-        toast.push('Tao san pham thanh cong.', 'success');
+        toast.push(t('products.messages.createSuccess'), 'success');
       }
       setIsFormOpen(false);
       setEditingProduct(null);
@@ -64,7 +64,7 @@ const ProductsPage: React.FC = () => {
     } catch (error: any) {
       const status = error?.response?.status;
       if (status === 403) {
-        toast.push('Bạn không có quyền tạo/cập nhật sản phẩm.', 'error');
+        toast.push(t('products.messages.permissionError'), 'error');
       } else {
         toast.push(getErrorMessage(error), 'error');
       }
@@ -142,16 +142,16 @@ const ProductsPage: React.FC = () => {
   const queryKeyword = searchParams.get('q')?.trim() || searchParams.get('useCase')?.trim() || '';
   const isSearchMode = !isAdminPage && queryKeyword.length > 0;
   useSeo(
-    isSearchMode ? `Tìm kiếm: ${queryKeyword} | PharmPlus` : 'Danh sách sản phẩm | PharmPlus',
-    isSearchMode ? `Ket qua tim kiem cho tu khoa ${queryKeyword}.` : 'Danh sach thuoc va san pham cham soc suc khoe.',
+    isSearchMode ? t('products.seo.searchTitle', { keyword: queryKeyword }) : t('products.seo.defaultTitle'),
+    isSearchMode ? t('products.seo.searchDesc', { keyword: queryKeyword }) : t('products.seo.defaultDesc'),
   );
 
   return (
     <div data-testid={isAdminPage ? 'admin-products-page' : 'public-product-list-page'} className={isAdminPage ? 'space-y-5' : 'public-catalog-page'}>
       {/* Page Header */}
       <AppPageHeader
-        title={isSearchMode ? `Ket qua tim kiem: "${queryKeyword}"` : t('products.title')}
-        description={isSearchMode ? 'Tìm theo tên sản phẩm và hoạt chất.' : t('products.description')}
+        title={isSearchMode ? t('products.seo.searchResult', { keyword: queryKeyword }) : t('products.title')}
+        description={isSearchMode ? t('products.seo.searchHint') : t('products.description')}
         actions={
           <ProductListToolbar
             totalCount={meta.total}
@@ -166,7 +166,9 @@ const ProductsPage: React.FC = () => {
       />
 
       {!isAdminPage && (
-        <div className="public-breadcrumb">Trang chu / Sản phẩm {isSearchMode ? `/ Tìm kiếm: ${queryKeyword}` : ''}</div>
+        <div className="public-breadcrumb">
+          {t('products.breadcrumb.home')} / {t('products.breadcrumb.products')} {isSearchMode ? `/ ${t('products.breadcrumb.search', { keyword: queryKeyword })}` : ''}
+        </div>
       )}
 
       {/* Error State */}
@@ -210,8 +212,8 @@ const ProductsPage: React.FC = () => {
             </div>
           ) : (
             <EmptyState
-              title="Không tìm thấy sản phẩm"
-              description="Thu thu khoa khac hoac chon tu khoa pho bien ben duoi."
+              title={t('products.errors.notFoundTitle')}
+              description={t('products.errors.notFoundDescAdmin')}
               action={(
                 <div data-testid="public-empty-search-result" className="flex flex-wrap items-center justify-center gap-2">
                   {POPULAR_KEYWORDS.map((item) => (
@@ -235,7 +237,7 @@ const ProductsPage: React.FC = () => {
           <section className="space-y-4">
             <div className="public-filter-mobile">
               <details>
-                <summary>Bo loc san pham</summary>
+                <summary>{t('products.filters.mobileToggle')}</summary>
                 <div className="p-3" data-testid="product-filters">
                   <ProductFilters onFilter={handleFilter} isLoading={isLoading} />
                 </div>
@@ -243,9 +245,9 @@ const ProductsPage: React.FC = () => {
             </div>
 
             <div className="public-sortbar">
-              <p className="text-sm text-slate-600">Tìm thấy {meta.total} san pham</p>
+              <p className="text-sm text-slate-600">{t('products.toolbar.foundCount', { count: meta.total })}</p>
               <div className="flex items-center gap-2">
-                <label htmlFor="public-sort-by" className="text-sm text-slate-600">Sap xep</label>
+                <label htmlFor="public-sort-by" className="text-sm text-slate-600">{t('products.filters.sortByLabel')}</label>
                 <select
                   id="public-sort-by"
                   className="w-auto rounded border px-2 py-1 text-sm"
@@ -255,10 +257,10 @@ const ProductsPage: React.FC = () => {
                     setFilterParams((prev) => ({ ...prev, page: 1, sortBy: sortBy as 'name' | 'price' | 'createdAt', sortOrder: sortOrder as 'asc' | 'desc' }));
                   }}
                 >
-                  <option value="createdAt:desc">Moi nhat</option>
-                  <option value="price:asc">Gia thap den cao</option>
-                  <option value="price:desc">Gia cao den thap</option>
-                  <option value="name:asc">Tên A-Z</option>
+                  <option value="createdAt:desc">{t('products.filters.sortNewest')}</option>
+                  <option value="price:asc">{t('products.filters.sortPriceAsc')}</option>
+                  <option value="price:desc">{t('products.filters.sortPriceDesc')}</option>
+                  <option value="name:asc">{t('products.filters.sortNameAsc')}</option>
                 </select>
               </div>
             </div>
@@ -271,11 +273,11 @@ const ProductsPage: React.FC = () => {
               <PublicProductGrid products={products} />
             ) : (
               <EmptyState
-                title="Không tìm thấy sản phẩm"
-                description="Không có kết quả phù hợp. Thử đổi từ khóa ngắn hơn, tên hoạt chất hoặc danh mục tương tự."
+                title={t('products.errors.notFoundTitle')}
+                description={t('products.errors.notFoundDescPublic')}
                 action={(
                   <div data-testid="public-empty-search-result" className="flex flex-wrap items-center justify-center gap-2">
-                    <span className="w-full text-center text-xs text-slate-500">Goi y tu khoa thay the:</span>
+                    <span className="w-full text-center text-xs text-slate-500">{t('products.errors.suggestionsLabel')}</span>
                     {POPULAR_KEYWORDS.map((item) => (
                       <Link key={item} to={`${ROUTE_PATHS.PRODUCTS}?q=${encodeURIComponent(item)}`}>
                         <AppButton variant="outline" size="sm">{item}</AppButton>
@@ -307,10 +309,10 @@ const ProductsPage: React.FC = () => {
           <DialogContent className="sm:max-w-6xl w-full max-h-[90vh] overflow-y-auto" data-testid={editingProduct ? 'product-edit-dialog' : 'product-create-dialog'}>
             <DialogHeader>
               <DialogTitle>
-                {editingProduct ? `Chinh sua san pham: ${editingProduct.name}` : 'Tao san pham moi'}
+                {editingProduct ? t('products.editPage.title', { name: editingProduct.name }) : t('products.createPage.title')}
               </DialogTitle>
               <DialogDescription>
-                Nhập đầy đủ thông tin sản phẩm, sau đó bấm Lưu để cập nhật dữ liệu.
+                {editingProduct ? t('products.editPage.dialogDescription') : t('products.createPage.dialogDescription')}
               </DialogDescription>
             </DialogHeader>
             <div className="mt-4">

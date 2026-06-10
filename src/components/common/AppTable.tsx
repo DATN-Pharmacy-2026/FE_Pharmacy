@@ -17,6 +17,8 @@ export interface AppTableColumn<T> {
   id?: string;
   cell?: (item: T) => React.ReactNode;
   className?: string;
+  headerClassName?: string;
+  cellClassName?: string;
 }
 
 export interface AppTableProps<T> {
@@ -77,7 +79,12 @@ export function AppTable<T>({
             {columns.map((column, idx) => (
               <TableHead
                 key={column.id || idx.toString()}
-                className={cn("h-11 text-xs font-semibold uppercase tracking-wide text-foreground/80", isActionColumn(column) && 'w-44 whitespace-nowrap text-right', column.className)}
+                className={cn(
+                  "h-11 text-xs font-semibold uppercase tracking-wide text-foreground/80",
+                  isActionColumn(column) && 'w-44 whitespace-nowrap text-right',
+                  column.className,
+                  column.headerClassName,
+                )}
               >
                 {column.header}
               </TableHead>
@@ -90,7 +97,12 @@ export function AppTable<T>({
               {columns.map((column, idx) => (
                 <TableCell
                   key={column.id || idx.toString()}
-                  className={cn("py-3.5 text-sm text-foreground", isActionColumn(column) && 'w-44 whitespace-nowrap text-right', column.className)}
+                  className={cn(
+                    "py-3.5 text-sm text-foreground",
+                    isActionColumn(column) && 'w-44 whitespace-nowrap text-right',
+                    column.className,
+                    column.cellClassName,
+                  )}
                 >
                   {column.cell ? column.cell(item) : (column.accessorKey ? (item[column.accessorKey] as React.ReactNode) : null)}
                 </TableCell>

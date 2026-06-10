@@ -1,23 +1,63 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, MoreVertical, Printer, ShoppingBag, Store, Users, WalletCards } from 'lucide-react';
 import { dashboardApi } from '@services/reporting/reporting.api';
 import { orderApi } from '@services/commerce/commerce.api';
-import { posSessionApi, receiptApi } from '@services/operation/operation.api';
+import { inventoryApi, posApi, posSessionApi, receiptApi } from '@services/operation/operation.api';
 import type { Receipt } from '@services/operation/operation.types';
-import { AppButton, EmptyState, LoadingState } from '@components/common';
+import { AppButton, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useAuth } from '@hooks/useAuth';
 import { formatCurrencyVnd, formatDateTime, getErrorMessage } from '@utils/formatters';
 import { normalizeRoles } from '@utils/permission';
+import { getStatusBadgeClassName } from '@utils/statusLabels';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ROUTE_PATHS } from '@routes/route-paths';
+import { subscribePosDataChanged } from '@pages/pos/pos-sync';
 import '@styles/dashboard/dashboard.css';
 
 type DashboardKpi = {
   key: string;
   label?: string;
   value?: number | string;
+};
+
+type DashboardRevenuePoint = {
+  label: string;
+  value: number;
+  isSample?: boolean;
+  rawLabel?: string;
+  date?: string;
+};
+
+type DashboardRevenueSegment = {
+  key: string;
+  label: string;
+  value: number;
+  color: 'purple' | 'amber' | 'pink' | 'teal';
+};
+
+type RevenueBreakdownItem = {
+  key: string;
+  label: 'POS' | 'Online' | 'Khác';
+  value: number;
+  percent: number;
+  color: string;
+};
+
+type DashboardOverviewState = {
+  kpis: DashboardKpi[];
+  revenueTotal: number;
+  previousRevenueTotal: number;
+  revenueTarget: number;
+  revenueSeries: DashboardRevenuePoint[];
+  revenueSegments: DashboardRevenueSegment[];
+  operationStatus: Array<{ key: string; label: string; status: 'ready' | 'pending' | 'no_data' | 'error'; message: string }>;
+  activeBranches: number;
+  pendingOnlineOrdersTotal?: number;
+  generatedAt?: string;
+  date?: string;
+  isSample: boolean;
 };
 
 type PosSessionSummary = {
@@ -37,9 +77,34 @@ type StatCard = {
   label: string;
   value: string;
   hint: string;
-  color: 'purple' | 'amber' | 'pink' | 'teal';
+  color: 'purple' | 'amber' | 'pink' | 'teal' | 'success' | 'warning' | 'danger';
   icon: React.ElementType;
   detailPath: string;
+};
+
+type OperationalSuggestion = {
+  key: string;
+  title: string;
+  description: string;
+  priority: number;
+  color: 'warning' | 'danger' | 'success' | 'neutral';
+  detailPath: string;
+};
+
+type DashboardTimeFilter = { dateFrom: string; dateTo: string };
+type DashboardOrderType = 'ALL' | 'POS' | 'ONLINE';
+
+const EMPTY_DASHBOARD_STATE: DashboardOverviewState = {
+  kpis: [],
+  revenueTotal: 0,
+  previousRevenueTotal: 0,
+  revenueTarget: 0,
+  revenueSeries: [],
+  revenueSegments: [],
+  operationStatus: [],
+  activeBranches: 0,
+  pendingOnlineOrdersTotal: 0,
+  isSample: false,
 };
 
 const isNotFoundError = (error: unknown) => {
@@ -48,11 +113,60 @@ const isNotFoundError = (error: unknown) => {
   return status === 404 || message.includes('not found') || message.includes('không tìm thấy');
 };
 
-const toDateInputValue = (date?: string) => {
-  if (!date) return undefined;
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed.toISOString();
+const formatDateOnly = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const formatShortDate = (date: Date) => {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}`;
+};
+
+const formatDisplayDate = (value?: string) => {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+};
+
+const getTimeRangeParams = (filter: DashboardTimeFilter) => {
+  const now = new Date();
+  return {
+    dateFrom: filter.dateFrom || formatDateOnly(now),
+    dateTo: filter.dateTo || filter.dateFrom || formatDateOnly(now),
+  };
+};
+
+const getInclusiveDateRangeParams = (filter: DashboardTimeFilter) => {
+  const range = getTimeRangeParams(filter);
+  return {
+    dateFrom: `${range.dateFrom}T00:00:00.000`,
+    dateTo: `${range.dateTo}T23:59:59.999`,
+  };
+};
+
+const buildRevenueFallbackSeries = (filter: DashboardTimeFilter): DashboardRevenuePoint[] => {
+  const today = new Date();
+  const fromDate = new Date(filter.dateFrom || formatDateOnly(today));
+  const toDate = new Date(filter.dateTo || filter.dateFrom || formatDateOnly(today));
+  if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime()) || fromDate > toDate) {
+    const label = formatDisplayDate(filter.dateFrom || formatDateOnly(today));
+    return [{ label, rawLabel: label, value: 0, date: filter.dateFrom || today.toISOString() }];
+  }
+  const totalDays = Math.max(1, Math.floor((toDate.getTime() - fromDate.getTime()) / 86400000) + 1);
+  return Array.from({ length: totalDays }, (_, index) => {
+    const date = new Date(fromDate);
+    date.setDate(fromDate.getDate() + index);
+    const label = formatShortDate(date);
+    return { label, rawLabel: label, value: 0, date: date.toISOString() };
+  });
 };
 
 const toNumericValue = (value: unknown) => {
@@ -69,16 +183,352 @@ const compactNumber = (value: unknown) => {
   return String(amount || 0);
 };
 
+const normalizeDashboardKey = (key: unknown) => {
+  if (typeof key !== 'string') return '';
+  const cleaned = key.replace(/[-\s]+/g, '_').trim();
+  if (!cleaned.includes('_')) return cleaned;
+  return cleaned
+    .toLowerCase()
+    .split('_')
+    .filter(Boolean)
+    .map((segment, index) => (index === 0 ? segment : segment.charAt(0).toUpperCase() + segment.slice(1)))
+    .join('');
+};
+
+const getActiveBranchCount = (branches: Array<{ status?: string; isActive?: boolean }>) => {
+  const activeBranches = branches.filter((branch) => {
+    if (typeof branch.isActive === 'boolean') return branch.isActive;
+    if (typeof branch.status === 'string') return branch.status.toUpperCase() !== 'INACTIVE';
+    return true;
+  });
+  return activeBranches.length || branches.length;
+};
+
+const getRevenueColor = (index: number): DashboardRevenueSegment['color'] => {
+  const colors: DashboardRevenueSegment['color'][] = ['purple', 'teal', 'amber', 'pink'];
+  return colors[index % colors.length];
+};
+
+const normalizeOperationStatus = (item: any) => {
+  if (!item || typeof item !== 'object') return null;
+  const key = normalizeDashboardKey(item.key ?? item.code ?? item.id ?? item.label ?? item.title);
+  const label = String(item.label ?? item.title ?? item.name ?? key);
+  const statusValue = String(item.status ?? item.state ?? '').toLowerCase();
+  const status: 'ready' | 'pending' | 'no_data' | 'error' =
+    statusValue === 'ready' || statusValue === 'healthy' || statusValue === 'ok'
+      ? 'ready'
+      : statusValue === 'pending' || statusValue === 'warning' || statusValue === 'caution'
+        ? 'pending'
+        : statusValue === 'error' || statusValue === 'down' || statusValue === 'failed'
+          ? 'error'
+          : 'no_data';
+  return {
+    key: key || label,
+    label,
+    status,
+    message: String(item.message ?? item.description ?? ''),
+  };
+};
+
+const hasHealthCheckLabels = (items: Array<{ key: string; label: string }>) => {
+  const labels = items.map((item) => stripDiacritics(`${item.key} ${item.label}`));
+  const expected = ['api gateway', 'identity service', 'commerce service', 'operation service', 'database', 'redis'];
+  return expected.every((needle) => labels.some((label) => label.includes(needle)));
+};
+
+const stripDiacritics = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const getRevenueBucket = (segment: any) => {
+  const normalized = stripDiacritics(`${segment?.key ?? ''} ${segment?.label ?? ''} ${segment?.name ?? ''}`.trim());
+  if (normalized.includes('pos') || normalized.includes('quay') || normalized.includes('counter') || normalized.includes('offline')) {
+    return 'POS' as const;
+  }
+  if (
+    normalized.includes('online') ||
+    normalized.includes('web') ||
+    normalized.includes('app') ||
+    normalized.includes('internet') ||
+    normalized.includes('ecommerce') ||
+    normalized.includes('e_commerce')
+  ) {
+    return 'Online' as const;
+  }
+  return 'Khác' as const;
+};
+
+const extractArray = (source: any, keys: string[]) => {
+  for (const key of keys) {
+    const value = key.split('.').reduce<any>((current, part) => current?.[part], source);
+    if (Array.isArray(value)) return value;
+    if (Array.isArray(value?.items)) return value.items;
+  }
+  return [];
+};
+
+const extractNumber = (source: any, keys: string[]) => {
+  for (const key of keys) {
+    const value = key.split('.').reduce<any>((current, part) => current?.[part], source);
+    const amount = toNumericValue(value);
+    if (amount !== 0 || value === 0 || value === '0') return amount;
+  }
+  return 0;
+};
+
+const normalizeKpi = (item: any): DashboardKpi | null => {
+  if (!item || typeof item !== 'object') return null;
+  const key = normalizeDashboardKey(item.key ?? item.code ?? item.metricCode ?? item.id);
+  if (!key) return null;
+
+  return {
+    key,
+    label: item.label ?? item.title ?? item.name,
+    value: item.value ?? item.metricValue ?? item.amount ?? item.total ?? 0,
+  };
+};
+
+const normalizeRevenueSeries = (source: any): DashboardRevenuePoint[] => {
+  const candidates = extractArray(source, [
+    'revenueSeries',
+    'revenueTrend',
+    'trend',
+    'chart.revenue',
+    'charts.revenue',
+    'data.revenueSeries',
+  ]);
+
+  return candidates
+    .map((item: any, index: number): DashboardRevenuePoint | null => {
+      if (typeof item === 'number') {
+        return { label: `P${index + 1}`, rawLabel: `P${index + 1}`, value: item };
+      }
+      if (!item || typeof item !== 'object') return null;
+      const value = toNumericValue(item.value ?? item.amount ?? item.revenue ?? item.total ?? 0);
+      const label = String(item.label ?? item.name ?? item.period ?? item.date ?? `P${index + 1}`);
+      const date = typeof item.date === 'string' ? item.date : typeof item.day === 'string' ? item.day : typeof item.periodStart === 'string' ? item.periodStart : undefined;
+      return value > 0 || item.value === 0 || item.amount === 0
+        ? { label, rawLabel: label, date, value, isSample: Boolean(item.isSample ?? item.sample) }
+        : null;
+    })
+    .filter((item: DashboardRevenuePoint | null): item is DashboardRevenuePoint => Boolean(item));
+};
+
+const normalizeRevenueSegments = (source: any): DashboardRevenueSegment[] => {
+  const candidates = extractArray(source, [
+    'revenueSegments',
+    'segments',
+    'breakdown',
+    'revenueBreakdown',
+    'data.revenueSegments',
+  ]);
+
+  const aggregated = new Map<
+    RevenueBreakdownItem['label'],
+    { key: string; label: RevenueBreakdownItem['label']; value: number; color: RevenueBreakdownItem['color'] }
+  >([
+    ['POS', { key: 'pos', label: 'POS', value: 0, color: '#5b00e8' }],
+    ['Online', { key: 'online', label: 'Online', value: 0, color: '#2aa89e' }],
+    ['Khác', { key: 'other', label: 'Khác', value: 0, color: '#ffb800' }],
+  ]);
+
+  const sourceSegments = candidates
+    .map((item: any, index: number): DashboardRevenueSegment | null => {
+      if (!item || typeof item !== 'object') return null;
+      const value = toNumericValue(item.value ?? item.amount ?? item.revenue ?? item.total ?? 0);
+      const label = String(item.label ?? item.name ?? item.channel ?? item.type ?? `Segment ${index + 1}`);
+      if (!label && value === 0) return null;
+      return {
+        key: normalizeDashboardKey(item.key ?? item.code ?? label) || `segment_${index + 1}`,
+        label: label || `Segment ${index + 1}`,
+        value,
+        color: getRevenueColor(index),
+      };
+    })
+    .filter((item: DashboardRevenueSegment | null): item is DashboardRevenueSegment => Boolean(item));
+
+  for (const segment of sourceSegments) {
+    const bucket = getRevenueBucket(segment);
+    const current = aggregated.get(bucket);
+    if (current) current.value += segment.value;
+  }
+
+  const summaryBuckets = [
+    { key: 'posRevenue', label: 'POS' as const, color: '#5b00e8' },
+    { key: 'onlineRevenue', label: 'Online' as const, color: '#2aa89e' },
+    { key: 'otherRevenue', label: 'Khác' as const, color: '#ffb800' },
+  ];
+
+  for (const bucket of summaryBuckets) {
+    const value = extractNumber(source, [
+      bucket.key,
+      `summary.${bucket.key}`,
+      `kpis.${bucket.key}`,
+      `${bucket.key.replace(/([A-Z])/g, '_$1').toLowerCase()}`,
+    ]);
+    if (value > 0) {
+      const current = aggregated.get(bucket.label);
+      if (current) current.value += value;
+    }
+  }
+
+  const normalized = Array.from(aggregated.values());
+  const total = normalized.reduce((sum, item) => sum + item.value, 0);
+  if (total <= 0) return [];
+  return normalized.map((item) => ({
+    key: item.key,
+    label: item.label,
+    value: item.value,
+    color: item.color === '#5b00e8' ? 'purple' : item.color === '#2aa89e' ? 'teal' : 'amber',
+  }));
+};
+
+const buildDashboardState = (raw: any, branches: Array<{ status?: string; isActive?: boolean }>): DashboardOverviewState => {
+  const source = raw?.data && typeof raw.data === 'object' ? raw.data : raw;
+  const rawItems = extractArray(source, ['kpis', 'items', 'metrics', 'summary']);
+  const kpiMap = new Map<string, DashboardKpi>();
+
+  for (const item of rawItems as any[]) {
+    const kpi = normalizeKpi(item);
+    if (!kpi) continue;
+    kpiMap.set(kpi.key, kpi);
+  }
+
+  const revenueSeries = normalizeRevenueSeries(source);
+  const revenueSegments = normalizeRevenueSegments(source);
+  const normalizedOperationStatus = extractArray(source, [
+    'operationStatus',
+    'operations',
+    'services',
+    'systemStatus',
+    'healthStatus',
+  ])
+    .map((item: any) => normalizeOperationStatus(item))
+    .filter((item: any): item is NonNullable<ReturnType<typeof normalizeOperationStatus>> => Boolean(item));
+  const revenueFromSeries = revenueSeries.reduce((sum, point) => sum + point.value, 0);
+  const revenueFromSegments = revenueSegments.reduce((sum, segment) => sum + segment.value, 0);
+  const revenueTotal = extractNumber(source, [
+    'todayRevenue',
+    'today_revenue',
+    'revenue',
+    'totalRevenue',
+    'revenueTotal',
+    'summary.todayRevenue',
+    'summary.revenue',
+    'kpis.todayRevenue',
+  ]) || revenueFromSeries || revenueFromSegments;
+  const previousRevenueTotal = extractNumber(source, [
+    'previousRevenueTotal',
+    'yesterdayRevenue',
+    'yesterday_revenue',
+    'previous_revenue',
+    'summary.previousRevenueTotal',
+    'summary.yesterdayRevenue',
+    'kpis.previousRevenueTotal',
+  ]);
+  const revenueTarget = extractNumber(source, [
+    'revenueTarget',
+    'targetRevenue',
+    'goalRevenue',
+    'revenueGoal',
+    'summary.revenueTarget',
+    'summary.targetRevenue',
+    'summary.goalRevenue',
+    'kpis.revenueTarget',
+    'kpis.targetRevenue',
+  ]);
+
+  const activeBranches = extractNumber(source, [
+    'activeBranches',
+    'active_branches',
+    'summary.activeBranches',
+    'kpis.activeBranches',
+  ]) || getActiveBranchCount(branches);
+
+  if (!kpiMap.has('todayRevenue')) {
+    kpiMap.set('todayRevenue', { key: 'todayRevenue', label: 'Doanh thu hôm nay', value: revenueTotal });
+  }
+  if (!kpiMap.has('activeBranches')) {
+    kpiMap.set('activeBranches', { key: 'activeBranches', label: 'Chi nhánh', value: activeBranches });
+  }
+
+  const rawPendingOnlineOrders = extractNumber(source, ['pendingOnlineOrders', 'pending_online_orders', 'onlineOrdersPending']);
+  if (rawPendingOnlineOrders > 0 && !kpiMap.has('pendingOnlineOrders')) {
+    kpiMap.set('pendingOnlineOrders', {
+      key: 'pendingOnlineOrders',
+      label: 'Đơn hàng online chờ xử lý',
+      value: rawPendingOnlineOrders,
+    });
+  }
+
+  return {
+    kpis: Array.from(kpiMap.values()),
+    revenueTotal,
+    previousRevenueTotal,
+    revenueTarget,
+    revenueSeries: revenueSeries.length > 0 ? revenueSeries : revenueTotal > 0 ? [{ label: 'Tổng', value: revenueTotal }] : [],
+    revenueSegments,
+    operationStatus: normalizedOperationStatus,
+    activeBranches,
+    generatedAt: source?.generatedAt ?? source?.updatedAt ?? raw?.generatedAt,
+    date: source?.date ?? raw?.date,
+    isSample: Boolean(source?.isSample ?? source?.demo ?? raw?.isSample ?? raw?.demo),
+  };
+};
+
+const countOutOfStockInventory = async (query: Record<string, unknown>): Promise<number> => {
+  const pageSize = 100;
+  const firstPage = await inventoryApi.list({ ...query, page: 1, limit: pageSize });
+  let total = firstPage.items.filter((row) => Number(row.availableQuantity ?? row.quantity ?? 0) <= 0).length;
+
+  if (firstPage.meta.totalPages > 1) {
+    const nextPages = await Promise.all(
+      Array.from({ length: firstPage.meta.totalPages - 1 }, (_, index) =>
+        inventoryApi.list({ ...query, page: index + 2, limit: pageSize }),
+      ),
+    );
+
+    for (const page of nextPages) {
+      total += page.items.filter((row) => Number(row.availableQuantity ?? row.quantity ?? 0) <= 0).length;
+    }
+  }
+
+  return total;
+};
+
+const safeCount = async (task: Promise<number>, fallback = 0) => {
+  try {
+    return await task;
+  } catch {
+    return fallback;
+  }
+};
+
+const getRevenueAxisLabel = (point: DashboardRevenuePoint, index: number, filter: DashboardTimeFilter) => {
+  const rawLabel = String(point.rawLabel ?? point.label ?? '').trim();
+  if (point.date && !Number.isNaN(Date.parse(point.date))) return formatShortDate(new Date(point.date));
+  const fallbackDate = new Date(filter.dateFrom || Date.now());
+  fallbackDate.setDate(fallbackDate.getDate() + index);
+  return rawLabel || formatShortDate(fallbackDate) || `P${index + 1}`;
+};
+
 const getReceiptTime = (receipt: Receipt) => receipt.issuedAt || receipt.createdAt;
 const getReceiptCode = (receipt: Receipt) => receipt.receiptNo || receipt.code || receipt.id.slice(0, 8);
 const getDashboardStatus = (row: any, staffView: boolean) => String(staffView ? row.paymentMethod || 'COMPLETED' : row.status || 'PENDING').toUpperCase();
-const getDashboardStatusClass = (status: string) => {
-  const normalized = status.toUpperCase();
-  if (['COMPLETED', 'CONFIRMED', 'PAID', 'SUCCESS', 'DELIVERED', 'RECEIVED', 'APPROVED'].includes(normalized)) return 'dashboard-status--success';
-  if (['PENDING', 'PENDING_APPROVAL', 'PROCESSING', 'CREATED', 'DRAFT'].includes(normalized)) return 'dashboard-status--warning';
-  if (['CANCELLED', 'FAILED', 'REJECTED', 'VOID', 'REFUNDED'].includes(normalized)) return 'dashboard-status--danger';
-  if (['SHIPPING', 'SHIPPED', 'IN_TRANSIT'].includes(normalized)) return 'dashboard-status--info';
-  return 'dashboard-status--neutral';
+const getOperationStatusClass = (status: 'ready' | 'pending' | 'no_data' | 'error') => {
+  if (status === 'ready') return getStatusBadgeClassName('ACTIVE');
+  if (status === 'pending') return getStatusBadgeClassName('PENDING');
+  if (status === 'error') return getStatusBadgeClassName('FAILED');
+  return getStatusBadgeClassName('UNKNOWN');
+};
+
+const getOperationStatusLabel = (status: 'ready' | 'pending' | 'no_data' | 'error') => {
+  if (status === 'ready') return 'Hoạt động';
+  if (status === 'pending') return 'Cần chú ý';
+  if (status === 'error') return 'Lỗi';
+  return 'Chưa có dữ liệu';
 };
 const formatDashboardStatus = (status: string) => {
   const labels: Record<string, string> = {
@@ -111,36 +561,23 @@ const formatDashboardStatus = (status: string) => {
   return labels[status.toUpperCase()] || status;
 };
 
-const buildTrendValues = (seed: number) => {
-  const base = Math.max(seed, 10);
-  return [0.18, 0.28, 0.44, 0.55, 0.78, 1].map((ratio) => Math.round(base * ratio));
-};
-
-const buildFallbackKpis = (staffView: boolean): DashboardKpi[] =>
-  staffView
-    ? [
-        { key: 'staffShiftRevenue', label: 'Doanh thu ca của tôi', value: 0 },
-        { key: 'staffShiftReceipts', label: 'Hóa đơn trong ca', value: 0 },
-        { key: 'staffShiftOpeningCash', label: 'Tiền đầu ca', value: 0 },
-        { key: 'staffShiftStatus', label: 'Trạng thái ca', value: 'Chưa mở ca' },
-      ]
-    : [
-        { key: 'todayRevenue', label: 'Doanh thu', value: 0 },
-        { key: 'posOrders', label: 'Đơn POS', value: 0 },
-        { key: 'onlineOrders', label: 'Đơn online', value: 0 },
-        { key: 'activeBranches', label: 'Chi nhánh', value: 0 },
-      ];
-
 const DashboardPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'common', 'dashboard']);
-  const { selectedBranchId, selectedWarehouseId } = useBranchContext();
+  const location = useLocation();
+  const { selectedBranchId, branches } = useBranchContext();
   const { user, canAccessAdmin, hasPermission } = useAuth();
-  const [kpis, setKpis] = useState<DashboardKpi[]>([]);
-  const [overviewMeta, setOverviewMeta] = useState<{ date?: string; generatedAt?: string } | null>(null);
+  const [filters, setFilters] = useState<{ branchId: string; orderType: DashboardOrderType; timeFilter: DashboardTimeFilter }>({
+    branchId: selectedBranchId || '',
+    orderType: 'ALL',
+    timeFilter: {
+      dateFrom: formatDateOnly(new Date()),
+      dateTo: formatDateOnly(new Date()),
+    },
+  });
+  const [dashboardOverview, setDashboardOverview] = useState<DashboardOverviewState>(EMPTY_DASHBOARD_STATE);
   const [staffSession, setStaffSession] = useState<PosSessionSummary | null>(null);
   const [staffReceipts, setStaffReceipts] = useState<Receipt[]>([]);
   const [adminOrders, setAdminOrders] = useState<any[]>([]);
-  const [adminTotalOrders, setAdminTotalOrders] = useState(0);
   const [isStaffShiftView, setIsStaffShiftView] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -151,72 +588,131 @@ const DashboardPage: React.FC = () => {
     return hasPermission('pos.access') || roleCodes.includes('PHARMACIST') || roleCodes.includes('STAFF');
   }, [canAccessAdmin, hasPermission, roleCodes, user]);
 
-  const branchId = selectedBranchId || user?.scope?.defaultBranchId || undefined;
+  const effectiveBranchId = filters.branchId || selectedBranchId || user?.scope?.defaultBranchId || undefined;
+  const timeRangeParams = useMemo(() => getTimeRangeParams(filters.timeFilter), [filters.timeFilter]);
+  const dashboardRevenueQuery = useMemo(
+    () => ({
+      branchId: effectiveBranchId,
+      ...timeRangeParams,
+    }),
+    [effectiveBranchId, timeRangeParams],
+  );
+  const dashboardOrderQuery = useMemo(
+    () => ({
+      branchId: effectiveBranchId,
+    }),
+    [effectiveBranchId],
+  );
+
+  useEffect(() => {
+    if (filters.branchId) return;
+    const nextBranchId = selectedBranchId || user?.scope?.defaultBranchId || branches.find((branch: any) => branch.isDefault)?.id || '';
+    if (nextBranchId) {
+      setFilters((current) => (current.branchId ? current : { ...current, branchId: nextBranchId }));
+    }
+  }, [branches, filters.branchId, selectedBranchId, user?.scope?.defaultBranchId]);
 
   const kpiByKey = useMemo(() => {
     const result = new Map<string, DashboardKpi>();
-    kpis.forEach((item) => result.set(item.key, item));
+    dashboardOverview.kpis.forEach((item) => result.set(item.key, item));
     return result;
-  }, [kpis]);
+  }, [dashboardOverview.kpis]);
 
-  const loadAdminDashboard = async () => {
-    let data: any = null;
-    let pendingOrdersRes: any = null;
-    let recentOrdersRes: any = null;
-
-    try {
-      data = await dashboardApi.overview({
-        branchId,
-        warehouseId: selectedWarehouseId || undefined,
-      });
-    } catch (dashboardError) {
-      setError(getErrorMessage(dashboardError) || 'Không tải được dữ liệu dashboard tổng.');
-    }
-
-    try {
-      [pendingOrdersRes, recentOrdersRes] = await Promise.all([
-        orderApi.list({ page: 1, limit: 1, status: 'PENDING' }),
-        orderApi.list({ page: 1, limit: 10 }),
-      ]);
-    } catch (orderError) {
-      setError(getErrorMessage(orderError) || 'Không tải được danh sách đơn hàng.');
-    }
-
-    const baseItems = data?.kpis || data?.items || [];
-    const pendingOrdersKpi = {
-      key: 'pendingOnlineOrders',
-      label: t('admin:dashboard.pendingOnlineOrders', { defaultValue: 'Đơn hàng online chờ xử lý' }),
-      value: pendingOrdersRes?.meta?.total ?? 0,
+  const loadAdminDashboard = useCallback(async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayValue = formatDateOnly(yesterday);
+    const posDateRange = getInclusiveDateRangeParams(filters.timeFilter);
+    const yesterdayPosDateRange = {
+      dateFrom: `${yesterdayValue}T00:00:00.000`,
+      dateTo: `${yesterdayValue}T23:59:59.999`,
     };
-    const normalizedBase = Array.isArray(baseItems)
-      ? baseItems.filter((item: any) => item?.key !== pendingOrdersKpi.key)
-      : [];
 
-    const nextKpis = [...normalizedBase, pendingOrdersKpi];
-    setKpis(nextKpis.length ? nextKpis : buildFallbackKpis(false));
-    setAdminOrders(recentOrdersRes?.items ?? []);
-    setAdminTotalOrders(recentOrdersRes?.meta?.total ?? 0);
-    setOverviewMeta({
-      date: data?.date,
-      generatedAt: data?.generatedAt,
+    const [overviewRes, yesterdayOverviewRes, posOrdersRes, yesterdayPosOrdersRes, onlineOrdersTotal, pendingOrdersTotal, pendingOnlineOrdersTotal, pendingPrescriptionTotal, lowStockTotal, expiringTotal, recentOrdersRes] = await Promise.all([
+      dashboardApi.overview(dashboardRevenueQuery),
+      dashboardApi.overview({ ...dashboardRevenueQuery, date: formatDateOnly(yesterday) }),
+      posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...posDateRange }),
+      posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...yesterdayPosDateRange }),
+      orderApi.count(dashboardOrderQuery),
+      orderApi.countPending(dashboardOrderQuery),
+      orderApi.countPending(dashboardOrderQuery),
+      orderApi.countPrescriptionApprovalPending(dashboardOrderQuery),
+      safeCount(inventoryApi.lowStock(dashboardOrderQuery)),
+      safeCount(inventoryApi.expiring({ branchId: effectiveBranchId })),
+      orderApi.list({ page: 1, limit: 10, ...dashboardOrderQuery }),
+    ]);
+
+    const normalizedOverview = buildDashboardState(overviewRes, branches);
+    const yesterdayOverview = buildDashboardState(yesterdayOverviewRes, branches);
+    const isPosOnly = filters.orderType === 'POS';
+    const isOnlineOnly = filters.orderType === 'ONLINE';
+    const posRevenue = (posOrdersRes.items ?? []).reduce(
+      (sum: number, order: any) => sum + Number(order.grandTotal ?? 0),
+      0,
+    );
+    const yesterdayPosRevenue = (yesterdayPosOrdersRes.items ?? []).reduce(
+      (sum: number, order: any) => sum + Number(order.grandTotal ?? 0),
+      0,
+    );
+    const revenueTotal = isPosOnly
+      ? posRevenue
+      : isOnlineOnly
+        ? normalizedOverview.revenueTotal
+        : normalizedOverview.revenueTotal || posRevenue;
+    const previousRevenueTotal = isPosOnly
+      ? yesterdayPosRevenue
+      : isOnlineOnly
+        ? yesterdayOverview.revenueTotal
+        : yesterdayOverview.revenueTotal || yesterdayPosRevenue;
+    const posOrdersTotal = isOnlineOnly ? 0 : (posOrdersRes?.meta?.total ?? 0);
+    const onlineOrdersTotalVisible = isPosOnly ? 0 : onlineOrdersTotal;
+    const pendingOrdersTotalVisible = isPosOnly ? 0 : pendingOrdersTotal;
+    const pendingOnlineOrdersVisible = isPosOnly ? 0 : pendingOnlineOrdersTotal;
+    const pendingPrescriptionTotalVisible = isPosOnly ? 0 : pendingPrescriptionTotal;
+    const outOfStockTotal = await countOutOfStockInventory(dashboardOrderQuery);
+
+    setDashboardOverview({
+      ...normalizedOverview,
+      revenueTotal,
+      previousRevenueTotal,
+      revenueSeries:
+        revenueTotal > 0 && normalizedOverview.revenueSeries.length === 0
+          ? [{ label: 'POS', value: revenueTotal }]
+          : normalizedOverview.revenueSeries,
+      revenueSegments:
+        posRevenue > 0 && normalizedOverview.revenueSegments.length === 0 && !isOnlineOnly
+          ? [{ key: 'pos', label: 'POS', value: posRevenue, color: 'purple' }]
+          : normalizedOverview.revenueSegments,
+      kpis: [
+        { key: 'todayRevenue', label: 'Doanh thu', value: revenueTotal },
+        { key: 'posOrders', label: 'Đơn POS', value: posOrdersTotal },
+        { key: 'onlineOrders', label: 'Đơn online', value: onlineOrdersTotalVisible },
+        { key: 'pendingOrders', label: 'Đơn chờ xử lý', value: pendingOrdersTotalVisible },
+        { key: 'pendingPrescriptionApprovals', label: 'Đơn chờ duyệt thuốc', value: pendingPrescriptionTotalVisible },
+        { key: 'lowStockProducts', label: 'Sản phẩm sắp hết hàng', value: lowStockTotal },
+        { key: 'outOfStockProducts', label: 'Sản phẩm hết hàng', value: outOfStockTotal },
+        { key: 'expiringBatches', label: 'Lô thuốc sắp hết hạn', value: expiringTotal },
+      ],
+      pendingOnlineOrdersTotal: pendingOnlineOrdersVisible,
     });
+    setAdminOrders(recentOrdersRes?.items ?? []);
     setStaffSession(null);
     setStaffReceipts([]);
     setIsStaffShiftView(false);
-  };
+    setError(null);
+  }, [branches, dashboardOrderQuery, dashboardRevenueQuery, effectiveBranchId, filters.orderType]);
 
-  const loadStaffShiftDashboard = async () => {
+  const loadStaffShiftDashboard = useCallback(async () => {
     if (!user?.id) {
-      setKpis([]);
+      setDashboardOverview(EMPTY_DASHBOARD_STATE);
       setStaffSession(null);
       setStaffReceipts([]);
-      setOverviewMeta(null);
       return;
     }
 
     let session: PosSessionSummary | null = null;
     try {
-      session = await posSessionApi.current({ branchId });
+      session = await posSessionApi.current({ branchId: effectiveBranchId });
     } catch (currentSessionError) {
       if (!isNotFoundError(currentSessionError)) throw currentSessionError;
     }
@@ -224,18 +720,18 @@ const DashboardPage: React.FC = () => {
     const latestSessions = await posSessionApi.list({
       page: 1,
       limit: 5,
-      branchId,
+      branchId: effectiveBranchId,
       cashierUserId: user.id,
     });
 
     const activeOrLatestSession = session ?? latestSessions.items?.[0] ?? null;
-    const issuedDateFrom = toDateInputValue(activeOrLatestSession?.openedAt);
-    const issuedDateTo = activeOrLatestSession?.closedAt ? toDateInputValue(activeOrLatestSession.closedAt) : undefined;
+    const issuedDateFrom = activeOrLatestSession?.openedAt ? activeOrLatestSession.openedAt : undefined;
+    const issuedDateTo = activeOrLatestSession?.closedAt ? activeOrLatestSession.closedAt : undefined;
 
     const receiptResult = await receiptApi.list({
       page: 1,
       limit: 100,
-      branchId,
+      branchId: effectiveBranchId,
       issuedByUserId: user.id,
       ...(issuedDateFrom ? { issuedDateFrom } : {}),
       ...(issuedDateTo ? { issuedDateTo } : {}),
@@ -245,50 +741,76 @@ const DashboardPage: React.FC = () => {
     const shiftRevenue = receipts.reduce((sum, receipt) => sum + Number(receipt.totalAmount ?? 0), 0);
     const openingCash = Number(activeOrLatestSession?.openingCash ?? 0);
 
-    setKpis([
-      { key: 'staffShiftRevenue', label: 'Doanh thu ca của tôi', value: shiftRevenue },
-      { key: 'staffShiftReceipts', label: 'Hóa đơn trong ca', value: receipts.length },
-      { key: 'staffShiftOpeningCash', label: 'Tiền đầu ca', value: openingCash },
-      {
-        key: 'staffShiftStatus',
-        label: 'Trạng thái ca',
-        value: activeOrLatestSession?.status === 'OPEN' ? 'Đang mở' : activeOrLatestSession ? 'Đã đóng' : 'Chưa mở ca',
-      },
-    ]);
-    setAdminOrders([]);
-    setAdminTotalOrders(0);
-    setOverviewMeta({
-      date: new Date().toISOString().slice(0, 10),
+    setDashboardOverview({
+      ...EMPTY_DASHBOARD_STATE,
+      kpis: [
+        { key: 'staffShiftRevenue', label: 'Doanh thu ca của tôi', value: shiftRevenue },
+        { key: 'staffShiftReceipts', label: 'Hóa đơn trong ca', value: receipts.length },
+        { key: 'staffShiftOpeningCash', label: 'Tiền đầu ca', value: openingCash },
+        {
+          key: 'staffShiftStatus',
+          label: 'Trạng thái ca',
+          value: activeOrLatestSession?.status === 'OPEN' ? 'Đang mở' : activeOrLatestSession ? 'Đã đóng' : 'Chưa mở ca',
+        },
+      ],
+      revenueTotal: shiftRevenue,
+      revenueSeries: receipts.length > 0 ? [{ label: 'Ca hiện tại', value: shiftRevenue }] : [],
+      revenueSegments: [],
+      activeBranches: 1,
+      isSample: false,
       generatedAt: new Date().toISOString(),
+      date: new Date().toISOString().slice(0, 10),
     });
+    setAdminOrders([]);
     setStaffSession(activeOrLatestSession);
     setStaffReceipts(receipts);
     setIsStaffShiftView(true);
-  };
+    setError(null);
+  }, [effectiveBranchId, user?.id]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       if (shouldUseStaffShiftDashboard) await loadStaffShiftDashboard();
       else await loadAdminDashboard();
     } catch (loadError) {
-      setKpis(buildFallbackKpis(shouldUseStaffShiftDashboard));
-      setOverviewMeta(null);
+      setDashboardOverview(EMPTY_DASHBOARD_STATE);
       setStaffSession(null);
       setStaffReceipts([]);
       setAdminOrders([]);
-      setAdminTotalOrders(0);
       setIsStaffShiftView(shouldUseStaffShiftDashboard);
       setError(getErrorMessage(loadError) || t('admin:common.errors.loadFailed'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [loadAdminDashboard, loadStaffShiftDashboard, shouldUseStaffShiftDashboard, t]);
 
   useEffect(() => {
     void load();
-  }, [branchId, selectedWarehouseId, shouldUseStaffShiftDashboard]);
+  }, [load]);
+
+  useEffect(() => {
+    if (!location.pathname.startsWith(ROUTE_PATHS.POS)) return;
+
+    const unsubscribe = subscribePosDataChanged(() => {
+      void load();
+    });
+    const handleVisibilityRefresh = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityRefresh);
+    document.addEventListener('visibilitychange', handleVisibilityRefresh);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', handleVisibilityRefresh);
+      document.removeEventListener('visibilitychange', handleVisibilityRefresh);
+    };
+  }, [load, location.pathname]);
 
   const statCards: StatCard[] = isStaffShiftView
     ? [
@@ -333,94 +855,323 @@ const DashboardPage: React.FC = () => {
         {
           key: 'todayRevenue',
           label: 'Doanh thu',
-          value: formatCurrencyVnd(toNumericValue(kpiByKey.get('todayRevenue')?.value || kpiByKey.get('inventoryValue')?.value)),
-          hint: 'Tổng theo bộ lọc hiện tại',
-          color: 'purple',
+          value: formatCurrencyVnd(toNumericValue(kpiByKey.get('todayRevenue')?.value)),
+          hint: dashboardOverview.isSample ? 'Nguồn mẫu cần thay bằng dữ liệu thật' : 'Tổng theo bộ lọc hiện tại',
+          color: 'success',
           icon: WalletCards,
           detailPath: ROUTE_PATHS.ADMIN_REPORTS,
         },
         {
           key: 'posOrders',
           label: 'Đơn POS',
-          value: compactNumber(kpiByKey.get('posOrders')?.value || adminTotalOrders),
-          hint: 'So với kỳ trước +3%',
-          color: 'amber',
+          value: compactNumber(kpiByKey.get('posOrders')?.value || 0),
+          hint: 'Hóa đơn tại quầy',
+          color: 'success',
           icon: ShoppingBag,
           detailPath: ROUTE_PATHS.POS_RECEIPTS,
         },
         {
           key: 'onlineOrders',
           label: 'Đơn online',
-          value: compactNumber(kpiByKey.get('onlineOrders')?.value || kpiByKey.get('pendingOnlineOrders')?.value),
-          hint: 'Đang theo dõi toàn hệ thống',
-          color: 'pink',
+          value: compactNumber(kpiByKey.get('onlineOrders')?.value || 0),
+          hint: 'Đơn từ kênh online',
+          color: 'success',
           icon: Users,
           detailPath: ROUTE_PATHS.ADMIN_ORDERS,
         },
         {
-          key: 'activeBranches',
-          label: 'Chi nhánh',
-          value: compactNumber(kpiByKey.get('activeBranches')?.value || 0),
-          hint: 'Chi nhánh đang hoạt động',
-          color: 'teal',
+          key: 'pendingOrders',
+          label: 'Đơn chờ xử lý',
+          value: compactNumber(kpiByKey.get('pendingOrders')?.value || 0),
+          hint: 'Cần xử lý ngay',
+          color: 'warning',
           icon: Store,
-          detailPath: ROUTE_PATHS.ADMIN_BRANCHES,
+          detailPath: ROUTE_PATHS.ADMIN_ORDERS,
+        },
+        {
+          key: 'pendingPrescriptionApprovals',
+          label: 'Đơn chờ duyệt thuốc',
+          value: compactNumber(kpiByKey.get('pendingPrescriptionApprovals')?.value || 0),
+          hint: 'Toa thuốc đang chờ duyệt',
+          color: 'warning',
+          icon: Users,
+          detailPath: ROUTE_PATHS.ADMIN_ORDERS,
+        },
+        {
+          key: 'lowStockProducts',
+          label: 'Sản phẩm sắp hết hàng',
+          value: compactNumber(kpiByKey.get('lowStockProducts')?.value || 0),
+          hint: 'Dưới mức tồn tối thiểu',
+          color: 'warning',
+          icon: WalletCards,
+          detailPath: ROUTE_PATHS.ADMIN_INVENTORY,
+        },
+        {
+          key: 'outOfStockProducts',
+          label: 'Sản phẩm hết hàng',
+          value: compactNumber(kpiByKey.get('outOfStockProducts')?.value || 0),
+          hint: 'Cần nhập bổ sung',
+          color: 'danger',
+          icon: ShoppingBag,
+          detailPath: ROUTE_PATHS.ADMIN_INVENTORY,
+        },
+        {
+          key: 'expiringBatches',
+          label: 'Lô thuốc sắp hết hạn',
+          value: compactNumber(kpiByKey.get('expiringBatches')?.value || 0),
+          hint: 'Trong 30 ngày tới',
+          color: 'danger',
+          icon: Store,
+          detailPath: ROUTE_PATHS.ADMIN_BATCHES,
         },
       ];
 
-  const chartSeed = isStaffShiftView
-    ? toNumericValue(kpiByKey.get('staffShiftRevenue')?.value)
-    : toNumericValue(kpiByKey.get('todayRevenue')?.value || kpiByKey.get('inventoryValue')?.value || adminTotalOrders * 100000);
-  const trendValues = buildTrendValues(chartSeed);
-  const maxTrendValue = Math.max(...trendValues, 1);
-  const receiptTotal = staffReceipts.reduce((sum, receipt) => sum + Number(receipt.totalAmount ?? 0), 0);
+  const revenuePoints = dashboardOverview.revenueSeries.length > 0
+    ? dashboardOverview.revenueSeries
+    : buildRevenueFallbackSeries(filters.timeFilter);
+  const hasRealRevenueSeries = dashboardOverview.revenueSeries.length > 0;
+  const revenueTarget = dashboardOverview.revenueTarget;
+  const maxTrendValue = Math.max(...revenuePoints.map((point) => point.value), revenueTarget, 1);
+  const revenueProgress = revenueTarget > 0 ? (dashboardOverview.revenueTotal / revenueTarget) * 100 : null;
+  const revenueBreakdown = useMemo(() => {
+    const total = dashboardOverview.revenueSegments.reduce((sum, segment) => sum + segment.value, 0);
+    if (total <= 0) return [];
+    const items: RevenueBreakdownItem[] = dashboardOverview.revenueSegments.map((segment) => {
+      const label = segment.label === 'POS' || segment.label === 'Online' ? segment.label : 'Khác';
+      const color = label === 'POS' ? '#5b00e8' : label === 'Online' ? '#2aa89e' : '#ffb800';
+      return {
+        key: segment.key,
+        label,
+        value: segment.value,
+        percent: total > 0 ? (segment.value / total) * 100 : 0,
+        color,
+      };
+    });
+    const bucketOrder: RevenueBreakdownItem['label'][] = ['POS', 'Online', 'Khác'];
+    return bucketOrder
+      .filter((bucket) => items.some((item) => item.label === bucket) || total > 0)
+      .map((bucket) => items.find((item) => item.label === bucket) ?? {
+        key: bucket.toLowerCase(),
+        label: bucket,
+        value: 0,
+        percent: 0,
+        color: bucket === 'POS' ? '#5b00e8' : bucket === 'Online' ? '#2aa89e' : '#ffb800',
+      });
+  }, [dashboardOverview.revenueSegments]);
   const tableRows = isStaffShiftView ? staffReceipts : adminOrders;
+  const hasRevenueBreakdown = revenueBreakdown.length > 0;
+  const operationalSuggestions = useMemo<OperationalSuggestion[]>(() => {
+    const pendingOrders = toNumericValue(dashboardOverview.pendingOnlineOrdersTotal ?? kpiByKey.get('pendingOrders')?.value);
+    const pendingPrescriptionApprovals = toNumericValue(kpiByKey.get('pendingPrescriptionApprovals')?.value);
+    const lowStockProducts = toNumericValue(kpiByKey.get('lowStockProducts')?.value);
+    const expiringBatches = toNumericValue(kpiByKey.get('expiringBatches')?.value);
+    const todayRevenue = dashboardOverview.revenueTotal;
+    const yesterdayRevenue = dashboardOverview.previousRevenueTotal;
+    const revenueDropPercent = yesterdayRevenue > 0 ? Math.max(((yesterdayRevenue - todayRevenue) / yesterdayRevenue) * 100, 0) : 0;
+
+    const suggestions: OperationalSuggestion[] = [
+      ...(pendingOrders > 0
+        ? [{
+            key: 'pending-orders',
+            title: `${compactNumber(pendingOrders)} đơn online đang chờ xử lý`,
+            description: 'Mở danh sách đơn hàng để xác nhận hoặc tiếp tục xử lý.',
+            priority: 100,
+            color: 'danger' as const,
+            detailPath: ROUTE_PATHS.ADMIN_ORDERS,
+          }]
+        : []),
+      ...(pendingPrescriptionApprovals > 0
+        ? [{
+            key: 'pending-prescription',
+            title: `${compactNumber(pendingPrescriptionApprovals)} đơn cần duyệt thuốc`,
+            description: 'Các đơn có toa thuốc đang chờ xác nhận.',
+            priority: 95,
+            color: 'warning' as const,
+            detailPath: ROUTE_PATHS.ADMIN_ORDERS,
+          }]
+        : []),
+      ...(lowStockProducts > 0
+        ? [{
+            key: 'low-stock',
+            title: `${compactNumber(lowStockProducts)} sản phẩm dưới mức tồn kho tối thiểu`,
+            description: 'Kiểm tra kho để bổ sung trước khi hết hàng.',
+            priority: 90,
+            color: 'warning' as const,
+            detailPath: ROUTE_PATHS.ADMIN_INVENTORY,
+          }]
+        : []),
+      ...(expiringBatches > 0
+        ? [{
+            key: 'expiring-batches',
+            title: `${compactNumber(expiringBatches)} lô thuốc sắp hết hạn trong 30 ngày`,
+            description: 'Ưu tiên xử lý theo FEFO để tránh tồn kho cận hạn.',
+            priority: 85,
+            color: 'danger' as const,
+            detailPath: ROUTE_PATHS.ADMIN_BATCHES,
+          }]
+        : []),
+      ...(yesterdayRevenue > 0 && revenueDropPercent > 0
+        ? [{
+            key: 'revenue-drop',
+            title: `Doanh thu hôm nay thấp hơn hôm qua ${revenueDropPercent.toFixed(0)}%`,
+            description: 'Kiểm tra kênh bán, đơn chờ xử lý và lưu lượng thanh toán.',
+            priority: 70,
+            color: 'neutral' as const,
+            detailPath: ROUTE_PATHS.ADMIN_REPORTS,
+          }]
+        : []),
+    ];
+
+    return suggestions.sort((left, right) => right.priority - left.priority);
+  }, [dashboardOverview.pendingOnlineOrdersTotal, dashboardOverview.previousRevenueTotal, dashboardOverview.revenueTotal, kpiByKey]);
+  const hasHealthCheck = dashboardOverview.operationStatus.length > 0 && hasHealthCheckLabels(dashboardOverview.operationStatus);
+  const pendingOrdersCount = toNumericValue(dashboardOverview.pendingOnlineOrdersTotal ?? kpiByKey.get('pendingOrders')?.value);
+  const lowStockCount = toNumericValue(kpiByKey.get('lowStockProducts')?.value);
+  const expiringCount = toNumericValue(kpiByKey.get('expiringBatches')?.value);
+  const isDashboardEmpty =
+    !isStaffShiftView &&
+    dashboardOverview.revenueTotal === 0 &&
+    dashboardOverview.kpis.every((item) => toNumericValue(item.value) === 0) &&
+    revenueBreakdown.length === 0 &&
+    operationalSuggestions.length === 0 &&
+    !hasHealthCheck;
+  const timeRangeLabel = `Từ ${formatDisplayDate(filters.timeFilter.dateFrom)} đến ${formatDisplayDate(filters.timeFilter.dateTo)}`;
+  const revenueLegend = [
+    { label: 'Doanh thu thực tế', color: 'dashboard-revenue__legend-swatch--actual' },
+    { label: 'Mục tiêu', color: 'dashboard-revenue__legend-swatch--target' },
+  ];
+  const branchOptions = [
+    { value: '', label: 'Tất cả chi nhánh' },
+    ...branches.map((branch: any) => ({
+      value: branch.id,
+      label: branch.name ? `${branch.name} (${branch.code || branch.id})` : branch.code || branch.id,
+    })),
+  ];
+  const orderTypeOptions: Array<{ value: DashboardOrderType; label: string }> = [
+    { value: 'ALL', label: 'Tất cả loại đơn' },
+    { value: 'POS', label: 'POS' },
+    { value: 'ONLINE', label: 'Online' },
+  ];
 
   if (loading) {
     return (
-      <div data-testid='dashboard-page'>
-        <LoadingState />
+      <div data-testid="dashboard-page" className="dashboard-modern">
+        <div className="dashboard-modern__header">
+          <div>
+            <LoadingState className="mb-3 h-8 w-72" />
+            <LoadingState className="h-4 w-96" />
+          </div>
+          <div className="dashboard-modern__filters">
+            <LoadingState variant="card" className="h-16 w-40" />
+            <LoadingState variant="card" className="h-16 w-40" />
+            <LoadingState variant="card" className="h-16 w-40" />
+          </div>
+        </div>
+        <div className="dashboard-modern__stats">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <LoadingState key={index} variant="card" className="h-28" />
+          ))}
+        </div>
+        <div className="dashboard-modern__main-grid">
+          <LoadingState variant="card" className="min-h-[360px]" />
+          <LoadingState variant="card" className="min-h-[360px]" />
+        </div>
+        <div className="dashboard-modern__bottom-grid">
+          <LoadingState variant="card" className="min-h-[170px]" />
+          <LoadingState variant="card" className="min-h-[170px]" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div data-testid='dashboard-page' className='dashboard-modern'>
-      <div className='dashboard-modern__header'>
+    <div data-testid="dashboard-page" className="dashboard-modern">
+      <div className="dashboard-modern__header">
         <div>
           <h1>{isStaffShiftView ? 'Dashboard nhân viên' : 'Dashboard admin'}</h1>
           <p>{isStaffShiftView ? 'Tổng quan ca làm việc và hóa đơn của chính nhân viên' : 'Tổng quan doanh thu, đơn hàng và vận hành hệ thống'}</p>
         </div>
-        <div className='dashboard-modern__filters'>
+        <div className="dashboard-modern__filters">
+          {!isStaffShiftView && (
+            <label>
+              <span>Chi nhánh</span>
+              <select
+                value={filters.branchId}
+                onChange={(event) => setFilters((current) => ({ ...current, branchId: event.target.value }))}
+              >
+                {branchOptions.map((option) => (
+                  <option key={option.value || 'ALL'} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
-            <span>Xem theo</span>
-            <select defaultValue={isStaffShiftView ? 'shift' : 'order'}>
-              <option value='order'>Loại đơn</option>
-              <option value='shift'>Ca làm việc</option>
-              <option value='branch'>Chi nhánh</option>
+            <span>Loại đơn</span>
+            <select
+              value={filters.orderType}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, orderType: event.target.value as DashboardOrderType }))
+              }
+            >
+              {orderTypeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </label>
           <label>
             <span>Thời gian</span>
-            <select defaultValue='current'>
-              <option value='current'>{isStaffShiftView ? 'Ca hiện tại' : 'Năm nay'}</option>
-              <option value='month'>Tháng này</option>
-              <option value='year'>Năm trước</option>
-            </select>
+            <div className="dashboard-date-range">
+              <input
+                type="date"
+                value={filters.timeFilter.dateFrom}
+                onChange={(event) =>
+                  setFilters((current) => ({
+                    ...current,
+                    timeFilter: {
+                      ...current.timeFilter,
+                      dateFrom: event.target.value,
+                      dateTo: current.timeFilter.dateTo || event.target.value,
+                    },
+                  }))
+                }
+              />
+              <span>đến</span>
+              <input
+                type="date"
+                value={filters.timeFilter.dateTo}
+                onChange={(event) =>
+                  setFilters((current) => ({
+                    ...current,
+                    timeFilter: {
+                      ...current.timeFilter,
+                      dateTo: event.target.value,
+                    },
+                  }))
+                }
+              />
+            </div>
           </label>
-          <AppButton data-testid='dashboard-refresh-button' onClick={() => void load()}>
+          <AppButton data-testid="dashboard-refresh-button" onClick={() => void load()}>
             Làm mới
           </AppButton>
         </div>
       </div>
 
-      {error && (
-        <div className='dashboard-modern__warning'>
-          Một phần dữ liệu chưa tải được: {error}
-        </div>
+      {error && <ErrorState title="Không tải được dashboard" message={error} retry={() => void load()} className="mb-4" />}
+
+      {!error && isDashboardEmpty && (
+        <EmptyState
+          title="Chưa có dữ liệu trong bộ lọc này"
+          description="Hãy nới rộng bộ lọc thời gian hoặc kiểm tra nguồn dữ liệu để dashboard hiển thị chi tiết hơn."
+          className="mb-4"
+        />
       )}
 
-      <div className='dashboard-modern__stats'>
+      <div className="dashboard-modern__stats">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -435,7 +1186,7 @@ const DashboardPage: React.FC = () => {
                 <span>{card.label}</span>
                 <small>↗ {card.hint}</small>
               </div>
-              <span className='dashboard-stat__icon'>
+              <span className="dashboard-stat__icon">
                 <Icon size={22} />
               </span>
             </Link>
@@ -443,78 +1194,139 @@ const DashboardPage: React.FC = () => {
         })}
       </div>
 
-      <div className='dashboard-modern__main-grid'>
-        <section className='dashboard-panel dashboard-panel--wide'>
-          <div className='dashboard-panel__head'>
+      <div className="dashboard-modern__main-grid">
+        <section className="dashboard-panel dashboard-panel--wide">
+          <div className="dashboard-panel__head">
             <div>
               <h2>{isStaffShiftView ? 'Doanh thu theo ca' : 'Phân tích doanh thu'}</h2>
-              <p>{isStaffShiftView ? 'Chỉ tính hóa đơn của nhân viên hiện tại' : 'So sánh theo dữ liệu tổng quan hiện tại'}</p>
+              <p>
+                {isStaffShiftView
+                  ? 'Chỉ tính hóa đơn của nhân viên hiện tại'
+                  : `Dữ liệu đang được lọc theo ${filters.branchId ? 'chi nhánh đã chọn' : 'toàn hệ thống'}, ${filters.orderType === 'ALL' ? 'tất cả loại đơn' : filters.orderType}, ${timeRangeLabel.toLowerCase()}`}
+              </p>
             </div>
-            <div className='dashboard-panel__actions'>
+            <div className="dashboard-panel__actions">
               <Download size={18} />
               <Printer size={18} />
             </div>
           </div>
-          <div className='dashboard-revenue'>
-            <div className='dashboard-revenue__summary'>
-              <span>Doanh thu</span>
-              <strong>{formatCurrencyVnd(isStaffShiftView ? receiptTotal : chartSeed)}</strong>
+          <div className="dashboard-revenue">
+            <div className="dashboard-revenue__summary">
+              <span>Doanh thu thực tế</span>
+              <strong>{formatCurrencyVnd(dashboardOverview.revenueTotal)}</strong>
               <span>Mục tiêu</span>
-              <strong>{formatCurrencyVnd(Math.max(chartSeed * 1.15, 1_000_000))}</strong>
+              <strong className="dashboard-revenue__goal">
+                {revenueTarget > 0 ? formatCurrencyVnd(revenueTarget) : 'Chưa có'}
+              </strong>
               <span>Tiến độ</span>
-              <strong className='dashboard-revenue__goal'>{Math.min(Math.round((chartSeed / Math.max(chartSeed * 1.15, 1)) * 100), 119)}%</strong>
+              <strong>{revenueProgress !== null ? `${revenueProgress.toFixed(0)}%` : '—'}</strong>
+              <div className="dashboard-revenue__legend">
+                {revenueLegend.map((item) => (
+                  <span key={item.label}>
+                    <i className={item.color} /> {item.label}
+                  </span>
+                ))}
+              </div>
+              {!hasRealRevenueSeries && (
+                <span className="dashboard-revenue__empty-note">
+                  Chưa phát sinh doanh thu trong khoảng thời gian này. Biểu đồ đang hiển thị các mốc 0 đ để dễ theo dõi.
+                </span>
+              )}
+              <span>Khoảng thời gian</span>
+              <strong>{timeRangeLabel}</strong>
             </div>
-            <div className='dashboard-bars' aria-label='Biểu đồ doanh thu'>
-              {trendValues.map((value, index) => (
-                <div key={index} className='dashboard-bars__group'>
-                  <div className='dashboard-bars__bar dashboard-bars__bar--light' style={{ height: `${Math.max((value / maxTrendValue) * 78, 8)}%` }} />
-                  <div className='dashboard-bars__bar dashboard-bars__bar--dark' style={{ height: `${Math.max(((value * 1.15) / maxTrendValue) * 78, 10)}%` }} />
-                  <span>{['T1', 'T2', 'T3', 'T4', 'T5', 'T6'][index]}</span>
+            {dashboardOverview.isSample && <div className="dashboard-modern__warning">Dữ liệu mẫu. Cần thay bằng dữ liệu thật từ API.</div>}
+            <div className="dashboard-bars" aria-label="Biểu đồ doanh thu">
+              {revenueTarget > 0 && (
+                <span
+                  className="dashboard-bars__target-line"
+                  style={{ bottom: `${Math.max((revenueTarget / maxTrendValue) * 78, 8)}%` }}
+                />
+              )}
+              {revenuePoints.map((point, index) => (
+                <div key={`${point.label}-${index}`} className="dashboard-bars__group">
+                  <div
+                    className="dashboard-bars__bar"
+                    style={{ height: `${Math.max((point.value / maxTrendValue) * 78, 8)}%` }}
+                    title={`${getRevenueAxisLabel(point, index, filters.timeFilter)}: ${formatCurrencyVnd(point.value)}`}
+                  />
+                  <span>{getRevenueAxisLabel(point, index, filters.timeFilter)}</span>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className='dashboard-panel'>
-          <div className='dashboard-panel__head'>
+        <section className="dashboard-panel">
+          <div className="dashboard-panel__head">
             <div>
-              <h2>{isStaffShiftView ? 'Nguồn thanh toán' : 'Phân khúc'}</h2>
-              <p>{isStaffShiftView ? 'Theo hóa đơn trong ca' : 'Nguồn doanh thu'}</p>
+              <h2>{isStaffShiftView ? 'Nguồn thanh toán' : 'Phân khúc doanh thu'}</h2>
+              <p>{isStaffShiftView ? 'Theo hóa đơn trong ca' : 'Chung nguồn dữ liệu với card doanh thu'}</p>
             </div>
             <MoreVertical size={18} />
           </div>
-          <div className='dashboard-donut'>
-            <div className='dashboard-donut__chart' />
-            <div className='dashboard-donut__legend'>
-              <span><i className='legend-purple' /> POS</span>
-              <span><i className='legend-teal' /> Online</span>
-              <span><i className='legend-amber' /> Khác</span>
+          {hasRevenueBreakdown ? (
+            <div className="dashboard-donut">
+              <div
+                className="dashboard-donut__chart"
+                style={{
+                  background:
+                    revenueBreakdown.length > 0
+                      ? `conic-gradient(${revenueBreakdown
+                          .map((segment, index) => {
+                            const start = revenueBreakdown
+                              .slice(0, index)
+                              .reduce((sum, item) => sum + item.percent, 0);
+                            const end = start + segment.percent;
+                            return `${segment.color} ${start}% ${end}%`;
+                          })
+                          .join(', ')})`
+                      : undefined,
+                }}
+              >
+                <div className="dashboard-donut__center">
+                  <strong>{formatCurrencyVnd(dashboardOverview.revenueTotal)}</strong>
+                  <span>Tổng doanh thu</span>
+                </div>
+              </div>
+              <div className="dashboard-donut__legend">
+                {revenueBreakdown.map((segment) => (
+                  <span key={segment.key}>
+                    <i style={{ background: segment.color }} />
+                    {segment.label}: {formatCurrencyVnd(segment.value)} - {segment.percent.toFixed(0)}%
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <EmptyState
+              title="Chưa có phân khúc doanh thu"
+              description="API dashboard hiện chưa trả về dữ liệu phân khúc hoặc đang bị lọc quá hẹp."
+            />
+          )}
         </section>
       </div>
 
-      <section className='dashboard-panel'>
-        <div className='dashboard-panel__head'>
+      <section className="dashboard-panel">
+        <div className="dashboard-panel__head">
           <div>
             <h2>{isStaffShiftView ? 'Hóa đơn trong ca của tôi' : 'Đơn hàng gần đây'}</h2>
-            <p>{isStaffShiftView ? 'Không hiển thị dữ liệu của nhân viên khác' : 'Danh sách theo quyền admin hiện tại'}</p>
+            <p>{isStaffShiftView ? 'Không hiển thị dữ liệu của nhân viên khác' : 'Danh sách theo bộ lọc hiện tại'}</p>
           </div>
-          <input className='dashboard-table-search' placeholder='Tìm kiếm...' />
+          <input className="dashboard-table-search" placeholder="Tìm kiếm..." />
         </div>
         {tableRows.length === 0 ? (
-          <EmptyState title='Chưa có dữ liệu' description='Dữ liệu sẽ xuất hiện sau khi phát sinh đơn/hóa đơn.' />
+          <EmptyState title="Chưa có dữ liệu" description="Dữ liệu sẽ xuất hiện sau khi phát sinh đơn/hóa đơn." />
         ) : (
-          <div className='dashboard-table-wrap'>
-            <table className='dashboard-table'>
+          <div className="dashboard-table-wrap">
+            <table className="dashboard-table">
               <thead>
                 <tr>
                   <th>Mã</th>
                   <th>Thời gian</th>
                   <th>Khách hàng / Thu ngân</th>
                   <th>Trạng thái</th>
-                  <th className='text-right'>Tổng tiền</th>
+                  <th className="text-right">Tổng tiền</th>
                 </tr>
               </thead>
               <tbody>
@@ -527,13 +1339,13 @@ const DashboardPage: React.FC = () => {
                       {(() => {
                         const status = getDashboardStatus(row, isStaffShiftView);
                         return (
-                          <span className={`dashboard-status ${getDashboardStatusClass(status)}`}>
-                            {formatDashboardStatus(status)}
-                          </span>
+                        <span className={`dashboard-status ${getStatusBadgeClassName(status)}`}>
+                          {formatDashboardStatus(status)}
+                        </span>
                         );
                       })()}
                     </td>
-                    <td className='text-right'>{formatCurrencyVnd(Number(row.totalAmount ?? row.grandTotal ?? 0))}</td>
+                    <td className="text-right">{formatCurrencyVnd(Number(row.totalAmount ?? row.grandTotal ?? 0))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -542,25 +1354,112 @@ const DashboardPage: React.FC = () => {
         )}
       </section>
 
-      <div className='dashboard-modern__bottom-grid'>
-        <section className='dashboard-panel dashboard-note'>
-          <div>
+      <div className="dashboard-modern__bottom-grid">
+        <section className="dashboard-panel dashboard-note">
+          <div className="dashboard-note__content">
             <h2>{isStaffShiftView ? 'Thông tin ca' : 'Gợi ý vận hành'}</h2>
             <p>
               {isStaffShiftView
                 ? `Mã ca: ${staffSession?.id || '-'} · Trạng thái: ${staffSession?.status || 'Chưa mở ca'}`
-                : `Báo cáo tạo lúc: ${overviewMeta?.generatedAt ? new Date(overviewMeta.generatedAt).toLocaleString('vi-VN') : '-'}`}
+                : `Báo cáo tạo lúc: ${formatDateTime(dashboardOverview.generatedAt)}`}
             </p>
+            {!isStaffShiftView && operationalSuggestions.length > 0 ? (
+              <div className="dashboard-notes">
+                {operationalSuggestions.map((suggestion) => {
+                  const Wrapper = Link;
+                  return (
+                    <Wrapper
+                      key={suggestion.key}
+                      to={suggestion.detailPath}
+                      className={`dashboard-note-item dashboard-note-item--${suggestion.color}`}
+                    >
+                      <strong>{suggestion.title}</strong>
+                      <span>{suggestion.description}</span>
+                    </Wrapper>
+                  );
+                })}
+              </div>
+            ) : !isStaffShiftView ? (
+              <div className="dashboard-notes">
+                <div className="dashboard-note-item dashboard-note-item--neutral">
+                  <strong>Chưa có cảnh báo</strong>
+                  <span>Hệ thống chưa ghi nhận việc cần xử lý ngay.</span>
+                </div>
+              </div>
+            ) : null}
           </div>
-          <span className='dashboard-note__shield'>!</span>
+          <span className="dashboard-note__shield">!</span>
         </section>
-        <section className='dashboard-panel dashboard-storage'>
-          <div>
-            <h2>{isStaffShiftView ? 'Phạm vi dữ liệu' : 'Sức khỏe hệ thống'}</h2>
-            <p>{isStaffShiftView ? 'Dữ liệu đã được lọc theo nhân viên và ca làm việc.' : 'Dashboard đang hiển thị dữ liệu theo chi nhánh/kho được chọn.'}</p>
-            <div className='dashboard-storage__bar'><span style={{ width: isStaffShiftView ? '52%' : '76%' }} /></div>
+        <section className="dashboard-panel dashboard-storage">
+          <div className="dashboard-storage__content">
+            <h2>{isStaffShiftView ? 'Phạm vi dữ liệu' : hasHealthCheck ? 'Tình trạng hệ thống' : 'Tình trạng vận hành'}</h2>
+            <p>
+              {isStaffShiftView
+                ? 'Dữ liệu đã được lọc theo nhân viên và ca làm việc.'
+                : hasHealthCheck
+                  ? 'Các dịch vụ hạ tầng đang được tổng hợp từ health check thật.'
+                  : 'Hiển thị trạng thái dữ liệu nghiệp vụ thay vì health check chung chung.'}
+            </p>
+            {isStaffShiftView ? (
+              <div className="dashboard-storage__bar">
+                <span style={{ width: '52%' }} />
+              </div>
+            ) : hasHealthCheck ? (
+              <div className="dashboard-ops">
+                {dashboardOverview.operationStatus.map((item) => (
+                  <div key={item.key} className="dashboard-op-item">
+                    <div className="dashboard-op-item__head">
+                      <strong>{item.label}</strong>
+                      <span className={`dashboard-status ${getOperationStatusClass(item.status)}`}>
+                        {getOperationStatusLabel(item.status)}
+                      </span>
+                    </div>
+                    {item.message && <p>{item.message}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="dashboard-ops">
+                {[
+                  {
+                    label: 'Dữ liệu đơn hàng',
+                    status: pendingOrdersCount > 0 ? 'pending' : 'ready',
+                    message: pendingOrdersCount > 0 ? `${compactNumber(pendingOrdersCount)} đơn cần xử lý` : 'Bình thường',
+                  },
+                  {
+                    label: 'Dữ liệu thanh toán',
+                    status: 'ready',
+                    message: 'Bình thường',
+                  },
+                  {
+                    label: 'Dữ liệu tồn kho',
+                    status: lowStockCount > 0 || expiringCount > 0 ? 'pending' : 'ready',
+                    message:
+                      lowStockCount > 0 || expiringCount > 0
+                        ? `${compactNumber(lowStockCount)} sản phẩm tồn thấp, ${compactNumber(expiringCount)} lô sắp hết hạn`
+                        : 'Bình thường',
+                  },
+                ].map((item) => (
+                  <div key={item.label} className="dashboard-op-item">
+                    <div className="dashboard-op-item__head">
+                      <strong>{item.label}</strong>
+                      <span className={`dashboard-status ${getOperationStatusClass(item.status as any)}`}>
+                        {getOperationStatusLabel(item.status as any)}
+                      </span>
+                    </div>
+                    <p>{item.message}</p>
+                  </div>
+                ))}
+                <div className="dashboard-op-item dashboard-op-item--muted">
+                  <div className="dashboard-op-item__head">
+                    <strong>Cập nhật gần nhất</strong>
+                  </div>
+                  <p>{formatDateTime(dashboardOverview.generatedAt)}</p>
+                </div>
+              </div>
+            )}
           </div>
-          <div className='dashboard-storage__cloud'>▦</div>
+          <div className="dashboard-storage__cloud">▦</div>
         </section>
       </div>
     </div>
@@ -568,3 +1467,4 @@ const DashboardPage: React.FC = () => {
 };
 
 export default DashboardPage;
+

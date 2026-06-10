@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  CreditCard,
   LayoutDashboard,
   LogOut,
   MonitorSmartphone,
@@ -60,13 +59,6 @@ const PosLayout: React.FC = () => {
       label: 'Đơn POS / Hóa đơn',
       testId: 'pos-menu-item-receipts',
       icon: ClipboardList,
-      permissions: ['pos.access'],
-    },
-    {
-      path: ROUTE_PATHS.POS_PAYMENTS,
-      label: 'Thanh toán POS',
-      testId: 'pos-menu-item-payments',
-      icon: CreditCard,
       permissions: ['pos.access'],
     },
     {

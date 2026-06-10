@@ -6,11 +6,13 @@ import { cartApi } from '@services/commerce/commerce.api';
 import { useToast } from '@stores/toast.store';
 import { formatCurrencyVnd } from '@utils/formatters';
 import { useTranslation } from 'react-i18next';
+import { ShoppingCart } from 'lucide-react';
 
 const CartDrawer: React.FC = () => {
   const { t } = useTranslation('public');
   const [open, setOpen] = useState(false);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
   const { itemCount, cart, setCartFromResponse } = useCartState();
   const toast = useToast();
   const items = useMemo(() => cart?.items ?? [], [cart?.items]);
@@ -19,10 +21,15 @@ const CartDrawer: React.FC = () => {
     [items],
   );
 
+  React.useEffect(() => {
+    setQuantityDrafts(Object.fromEntries(items.map((item) => [item.id, String(item.quantity)])));
+  }, [items]);
+
   const onUpdateQuantity = async (itemId: string, nextQuantity: number) => {
+    const quantity = Math.max(1, Math.floor(nextQuantity || 1));
     try {
       setBusyItemId(itemId);
-      const updatedCart = await cartApi.updateItem(itemId, Math.max(1, nextQuantity));
+      const updatedCart = await cartApi.updateItem(itemId, quantity);
       setCartFromResponse(updatedCart);
     } catch {
       toast.push(t('publicLayout.cart.updateFail'), 'error');
@@ -31,9 +38,22 @@ const CartDrawer: React.FC = () => {
     }
   };
 
+  const onRemoveItem = async (itemId: string) => {
+    try {
+      setBusyItemId(itemId);
+      const updatedCart = await cartApi.removeItem(itemId);
+      setCartFromResponse(updatedCart);
+    } catch {
+      toast.push('Không thể xóa sản phẩm khỏi giỏ hàng.', 'error');
+    } finally {
+      setBusyItemId(null);
+    }
+  };
+
   return (
     <div className="relative">
-      <button data-testid="public-cart-drawer-toggle" className="public-head-chip text-sm font-semibold" onClick={() => setOpen((v) => !v)}>
+      <button data-testid="public-cart-drawer-toggle" className="public-head-chip inline-flex items-center gap-2 text-sm font-semibold" onClick={() => setOpen((v) => !v)}>
+        <ShoppingCart size={21} strokeWidth={2.2} aria-hidden="true" />
         {t('publicLayout.cart.label', { count: itemCount })}
       </button>
       {open && (
@@ -55,7 +75,34 @@ const CartDrawer: React.FC = () => {
                   >
                     -
                   </button>
-                  <span className="min-w-8 text-center text-xs">{item.quantity}</span>
+                  <input
+                    data-testid="public-cart-drawer-qty-input"
+                    className="w-12 border-x border-slate-200 bg-white px-1 py-1 text-center text-xs outline-none"
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    value={quantityDrafts[item.id] ?? String(item.quantity)}
+                    disabled={busyItemId === item.id}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value === '' || /^\d+$/.test(value)) {
+                        setQuantityDrafts((current) => ({ ...current, [item.id]: value }));
+                      }
+                    }}
+                    onBlur={(event) => {
+                      const quantity = Number(event.currentTarget.value);
+                      if (quantity !== item.quantity) {
+                        void onUpdateQuantity(item.id, quantity);
+                      } else {
+                        setQuantityDrafts((current) => ({ ...current, [item.id]: String(item.quantity) }));
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur();
+                    }}
+                  />
                   <button
                     type="button"
                     data-testid="public-cart-drawer-qty-plus"
@@ -64,6 +111,17 @@ const CartDrawer: React.FC = () => {
                     disabled={busyItemId === item.id}
                   >
                     +
+                  </button>
+                </div>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    data-testid="public-cart-drawer-remove"
+                    className="public-remove-btn"
+                    onClick={() => void onRemoveItem(item.id)}
+                    disabled={busyItemId === item.id}
+                  >
+                    Xóa
                   </button>
                 </div>
               </div>

@@ -9,6 +9,7 @@ import { availabilityService } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { useAuth } from '@hooks/useAuth';
 import { useTranslation } from 'react-i18next';
+import { CircleUserRound } from 'lucide-react';
 
 const PublicLayout: React.FC = () => {
   const { t } = useTranslation('public');
@@ -100,9 +101,10 @@ const PublicLayout: React.FC = () => {
                   <button
                     type="button"
                     data-testid="public-nav-account"
-                    className="public-head-chip"
+                    className="public-head-chip inline-flex items-center gap-2"
                     onClick={() => setAccountMenuOpen((prev) => !prev)}
                   >
+                    <CircleUserRound size={22} strokeWidth={2.2} aria-hidden="true" />
                     {t('publicLayout.account')}
                   </button>
                   {accountMenuOpen && (
@@ -128,7 +130,8 @@ const PublicLayout: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <Link data-testid="public-nav-account" to={ROUTE_PATHS.LOGIN} className="public-head-chip">
+                <Link data-testid="public-nav-account" to={ROUTE_PATHS.LOGIN} className="public-head-chip inline-flex items-center gap-2">
+                  <CircleUserRound size={22} strokeWidth={2.2} aria-hidden="true" />
                   {t('publicLayout.account')}
                 </Link>
               )}

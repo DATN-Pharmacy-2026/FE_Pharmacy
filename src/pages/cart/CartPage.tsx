@@ -22,6 +22,7 @@ const CartPage: React.FC = () => {
   const [confirmClear, setConfirmClear] = useState(false);
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const [voucherCode, setVoucherCode] = useState('');
+  const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
 
   const loadCart = useCallback(async () => {
     try {
@@ -29,6 +30,7 @@ const CartPage: React.FC = () => {
       setError(null);
       const data = await cartApi.getCurrent();
       setCart(data);
+      setQuantityDrafts(Object.fromEntries(data.items.map((item) => [item.id, String(item.quantity)])));
       setCartFromResponse(data);
       setUnsupported(false);
     } catch (e: any) {
@@ -47,9 +49,10 @@ const CartPage: React.FC = () => {
 
   const updateQty = async (itemId: string, value: number) => {
     try {
-      const quantity = Math.max(1, value);
+      const quantity = Math.max(1, Math.floor(value || 1));
       const data = await cartApi.updateItem(itemId, quantity);
       setCart(data);
+      setQuantityDrafts(Object.fromEntries(data.items.map((item) => [item.id, String(item.quantity)])));
       setCartFromResponse(data);
       push('Đã cập nhật số lượng.', 'success');
     } catch (e) {
@@ -141,7 +144,33 @@ const CartPage: React.FC = () => {
                       </div>
                       <div className='public-cart-item-controls'>
                         <span className='text-sm font-semibold text-slate-800'>{formatCurrencyVnd(line)}</span>
-                        <input data-testid='cart-quantity-input' className='public-qty-control rounded border px-2 py-1' type='number' min={1} value={item.quantity} onChange={(e) => updateQty(item.id, Number(e.target.value || 1))} />
+                        <input
+                          data-testid='cart-quantity-input'
+                          className='public-qty-control rounded border px-2 py-1'
+                          type='number'
+                          min={1}
+                          step={1}
+                          inputMode='numeric'
+                          value={quantityDrafts[item.id] ?? String(item.quantity)}
+                          onFocus={(event) => event.currentTarget.select()}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            if (value === '' || /^\d+$/.test(value)) {
+                              setQuantityDrafts((current) => ({ ...current, [item.id]: value }));
+                            }
+                          }}
+                          onBlur={(event) => {
+                            const quantity = Number(event.currentTarget.value);
+                            if (quantity !== item.quantity) {
+                              void updateQty(item.id, quantity);
+                            } else {
+                              setQuantityDrafts((current) => ({ ...current, [item.id]: String(item.quantity) }));
+                            }
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') event.currentTarget.blur();
+                          }}
+                        />
                         <button data-testid='cart-remove-button' className='public-remove-btn' onClick={() => removeItem(item.id)}>Xóa</button>
                       </div>
                     </div>

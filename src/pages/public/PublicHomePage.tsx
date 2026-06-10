@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AxiosError } from 'axios';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -60,6 +60,7 @@ const PublicHomePage: React.FC = () => {
   const toast = useToast();
   const { t } = useTranslation(['public', 'common']);
   const { setCartFromResponse } = useCartState();
+  const addingProductIds = useRef(new Set<string>());
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [bestSelling, setBestSelling] = useState<Product[]>([]);
@@ -106,7 +107,10 @@ const PublicHomePage: React.FC = () => {
   const visibleBrands = useMemo(() => brands, [brands]);
 
   const onAddToCart = async (product: Product) => {
+    if (addingProductIds.current.has(product.id)) return;
+
     try {
+      addingProductIds.current.add(product.id);
       setAddingId(product.id);
       const updatedCart = await cartApi.addItem(product.id, 1);
       setCartFromResponse(updatedCart);
@@ -116,6 +120,7 @@ const PublicHomePage: React.FC = () => {
       const detail = Array.isArray(apiMessage) ? apiMessage[0] : apiMessage;
       toast.push(detail ? t('publicHome.messages.addCartFailedWithReason', { defaultValue: 'Không thể thêm vào giỏ: {{reason}}', reason: String(detail) }) : t('publicHome.messages.addCartFailed', { defaultValue: 'Không thể thêm vào giỏ hàng.' }), 'error');
     } finally {
+      addingProductIds.current.delete(product.id);
       setAddingId(null);
     }
   };

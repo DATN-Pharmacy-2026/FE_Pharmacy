@@ -89,8 +89,25 @@ const normalizePayment = (payment: any): Payment => ({
   ...payment,
   orderId: payment.orderId ?? payment.onlineOrderId,
   orderCode: payment.orderCode ?? null,
+  paymentCode: payment.paymentCode ?? payment.transactionNo ?? payment.orderCode ?? null,
   amount: Number(payment.amount ?? 0),
 });
+
+const PENDING_PRESCRIPTION_REVIEW_STATUSES = new Set([
+  'WAITING_PRESCRIPTION_REVIEW',
+  'WAITING_PHARMACIST_REVIEW',
+  'PENDING_PRESCRIPTION_REVIEW',
+  'PENDING_REVIEW',
+  'UNDER_REVIEW',
+]);
+
+const requiresPrescriptionApproval = (value?: string | null) => {
+  const status = (value || '').toUpperCase();
+  if (!status) return false;
+  if (status === 'NO_PRESCRIPTION_REQUIRED') return false;
+  if (status === 'APPROVED' || status === 'REJECTED') return false;
+  return PENDING_PRESCRIPTION_REVIEW_STATUSES.has(status) || status.includes('PENDING');
+};
 
 export const productApi = {
   async list(params?: Record<string, unknown>) {
@@ -180,6 +197,41 @@ export const orderApi = {
     const res = await apiClient.get(API_ENDPOINTS.commerce.orders, { params: query });
     const payload = unwrapPaginatedResponse<any>(res.data);
     return { ...payload, items: payload.items.map(normalizeOrder) };
+  },
+  async count(query: OrderQuery = {}): Promise<number> {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.orders, { params: { ...query, page: 1, limit: 1 } });
+    const payload = unwrapPaginatedResponse<any>(res.data);
+    return payload.meta.total;
+  },
+  async countPending(query: OrderQuery = {}): Promise<number> {
+    const res = await apiClient.get(API_ENDPOINTS.commerce.orders, { params: { ...query, status: 'PENDING', page: 1, limit: 1 } });
+    const payload = unwrapPaginatedResponse<any>(res.data);
+    return payload.meta.total;
+  },
+  async countPrescriptionApprovalPending(query: OrderQuery = {}): Promise<number> {
+    const pageSize = 100;
+    const firstRes = await apiClient.get(API_ENDPOINTS.commerce.orders, {
+      params: { ...query, status: 'PENDING', page: 1, limit: pageSize },
+    });
+    const firstPayload = unwrapPaginatedResponse<any>(firstRes.data);
+    let total = firstPayload.items.filter((item: any) => requiresPrescriptionApproval(item.prescriptionReviewStatus ?? item.prescriptionStatus)).length;
+
+    if (firstPayload.meta.totalPages > 1) {
+      const nextPages = await Promise.all(
+        Array.from({ length: firstPayload.meta.totalPages - 1 }, (_, index) =>
+          apiClient.get(API_ENDPOINTS.commerce.orders, {
+            params: { ...query, status: 'PENDING', page: index + 2, limit: pageSize },
+          }),
+        ),
+      );
+
+      for (const response of nextPages) {
+        const payload = unwrapPaginatedResponse<any>(response.data);
+        total += payload.items.filter((item: any) => requiresPrescriptionApproval(item.prescriptionReviewStatus ?? item.prescriptionStatus)).length;
+      }
+    }
+
+    return total;
   },
   async listMy(query: OrderQuery): Promise<PaginatedOrders> {
     const res = await apiClient.get(`${API_ENDPOINTS.commerce.orders}/my`, { params: query });

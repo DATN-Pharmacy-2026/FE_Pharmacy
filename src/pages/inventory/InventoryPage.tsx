@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { catalogService } from '@services/catalog/catalog.service';
 import { inventoryApi } from '@services/operation/operation.api';
 import {
@@ -131,6 +132,7 @@ const ExpiryBadge: React.FC<{ expiryDate?: string }> = ({ expiryDate }) => {
 
 const InventoryPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
+  const [searchParams] = useSearchParams();
 
   const [items, setItems] = useState<InventoryRow[]>([]);
   const [productLookup, setProductLookup] = useState<Record<string, ProductLookupValue>>({});
@@ -149,6 +151,27 @@ const InventoryPage: React.FC = () => {
   const [appliedBatchQuery, setAppliedBatchQuery] = useState('');
   const [appliedSortBy, setAppliedSortBy] = useState('');
   const [appliedHasAvailable, setAppliedHasAvailable] = useState(false);
+  const [appliedStockStatus, setAppliedStockStatus] = useState('');
+
+  useEffect(() => {
+    const nextProductQuery = searchParams.get('productId') || searchParams.get('q') || '';
+    const nextBatchQuery = searchParams.get('batchCode') || '';
+    const nextSortBy = searchParams.get('sortBy') || '';
+    const nextHasAvailable = searchParams.get('hasAvailableQuantity') === 'true';
+    const nextStockStatus = searchParams.get('stockStatus') || '';
+
+    setProductQuery(nextProductQuery);
+    setBatchQuery(nextBatchQuery);
+    setSortBy(nextSortBy || SORT_BY_DEFAULT);
+    setHasAvailable(nextHasAvailable);
+
+    setAppliedProductQuery(nextProductQuery);
+    setAppliedBatchQuery(nextBatchQuery);
+    setAppliedSortBy(nextSortBy);
+    setAppliedHasAvailable(nextHasAvailable);
+    setAppliedStockStatus(nextStockStatus);
+    setPage(1);
+  }, [searchParams]);
 
   const load = useCallback(async () => {
     try {
@@ -189,6 +212,7 @@ const InventoryPage: React.FC = () => {
       if (normalizedBatchQuery) params.batchCode = normalizedBatchQuery;
       if (appliedSortBy) params.sortBy = appliedSortBy;
       if (appliedHasAvailable) params.hasAvailableQuantity = true;
+      if (appliedStockStatus) params.stockStatus = appliedStockStatus;
 
       if (import.meta.env.DEV) {
         console.log('[InventoryPage] GET /inventory params:', params);
@@ -219,7 +243,7 @@ const InventoryPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [page, appliedBatchQuery, appliedHasAvailable, appliedProductQuery, appliedSortBy, t]);
+  }, [page, appliedBatchQuery, appliedHasAvailable, appliedProductQuery, appliedSortBy, appliedStockStatus, t]);
 
   useEffect(() => {
     void load();
@@ -273,6 +297,7 @@ const InventoryPage: React.FC = () => {
     setAppliedBatchQuery(batchQuery);
     setAppliedSortBy(sortBy === SORT_BY_DEFAULT ? '' : sortBy);
     setAppliedHasAvailable(hasAvailable);
+    setAppliedStockStatus('');
     setPage(1);
   };
 
@@ -285,6 +310,7 @@ const InventoryPage: React.FC = () => {
     setAppliedBatchQuery('');
     setAppliedSortBy('');
     setAppliedHasAvailable(false);
+    setAppliedStockStatus('');
     setPage(1);
   };
 

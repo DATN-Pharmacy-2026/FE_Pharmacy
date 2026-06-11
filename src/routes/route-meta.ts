@@ -1,5 +1,5 @@
 import { ROUTE_PATHS } from './route-paths';
-import { LayoutDashboard, Users, Shield, Package, Tags, Briefcase, ClipboardList, CreditCard, Building2, Warehouse, MonitorSmartphone, BarChart3, Bell, ScrollText, Settings, FilePlus2, ArrowRightLeft, MessageCircleWarning } from 'lucide-react';
+import { LayoutDashboard, Users, Shield, Package, Tags, Briefcase, ClipboardList, CreditCard, Building2, Warehouse, MonitorSmartphone, Bell, ScrollText, Settings, FilePlus2, ArrowRightLeft, MessageCircleWarning } from 'lucide-react';
 import React from 'react';
 import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
 
@@ -33,8 +33,6 @@ export const ROUTE_METADATA: Record<string, RouteMetadata> = {
   goodsReceipts: { path: ROUTE_PATHS.ADMIN_GOODS_RECEIPTS, labelKey: 'goodsReceipts', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_GOODS_RECEIPTS] ?? [], icon: FilePlus2 },
   stockTransfers: { path: ROUTE_PATHS.ADMIN_STOCK_TRANSFERS, labelKey: 'stockTransfers', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_STOCK_TRANSFERS] ?? [], icon: ArrowRightLeft },
   pos: { path: ROUTE_PATHS.POS, labelKey: 'pos', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.POS] ?? [], icon: MonitorSmartphone },
-  reports: { path: ROUTE_PATHS.ADMIN_REPORTS, labelKey: 'reports', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_REPORTS] ?? [], icon: BarChart3 },
-  reportExports: { path: ROUTE_PATHS.ADMIN_REPORT_EXPORTS, labelKey: 'reportExports', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_REPORT_EXPORTS] ?? [], icon: BarChart3 },
   notifications: { path: ROUTE_PATHS.ADMIN_NOTIFICATIONS, labelKey: 'notifications', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATIONS] ?? [], icon: Bell },
   notificationPreferences: { path: ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES, labelKey: 'notificationPreferences', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES] ?? [], icon: Bell },
   notificationTemplates: { path: ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES, labelKey: 'notificationTemplates', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES] ?? [], icon: Bell },
@@ -88,10 +86,5 @@ export const ADMIN_NAVIGATION_GROUPS: NavigationGroup[] = [
       ROUTE_METADATA.notificationPreferences,
       ROUTE_METADATA.notificationTemplates,
     ],
-  },
-  {
-    key: 'reporting',
-    labelKey: 'navGroupReports',
-    items: [ROUTE_METADATA.reports, ROUTE_METADATA.reportExports],
   },
 ];

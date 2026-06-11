@@ -40,6 +40,7 @@ export const API_ENDPOINTS = {
     fefo: '/fefo',
     posOrders: '/pos-orders',
     posSessions: '/pos-sessions',
+    posMyDashboard: '/pos-sessions/my-dashboard',
     posTerminals: '/pos-terminals',
     posPayments: '/pos-payments',
     receipts: '/receipts',

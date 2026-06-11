@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Eye, FileDown, Play, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { reportApi } from '@services/reporting/reporting.api';
@@ -24,6 +24,7 @@ interface ReportRow { id: string; reportType?: string; status?: string; branchId
 
 const ReportsPage: React.FC = () => {
   const { t } = useTranslation(['common', 'admin']);
+  const [searchParams] = useSearchParams();
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -43,6 +44,14 @@ const ReportsPage: React.FC = () => {
     'GOODS_RECEIPT',
   ]);
   const statusOptions = ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'];
+
+  useEffect(() => {
+    const nextType = searchParams.get('type') || searchParams.get('reportType') || '';
+    const nextStatus = searchParams.get('status') || '';
+    setReportType(nextType);
+    setStatus(nextStatus);
+    setPage(1);
+  }, [searchParams]);
 
   const load = async () => {
     try {

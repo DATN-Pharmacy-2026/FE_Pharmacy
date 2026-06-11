@@ -70,6 +70,24 @@ export interface UserMutationPayload {
   isActive?: boolean;
 }
 
+const sanitizeUserMutationPayload = (payload: UserMutationPayload) => {
+  const next: Record<string, unknown> = {};
+
+  if (payload.fullName ?? payload.name) next.fullName = payload.fullName ?? payload.name;
+  if (payload.username) next.username = payload.username;
+  if (payload.email) next.email = payload.email;
+  if (payload.phone !== undefined) next.phone = payload.phone;
+  if (payload.password) next.password = payload.password;
+  if (payload.roleCode) next.roleCode = payload.roleCode;
+  if (payload.roleIds?.length) next.roleIds = payload.roleIds;
+  if (payload.branchId) next.branchId = payload.branchId;
+  if (payload.warehouseId) next.warehouseId = payload.warehouseId;
+  if (payload.status) next.status = payload.status;
+  if (payload.isActive !== undefined) next.isActive = payload.isActive;
+
+  return next;
+};
+
 export const userApi = {
   async list(params: Record<string, any> = {}) {
     const res = await apiClient.get(API_ENDPOINTS.identity.users, { params });
@@ -77,11 +95,11 @@ export const userApi = {
     return normalizeUserList(payload);
   },
   async create(payload: UserMutationPayload) {
-    const res = await apiClient.post(API_ENDPOINTS.identity.users, payload);
+    const res = await apiClient.post(API_ENDPOINTS.identity.users, sanitizeUserMutationPayload(payload));
     return unwrapResponse<AdminUser>(res.data);
   },
   async update(id: string, payload: UserMutationPayload) {
-    const res = await apiClient.patch(`${API_ENDPOINTS.identity.users}/${id}`, payload);
+    const res = await apiClient.patch(`${API_ENDPOINTS.identity.users}/${id}`, sanitizeUserMutationPayload(payload));
     return unwrapResponse<AdminUser>(res.data);
   },
   async remove(id: string) {

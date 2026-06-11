@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { batchApi } from '@services/operation/operation.api';
 import {
   AppBadge,
@@ -39,7 +40,15 @@ const getExpiryStatus = (expiryDate?: string) => {
   return { label: 'Còn hạn', cls: 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25' };
 };
 
+const formatDateInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const BatchesPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState<BatchRow[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -60,6 +69,33 @@ const BatchesPage: React.FC = () => {
   const [appliedStatus, setAppliedStatus] = useState('');
   const [appliedExpiryFrom, setAppliedExpiryFrom] = useState('');
   const [appliedExpiryTo, setAppliedExpiryTo] = useState('');
+
+  useEffect(() => {
+    const nextBatchNo = searchParams.get('batchNo') || '';
+    const nextProductId = searchParams.get('productId') || '';
+    const nextStatus = searchParams.get('status') || '__ALL__';
+    const nextExpiryFrom = searchParams.get('expiryDateFrom') || '';
+    let nextExpiryTo = searchParams.get('expiryDateTo') || '';
+
+    if (searchParams.get('expiryStatus') === 'EXPIRING_SOON' && !nextExpiryTo) {
+      const soonDate = new Date();
+      soonDate.setDate(soonDate.getDate() + 30);
+      nextExpiryTo = formatDateInput(soonDate);
+    }
+
+    setBatchNo(nextBatchNo);
+    setProductId(nextProductId);
+    setStatus(nextStatus);
+    setExpiryDateFrom(nextExpiryFrom);
+    setExpiryDateTo(nextExpiryTo);
+
+    setAppliedBatchNo(nextBatchNo);
+    setAppliedProductId(nextProductId);
+    setAppliedStatus(nextStatus === '__ALL__' ? '' : nextStatus);
+    setAppliedExpiryFrom(nextExpiryFrom);
+    setAppliedExpiryTo(nextExpiryTo);
+    setPage(1);
+  }, [searchParams]);
 
   const load = useCallback(async () => {
     const params: Record<string, unknown> = { page, limit: 20 };

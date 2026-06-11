@@ -360,6 +360,10 @@ export const posSessionApi = {
     const res = await apiClient.get(API_ENDPOINTS.operation.posSessions, { params });
     return safePaginatedUnwrap<any>(res.data);
   },
+  async myDashboard(params: { branchId?: string; storeId?: string; posTerminalId?: string; dateFrom?: string; dateTo?: string } = {}) {
+    const res = await apiClient.get(API_ENDPOINTS.operation.posMyDashboard, { params });
+    return unwrapResponse<any>(res.data);
+  },
   async current(params: { branchId?: string; storeId?: string; posTerminalId?: string } = {}) {
     const res = await apiClient.get(`${API_ENDPOINTS.operation.posSessions}/current`, { params });
     return unwrapResponse<any>(res.data);

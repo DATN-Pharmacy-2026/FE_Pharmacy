@@ -138,7 +138,6 @@ const MainLayout: React.FC = () => {
     [ROUTE_PATHS.POS_SALE]: 'admin-menu-item-pos-sale',
     [ROUTE_PATHS.POS_RECEIPTS]: 'admin-menu-item-pos-orders',
     [ROUTE_PATHS.POS_SHIFT]: 'admin-menu-item-shift-revenue',
-    [ROUTE_PATHS.ADMIN_REPORTS]: 'admin-menu-item-reports',
     [ROUTE_PATHS.ADMIN_NOTIFICATIONS]: 'admin-menu-item-notifications',
     [ROUTE_PATHS.ADMIN_CHATBOT_TICKETS]: 'admin-menu-item-chatbot-tickets',
     [ROUTE_PATHS.ADMIN_AUDIT_LOGS]: 'admin-menu-item-audit-logs',

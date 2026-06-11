@@ -2,45 +2,158 @@ import apiClient from '@services/api/api-client';
 import { API_ENDPOINTS } from '@services/api/api-endpoints';
 import { unwrapResponse } from '@services/api/response-normalizer';
 
-export type HandoffTicketStatus = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
+export type HandoffTicketStatus =
+  | 'PENDING'
+  | 'OPEN'
+  | 'NEW'
+  | 'IN_PROGRESS'
+  | 'PROCESSING'
+  | 'REPLIED'
+  | 'RESPONDED'
+  | 'CLOSED'
+  | 'RESOLVED'
+  | 'CANCELLED'
+  | 'CANCELED';
+
+export type SupportedHandoffTicketStatus = 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
+export type HandoffTicketPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' | string;
+
+interface RawHandoffTicket {
+  [key: string]: unknown;
+}
+
+const normalizeEnum = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.toUpperCase() : null;
+};
+
+const readString = (source: RawHandoffTicket, keys: string[]): string | null => {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed) return trimmed;
+    }
+  }
+  return null;
+};
+
+const readNullableString = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed || null;
+};
+
+const normalizeTicket = (ticket: RawHandoffTicket): HandoffTicket => {
+  const id = readString(ticket, ['id']) ?? '';
+  const ticketCode = readString(ticket, ['ticketCode', 'ticket_code']);
+  const customerName = readString(ticket, [
+    'customerName',
+    'customer_name',
+    'customerFullName',
+    'customer_full_name',
+    'userName',
+    'user_name',
+    'fullName',
+    'full_name',
+    'guestName',
+    'guest_name',
+  ]);
+  const assigneeName = readString(ticket, [
+    'assigneeName',
+    'assignee_name',
+    'staffName',
+    'staff_name',
+    'assignedUserName',
+    'assigned_user_name',
+  ]);
+  const priority = normalizeEnum(
+    readString(ticket, ['priority', 'priorityLevel', 'priority_level']),
+  );
+  const status = normalizeEnum(readString(ticket, ['status'])) ?? 'PENDING';
+
+  return {
+    id,
+    ticketCode,
+    conversationId: readNullableString(ticket.conversationId ?? ticket.conversation_id),
+    userId: readNullableString(ticket.userId ?? ticket.user_id),
+    customerName,
+    question: readString(ticket, ['question', 'message', 'content']) ?? '',
+    latestChatbotReply: readString(ticket, [
+      'latestChatbotReply',
+      'latest_chatbot_reply',
+      'chatbotAnswer',
+      'chatbot_answer',
+      'lastAssistantAnswer',
+      'last_assistant_answer',
+    ]),
+    handoffReason: readString(ticket, ['handoffReason', 'handoff_reason', 'transferReason', 'transfer_reason']),
+    status: status as HandoffTicketStatus,
+    priority,
+    responseNote: readNullableString(ticket.responseNote ?? ticket.response_note),
+    assigneeId: readNullableString(ticket.assigneeId ?? ticket.assignedUserId ?? ticket.assigned_user_id),
+    assigneeName,
+    assignedByUserId: readNullableString(ticket.assignedByUserId ?? ticket.assigned_by_user_id),
+    assignmentSource: readNullableString(ticket.assignmentSource ?? ticket.assignment_source) as
+      | 'MANUAL'
+      | 'ACTIVE_POS_SESSION'
+      | null,
+    assignedAt: readNullableString(ticket.assignedAt ?? ticket.assigned_at),
+    contactStatus: readNullableString(ticket.contactStatus ?? ticket.contact_status),
+    createdAt: readString(ticket, ['createdAt', 'created_at']) ?? '',
+    updatedAt: readString(ticket, ['updatedAt', 'updated_at']) ?? '',
+  };
+};
 
 export interface HandoffTicket {
   id: string;
-  ticket_code: string;
-  conversation_id: string | null;
-  user_id: string | null;
+  ticketCode: string | null;
+  conversationId: string | null;
+  userId: string | null;
+  customerName: string | null;
   question: string;
-  handoff_reason: string;
+  latestChatbotReply: string | null;
+  handoffReason: string | null;
   status: HandoffTicketStatus;
-  response_note: string | null;
-  assigned_user_id?: string | null;
-  assigned_by_user_id?: string | null;
-  assignment_source?: 'MANUAL' | 'ACTIVE_POS_SESSION' | null;
-  assigned_at?: string | null;
-  contact_status?: string | null;
-  created_at: string;
-  updated_at: string;
+  priority: HandoffTicketPriority | null;
+  responseNote: string | null;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  assignedByUserId: string | null;
+  assignmentSource: 'MANUAL' | 'ACTIVE_POS_SESSION' | null;
+  assignedAt: string | null;
+  contactStatus: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const chatbotHandoffService = {
-  async list(status?: HandoffTicketStatus): Promise<HandoffTicket[]> {
-    const { data } = await apiClient.get<{ items: HandoffTicket[] }>(
+  async list(status?: SupportedHandoffTicketStatus): Promise<HandoffTicket[]> {
+    const { data } = await apiClient.get<{ items: RawHandoffTicket[] }>(
       API_ENDPOINTS.chatbot.handoffTickets,
       { params: status ? { status } : undefined },
     );
-    const normalized = unwrapResponse<{ items: HandoffTicket[] }>(data);
-    return normalized.items ?? [];
+    const normalized = unwrapResponse<{ items: RawHandoffTicket[] }>(data);
+    return (normalized.items ?? []).map(normalizeTicket);
+  },
+
+  async getById(id: string): Promise<HandoffTicket> {
+    const { data } = await apiClient.get<RawHandoffTicket>(
+      `${API_ENDPOINTS.chatbot.handoffTickets}/${id}`,
+    );
+    return normalizeTicket(unwrapResponse<RawHandoffTicket>(data));
   },
 
   async update(
     id: string,
-    payload: { status: HandoffTicketStatus; responseNote?: string },
+    payload: { status: SupportedHandoffTicketStatus; responseNote?: string },
   ): Promise<HandoffTicket> {
-    const { data } = await apiClient.patch<HandoffTicket>(
+    const { data } = await apiClient.patch<RawHandoffTicket>(
       `${API_ENDPOINTS.chatbot.handoffTickets}/${id}`,
       payload,
     );
-    return unwrapResponse<HandoffTicket>(data);
+    return normalizeTicket(unwrapResponse<RawHandoffTicket>(data));
   },
 
   async assign(
@@ -52,10 +165,10 @@ export const chatbotHandoffService = {
       responseNote?: string;
     },
   ): Promise<HandoffTicket> {
-    const { data } = await apiClient.patch<HandoffTicket>(
+    const { data } = await apiClient.patch<RawHandoffTicket>(
       `${API_ENDPOINTS.chatbot.handoffTickets}/${id}/assign`,
       payload,
     );
-    return unwrapResponse<HandoffTicket>(data);
+    return normalizeTicket(unwrapResponse<RawHandoffTicket>(data));
   },
 };

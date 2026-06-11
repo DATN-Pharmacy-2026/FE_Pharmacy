@@ -241,7 +241,17 @@ const UsersPage: React.FC = () => {
             icon={<Pencil size={16} />}
             onClick={() => {
               setEditing(u);
-              setForm({ ...u, fullName: u.fullName || u.name, status: u.status || (u.isActive === false ? 'INACTIVE' : 'ACTIVE') });
+              setForm({
+                fullName: u.fullName || u.name || '',
+                username: u.username,
+                email: u.email,
+                phone: u.phone,
+                roleCode: getUserPrimaryRoleCode(u) || u.roleCode,
+                branchId: u.branchId,
+                warehouseId: u.warehouseId,
+                status: u.status || (u.isActive === false ? 'INACTIVE' : 'ACTIVE'),
+                isActive: u.isActive,
+              });
               setFormOpen(true);
               void loadFormMeta();
             }}

@@ -53,6 +53,7 @@ export interface Order {
   id: string;
   code?: string;
   status: string;
+  channel?: string;
   prescriptionReviewStatus?: string;
   paymentStatus?: string;
   paymentMethod?: string;
@@ -70,8 +71,11 @@ export interface OrderQuery {
   page?: number;
   limit?: number;
   status?: string;
+  channel?: string;
   paymentStatus?: string;
   paymentMethod?: string;
+  prescriptionReviewStatus?: string;
+  requiresPrescriptionApproval?: boolean;
   q?: string;
   branchId?: string;
   warehouseId?: string;

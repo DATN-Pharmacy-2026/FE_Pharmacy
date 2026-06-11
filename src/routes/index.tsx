@@ -65,6 +65,7 @@ const PosEntryPage = lazy(() => import('@pages/pos/PosEntryPage'));
 const PosLoginPage = lazy(() => import('@pages/pos/PosLoginPage'));
 const PosSelectBranchPage = lazy(() => import('@pages/pos/PosSelectBranchPage'));
 const PosSalePage = lazy(() => import('@pages/pos/PosSalePage'));
+const PosDashboardPage = lazy(() => import('@pages/pos/PosDashboardPage'));
 const PosReceiptPage = lazy(() => import('@pages/pos/PosReceiptPage'));
 const PosReceiptsPage = lazy(() => import('@pages/pos/PosReceiptsPage'));
 const PosPaymentsPage = lazy(() => import('@pages/pos/PosPaymentsPage'));
@@ -180,7 +181,7 @@ const AppRoutes: React.FC = () => {
 
         <Route path={ROUTE_PATHS.POS} element={<PosRoute><PosEntryPage /></PosRoute>} />
         <Route element={<ProtectedRoute><PosRoute><PosLayout /></PosRoute></ProtectedRoute>}>
-          <Route path={ROUTE_PATHS.POS_DASHBOARD} element={withPermissions(ROUTE_PATHS.POS_DASHBOARD, <DashboardPage />)} />
+          <Route path={ROUTE_PATHS.POS_DASHBOARD} element={withPermissions(ROUTE_PATHS.POS_DASHBOARD, <PosDashboardPage />)} />
           <Route path={ROUTE_PATHS.POS_SELECT_BRANCH} element={withPermissions(ROUTE_PATHS.POS_SELECT_BRANCH, <PosSelectBranchPage />)} />
           <Route path={ROUTE_PATHS.POS_SALE} element={withPermissions(ROUTE_PATHS.POS_SALE, <PosSalePage />)} />
           <Route path={ROUTE_PATHS.POS_RECEIPTS} element={withPermissions(ROUTE_PATHS.POS_RECEIPTS, <PosReceiptsPage />)} />

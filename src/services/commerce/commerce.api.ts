@@ -74,6 +74,7 @@ const normalizeCart = (cart: Cart): Cart => ({
 const normalizeOrder = (order: any): Order => ({
   ...order,
   code: order.code ?? order.orderNo,
+  channel: order.channel ?? order.orderType ?? order.source,
   prescriptionReviewStatus: order.prescriptionReviewStatus ?? order.prescriptionStatus,
   totalAmount: Number(order.totalAmount ?? order.grandTotal ?? 0),
   paymentMethod: order.paymentMethod ?? order.paymentSummary?.method ?? order.payments?.[0]?.method,

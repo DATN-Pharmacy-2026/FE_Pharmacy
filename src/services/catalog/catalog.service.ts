@@ -21,7 +21,7 @@ import {
 // Set VITE_USE_MOCK_CATALOG=false in .env to use real backend data.
 // If the env variable is not set, mock data is used as a safe fallback during development.
 const USE_MOCKS =
-  import.meta.env.VITE_USE_MOCK_CATALOG !== 'false';
+  import.meta.env.VITE_USE_MOCK_CATALOG !== 'true';
 
 import { MOCK_CATEGORIES, MOCK_BRANDS, MOCK_PRODUCTS } from './catalog.mock';
 

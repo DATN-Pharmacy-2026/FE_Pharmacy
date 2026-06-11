@@ -506,6 +506,52 @@ const safeCount = async (task: Promise<number>, fallback = 0) => {
   }
 };
 
+const sumOnlineOrderRevenue = async (query: Record<string, unknown>): Promise<number> => {
+  const pageSize = 100;
+  const firstPage = await orderApi.list({ ...query, paymentStatus: 'PAID', page: 1, limit: pageSize });
+  let total = firstPage.items.reduce((sum, order) => sum + Number(order.totalAmount ?? 0), 0);
+
+  if (firstPage.meta.totalPages > 1) {
+    const nextPages = await Promise.all(
+      Array.from({ length: firstPage.meta.totalPages - 1 }, (_, index) =>
+        orderApi.list({ ...query, paymentStatus: 'PAID', page: index + 2, limit: pageSize }),
+      ),
+    );
+
+    for (const page of nextPages) {
+      total += page.items.reduce((sum, order) => sum + Number(order.totalAmount ?? 0), 0);
+    }
+  }
+
+  return total;
+};
+
+const sumPosOrderRevenue = async (query: Record<string, unknown>): Promise<number> => {
+  const pageSize = 100;
+  const firstPage = await posApi.list({ ...query, status: 'COMPLETED', page: 1, limit: pageSize });
+  let total = firstPage.items.reduce(
+    (sum: number, order: any) => sum + Number(order.grandTotal ?? order.totalAmount ?? 0),
+    0,
+  );
+
+  if (firstPage.meta.totalPages > 1) {
+    const nextPages = await Promise.all(
+      Array.from({ length: firstPage.meta.totalPages - 1 }, (_, index) =>
+        posApi.list({ ...query, status: 'COMPLETED', page: index + 2, limit: pageSize }),
+      ),
+    );
+
+    for (const page of nextPages) {
+      total += page.items.reduce(
+        (sum: number, order: any) => sum + Number(order.grandTotal ?? order.totalAmount ?? 0),
+        0,
+      );
+    }
+  }
+
+  return total;
+};
+
 const getRevenueAxisLabel = (point: DashboardRevenuePoint, index: number, filter: DashboardTimeFilter) => {
   const rawLabel = String(point.rawLabel ?? point.label ?? '').trim();
   if (point.date && !Number.isNaN(Date.parse(point.date))) return formatShortDate(new Date(point.date));
@@ -603,7 +649,6 @@ const DashboardPage: React.FC = () => {
     }),
     [effectiveBranchId],
   );
-
   useEffect(() => {
     if (filters.branchId) return;
     const nextBranchId = selectedBranchId || user?.scope?.defaultBranchId || branches.find((branch: any) => branch.isDefault)?.id || '';
@@ -622,17 +667,18 @@ const DashboardPage: React.FC = () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayValue = formatDateOnly(yesterday);
-    const posDateRange = getInclusiveDateRangeParams(filters.timeFilter);
     const yesterdayPosDateRange = {
       dateFrom: `${yesterdayValue}T00:00:00.000`,
       dateTo: `${yesterdayValue}T23:59:59.999`,
     };
 
-    const [overviewRes, yesterdayOverviewRes, posOrdersRes, yesterdayPosOrdersRes, onlineOrdersTotal, pendingOrdersTotal, pendingOnlineOrdersTotal, pendingPrescriptionTotal, lowStockTotal, expiringTotal, recentOrdersRes] = await Promise.all([
+    const [overviewRes, yesterdayOverviewRes, posOrdersRes, yesterdayPosOrdersRes, branchPosRevenueTotal, branchOnlineRevenueTotal, onlineOrdersTotal, pendingOrdersTotal, pendingOnlineOrdersTotal, pendingPrescriptionTotal, lowStockTotal, expiringTotal, recentOrdersRes] = await Promise.all([
       dashboardApi.overview(dashboardRevenueQuery),
       dashboardApi.overview({ ...dashboardRevenueQuery, date: formatDateOnly(yesterday) }),
-      posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...posDateRange }),
+      posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED' }),
       posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...yesterdayPosDateRange }),
+      sumPosOrderRevenue({ branchId: effectiveBranchId }),
+      sumOnlineOrderRevenue(dashboardOrderQuery),
       orderApi.count(dashboardOrderQuery),
       orderApi.countPending(dashboardOrderQuery),
       orderApi.countPending(dashboardOrderQuery),
@@ -646,10 +692,9 @@ const DashboardPage: React.FC = () => {
     const yesterdayOverview = buildDashboardState(yesterdayOverviewRes, branches);
     const isPosOnly = filters.orderType === 'POS';
     const isOnlineOnly = filters.orderType === 'ONLINE';
-    const posRevenue = (posOrdersRes.items ?? []).reduce(
-      (sum: number, order: any) => sum + Number(order.grandTotal ?? 0),
-      0,
-    );
+    const posRevenue = branchPosRevenueTotal;
+    const onlineRevenue = branchOnlineRevenueTotal;
+    const branchRevenueTotal = isPosOnly ? posRevenue : isOnlineOnly ? onlineRevenue : posRevenue + onlineRevenue;
     const yesterdayPosRevenue = (yesterdayPosOrdersRes.items ?? []).reduce(
       (sum: number, order: any) => sum + Number(order.grandTotal ?? 0),
       0,
@@ -657,8 +702,8 @@ const DashboardPage: React.FC = () => {
     const revenueTotal = isPosOnly
       ? posRevenue
       : isOnlineOnly
-        ? normalizedOverview.revenueTotal
-        : normalizedOverview.revenueTotal || posRevenue;
+        ? onlineRevenue
+        : normalizedOverview.revenueTotal || branchRevenueTotal;
     const previousRevenueTotal = isPosOnly
       ? yesterdayPosRevenue
       : isOnlineOnly
@@ -677,14 +722,21 @@ const DashboardPage: React.FC = () => {
       previousRevenueTotal,
       revenueSeries:
         revenueTotal > 0 && normalizedOverview.revenueSeries.length === 0
-          ? [{ label: 'POS', value: revenueTotal }]
+          ? [{ label: isOnlineOnly ? 'Online' : isPosOnly ? 'POS' : 'Tổng', value: revenueTotal }]
           : normalizedOverview.revenueSeries,
       revenueSegments:
-        posRevenue > 0 && normalizedOverview.revenueSegments.length === 0 && !isOnlineOnly
-          ? [{ key: 'pos', label: 'POS', value: posRevenue, color: 'purple' }]
+        normalizedOverview.revenueSegments.length === 0 && branchRevenueTotal > 0
+          ? [
+              ...(isPosOnly || (!isPosOnly && !isOnlineOnly && posRevenue > 0)
+                ? [{ key: 'pos', label: 'POS', value: posRevenue, color: 'purple' as const }]
+                : []),
+              ...(isOnlineOnly || (!isPosOnly && !isOnlineOnly && onlineRevenue > 0)
+                ? [{ key: 'online', label: 'Online', value: onlineRevenue, color: 'teal' as const }]
+                : []),
+            ]
           : normalizedOverview.revenueSegments,
       kpis: [
-        { key: 'todayRevenue', label: 'Doanh thu', value: revenueTotal },
+        { key: 'todayRevenue', label: 'Doanh thu', value: branchRevenueTotal },
         { key: 'posOrders', label: 'Đơn POS', value: posOrdersTotal },
         { key: 'onlineOrders', label: 'Đơn online', value: onlineOrdersTotalVisible },
         { key: 'pendingOrders', label: 'Đơn chờ xử lý', value: pendingOrdersTotalVisible },
@@ -812,6 +864,8 @@ const DashboardPage: React.FC = () => {
     };
   }, [load, location.pathname]);
 
+  const adminOrdersBasePath = ROUTE_PATHS.ADMIN_ORDERS;
+
   const statCards: StatCard[] = isStaffShiftView
     ? [
         {
@@ -856,73 +910,73 @@ const DashboardPage: React.FC = () => {
           key: 'todayRevenue',
           label: 'Doanh thu',
           value: formatCurrencyVnd(toNumericValue(kpiByKey.get('todayRevenue')?.value)),
-          hint: dashboardOverview.isSample ? 'Nguồn mẫu cần thay bằng dữ liệu thật' : 'Tổng theo bộ lọc hiện tại',
+          hint: 'Xem danh sách đơn hàng →',
           color: 'success',
           icon: WalletCards,
-          detailPath: ROUTE_PATHS.ADMIN_REPORTS,
+          detailPath: adminOrdersBasePath,
         },
         {
           key: 'posOrders',
           label: 'Đơn POS',
           value: compactNumber(kpiByKey.get('posOrders')?.value || 0),
-          hint: 'Hóa đơn tại quầy',
+          hint: 'Xem đơn POS →',
           color: 'success',
           icon: ShoppingBag,
-          detailPath: ROUTE_PATHS.POS_RECEIPTS,
+          detailPath: `${ROUTE_PATHS.ADMIN_ORDERS}?channel=POS`,
         },
         {
           key: 'onlineOrders',
           label: 'Đơn online',
           value: compactNumber(kpiByKey.get('onlineOrders')?.value || 0),
-          hint: 'Đơn từ kênh online',
+          hint: 'Xem đơn online →',
           color: 'success',
           icon: Users,
-          detailPath: ROUTE_PATHS.ADMIN_ORDERS,
+          detailPath: `${ROUTE_PATHS.ADMIN_ORDERS}?channel=ONLINE`,
         },
         {
           key: 'pendingOrders',
           label: 'Đơn chờ xử lý',
           value: compactNumber(kpiByKey.get('pendingOrders')?.value || 0),
-          hint: 'Cần xử lý ngay',
+          hint: 'Xem đơn cần xử lý →',
           color: 'warning',
           icon: Store,
-          detailPath: ROUTE_PATHS.ADMIN_ORDERS,
+          detailPath: `${ROUTE_PATHS.ADMIN_ORDERS}?status=PENDING`,
         },
         {
           key: 'pendingPrescriptionApprovals',
           label: 'Đơn chờ duyệt thuốc',
           value: compactNumber(kpiByKey.get('pendingPrescriptionApprovals')?.value || 0),
-          hint: 'Toa thuốc đang chờ duyệt',
+          hint: 'Xem đơn cần duyệt thuốc →',
           color: 'warning',
           icon: Users,
-          detailPath: ROUTE_PATHS.ADMIN_ORDERS,
+          detailPath: `${ROUTE_PATHS.ADMIN_ORDERS}?prescriptionStatus=PENDING`,
         },
         {
           key: 'lowStockProducts',
           label: 'Sản phẩm sắp hết hàng',
           value: compactNumber(kpiByKey.get('lowStockProducts')?.value || 0),
-          hint: 'Dưới mức tồn tối thiểu',
+          hint: 'Xem tồn kho sắp hết →',
           color: 'warning',
           icon: WalletCards,
-          detailPath: ROUTE_PATHS.ADMIN_INVENTORY,
+          detailPath: `${ROUTE_PATHS.ADMIN_INVENTORY}?stockStatus=LOW_STOCK`,
         },
         {
           key: 'outOfStockProducts',
           label: 'Sản phẩm hết hàng',
           value: compactNumber(kpiByKey.get('outOfStockProducts')?.value || 0),
-          hint: 'Cần nhập bổ sung',
+          hint: 'Xem tồn kho hết hàng →',
           color: 'danger',
           icon: ShoppingBag,
-          detailPath: ROUTE_PATHS.ADMIN_INVENTORY,
+          detailPath: `${ROUTE_PATHS.ADMIN_INVENTORY}?stockStatus=OUT_OF_STOCK`,
         },
         {
           key: 'expiringBatches',
           label: 'Lô thuốc sắp hết hạn',
           value: compactNumber(kpiByKey.get('expiringBatches')?.value || 0),
-          hint: 'Trong 30 ngày tới',
+          hint: 'Xem lô sắp hết hạn →',
           color: 'danger',
           icon: Store,
-          detailPath: ROUTE_PATHS.ADMIN_BATCHES,
+          detailPath: `${ROUTE_PATHS.ADMIN_BATCHES}?expiryStatus=EXPIRING_SOON`,
         },
       ];
 
@@ -1017,13 +1071,13 @@ const DashboardPage: React.FC = () => {
             description: 'Kiểm tra kênh bán, đơn chờ xử lý và lưu lượng thanh toán.',
             priority: 70,
             color: 'neutral' as const,
-            detailPath: ROUTE_PATHS.ADMIN_REPORTS,
+            detailPath: adminOrdersBasePath,
           }]
         : []),
     ];
 
     return suggestions.sort((left, right) => right.priority - left.priority);
-  }, [dashboardOverview.pendingOnlineOrdersTotal, dashboardOverview.previousRevenueTotal, dashboardOverview.revenueTotal, kpiByKey]);
+  }, [adminOrdersBasePath, dashboardOverview.pendingOnlineOrdersTotal, dashboardOverview.previousRevenueTotal, dashboardOverview.revenueTotal, kpiByKey]);
   const hasHealthCheck = dashboardOverview.operationStatus.length > 0 && hasHealthCheckLabels(dashboardOverview.operationStatus);
   const pendingOrdersCount = toNumericValue(dashboardOverview.pendingOnlineOrdersTotal ?? kpiByKey.get('pendingOrders')?.value);
   const lowStockCount = toNumericValue(kpiByKey.get('lowStockProducts')?.value);
@@ -1184,7 +1238,7 @@ const DashboardPage: React.FC = () => {
               <div>
                 <strong>{card.value}</strong>
                 <span>{card.label}</span>
-                <small>↗ {card.hint}</small>
+                <small>{card.hint}</small>
               </div>
               <span className="dashboard-stat__icon">
                 <Icon size={22} />

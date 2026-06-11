@@ -4,6 +4,8 @@ services:
   frontend:
     image: sonbuivan504/pharmaplus-fe:sha-1734d0dd
     container_name: pharmaplus-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://13.210.203.144:3000}
     ports:
       - "${FRONTEND_PORT:-8080}:80"
     healthcheck:

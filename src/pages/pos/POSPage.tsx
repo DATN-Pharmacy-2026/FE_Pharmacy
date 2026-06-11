@@ -16,6 +16,7 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 import { notifyPosDataChanged } from './pos-sync';
 import BarcodeScannerModal from './BarcodeScannerModal';
 import { useAuth } from '@hooks/useAuth';
+import { createSafeId } from '@utils/runtime';
 
 type PosCartItem = {
   productId: string;
@@ -136,7 +137,7 @@ const normalizePhone = (value: string) => {
 };
 
 const createEmptyInvoice = (index: number): PosInvoiceSnapshot => ({
-  id: crypto.randomUUID(),
+  id: createSafeId('pos-invoice'),
   name: `Hóa đơn ${index}`,
   cartItems: [],
   paymentMethod: 'CASH',
@@ -1002,7 +1003,7 @@ const POSPage: React.FC = () => {
     }
     const next: HeldPosCart[] = [
       {
-        id: crypto.randomUUID(),
+        id: createSafeId('pos-held-cart'),
         name: `Đơn tạm ${heldCarts.length + 1}`,
         customerName,
         customerPhone,
@@ -1770,5 +1771,4 @@ const POSPage: React.FC = () => {
 };
 
 export default POSPage;
-
 

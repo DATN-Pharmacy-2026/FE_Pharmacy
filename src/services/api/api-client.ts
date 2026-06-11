@@ -3,8 +3,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { storage } from '@utils/storage';
 import { API_ENDPOINTS } from './api-endpoints';
 import { unwrapResponse } from './response-normalizer';
+import { getRuntimeEnv } from '@utils/runtime';
 
-const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const RAW_API_BASE_URL = getRuntimeEnv(
+  'VITE_API_BASE_URL',
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000',
+).replace(/\/+$/, '');
 const API_BASE_URL = RAW_API_BASE_URL.endsWith('/api') ? RAW_API_BASE_URL : `${RAW_API_BASE_URL}/api`;
 
 const apiClient: AxiosInstance = axios.create({

@@ -1,4 +1,5 @@
 import type { AuthUser } from '@services/auth/auth.types';
+import { createSafeId } from '@utils/runtime';
 
 export interface UserAddress {
   id: string;
@@ -51,7 +52,7 @@ export const accountService = {
   },
   addAddress(address: Omit<UserAddress, 'id'>) {
     const current = this.getAddresses();
-    const next = [...current, { ...address, id: crypto.randomUUID() }];
+    const next = [...current, { ...address, id: createSafeId('address') }];
     this.saveAddresses(next);
     return next;
   },
@@ -70,4 +71,3 @@ export const accountService = {
     writeJson(ORDER_OVERRIDE_KEY, map);
   },
 };
-

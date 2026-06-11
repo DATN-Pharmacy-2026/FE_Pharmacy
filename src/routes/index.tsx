@@ -12,6 +12,7 @@ import PosRoute from './PosRoute';
 import { ROUTE_PATHS } from './route-paths';
 import { ROUTE_PERMISSIONS } from '@/config/routePermissions';
 import { useAuth } from '@hooks/useAuth';
+import { ADMIN_ROLE_CODES, POS_ROLE_CODES, resolveDefaultAppRoute } from '@utils/access-control';
 
 const LoginPage = lazy(() => import('@pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@pages/auth/RegisterPage'));
@@ -71,18 +72,32 @@ const PosShiftPage = lazy(() => import('@pages/pos/PosShiftPage'));
 const NotFoundPage = lazy(() => import('@pages/not-found/NotFoundPage'));
 const AccessDeniedPage = lazy(() => import('@pages/access-denied/AccessDeniedPage'));
 
+const ROUTE_ROLE_FALLBACKS: Record<string, string[]> = {
+  [ROUTE_PATHS.ADMIN_DASHBOARD]: [...ADMIN_ROLE_CODES],
+  [ROUTE_PATHS.POS]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_DASHBOARD]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_SELECT_BRANCH]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_SALE]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_RECEIPTS]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_RECEIPT_DETAIL]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_PAYMENTS]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_INVENTORY]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_SHIFT]: [...POS_ROLE_CODES],
+};
+
 const withPermissions = (path: string, element: React.ReactNode) => {
   const permissions = ROUTE_PERMISSIONS[path];
-  if (!permissions?.length) return element;
+  const roles = ROUTE_ROLE_FALLBACKS[path];
+  if (!permissions?.length && !roles?.length) return element;
   return (
-    <PermissionGuard permissions={permissions} mode="all">
+    <PermissionGuard roles={roles} permissions={permissions} mode="all">
       {element}
     </PermissionGuard>
   );
 };
 
 const DashboardRedirect: React.FC = () => {
-  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin, canAccessPos } = useAuth();
+  const { isAuthenticated, isLoadingCurrentUser, user } = useAuth();
 
   if (isLoadingCurrentUser) {
     return (
@@ -96,15 +111,7 @@ const DashboardRedirect: React.FC = () => {
     return <Navigate to={ROUTE_PATHS.LOGIN} replace />;
   }
 
-  if (canAccessAdmin()) {
-    return <Navigate to={ROUTE_PATHS.ADMIN_DASHBOARD} replace />;
-  }
-
-  if (canAccessPos()) {
-    return <Navigate to={ROUTE_PATHS.POS_DASHBOARD} replace />;
-  }
-
-  return <Navigate to={ROUTE_PATHS.FORBIDDEN} replace />;
+  return <Navigate to={resolveDefaultAppRoute(user!)} replace />;
 };
 
 const AppRoutes: React.FC = () => {

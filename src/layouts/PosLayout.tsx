@@ -14,7 +14,6 @@ import {
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useAuth } from '@hooks/useAuth';
-import PermissionGate from '@components/auth/PermissionGate';
 import { useTranslation } from 'react-i18next';
 import '@styles/pos/layout.css';
 
@@ -23,7 +22,6 @@ type PosNavItem = {
   label: string;
   testId: string;
   icon: React.ElementType;
-  permissions: string[];
 };
 
 const PosLayout: React.FC = () => {
@@ -38,42 +36,36 @@ const PosLayout: React.FC = () => {
       label: 'Tổng quan',
       testId: 'pos-menu-item-dashboard',
       icon: LayoutDashboard,
-      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.POS_SELECT_BRANCH,
       label: 'Đổi chi nhánh',
       testId: 'pos-switch-branch-button',
       icon: Building2,
-      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.POS_SALE,
       label: 'Bán hàng POS',
       testId: 'pos-menu-item-sale',
       icon: MonitorSmartphone,
-      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.POS_RECEIPTS,
       label: 'Đơn POS / Hóa đơn',
       testId: 'pos-menu-item-receipts',
       icon: ClipboardList,
-      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.POS_INVENTORY,
       label: 'Tồn kho / Tra cứu thuốc',
       testId: 'pos-menu-item-inventory',
       icon: PackageSearch,
-      permissions: ['pos.access'],
     },
     {
       path: ROUTE_PATHS.POS_SHIFT,
-      label: 'Doanh thu ca làm việc',
+      label: 'Ca bán hàng',
       testId: 'pos-menu-item-shift',
       icon: BarChart3,
-      permissions: ['pos.access'],
     },
   ];
 
@@ -100,17 +92,16 @@ const PosLayout: React.FC = () => {
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
-              <PermissionGate key={item.path} permissions={item.permissions} hideWhenDenied>
-                <NavLink
-                  data-testid={item.testId}
-                  to={item.path}
-                  className={({ isActive }) => `pos-layout-nav-item ${isActive ? 'is-active' : ''}`}
-                  title={collapsed ? item.label : undefined}
-                >
-                  <Icon size={20} />
-                  {!collapsed && <span>{item.label}</span>}
-                </NavLink>
-              </PermissionGate>
+              <NavLink
+                key={item.path}
+                data-testid={item.testId}
+                to={item.path}
+                className={({ isActive }) => `pos-layout-nav-item ${isActive ? 'is-active' : ''}`}
+                title={collapsed ? item.label : undefined}
+              >
+                <Icon size={20} />
+                {!collapsed && <span>{item.label}</span>}
+              </NavLink>
             );
           })}
         </nav>

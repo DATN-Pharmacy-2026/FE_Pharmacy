@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppButton, AppCard, ConfirmDialog, EmptyState } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useAuth } from '@hooks/useAuth';
-import { posSessionApi, posTerminalApi, storeApi, posPaymentApi } from '@services/operation/operation.api';
+import { posPaymentApi, posSessionApi, posTerminalApi, storeApi } from '@services/operation/operation.api';
 import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
 import { useToast } from '@stores/toast.store';
 import { AlertCircle, Calendar, Clock, DollarSign, FileText, Info, ShieldAlert, Store, Terminal, User } from 'lucide-react';
@@ -25,11 +25,90 @@ type PosSession = {
   };
 };
 
+type PaymentGroup = 'cash' | 'cod' | 'e_wallet' | 'bank_transfer' | 'other';
+
 const parseMoneyInput = (value: string) => Number((value || '').replace(/[^\d]/g, '') || 0);
+const toOptionalNumber = (value: unknown) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
 const formatMoneyInput = (value: string) => {
   const digits = (value || '').replace(/[^\d]/g, '');
   if (!digits) return '';
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+const normalizePaymentMethod = (method: unknown) => String(method || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+
+const getPaymentGroup = (method: unknown): PaymentGroup => {
+  const normalizedMethod = normalizePaymentMethod(method);
+
+  if (['CASH', 'TIEN_MAT'].includes(normalizedMethod)) return 'cash';
+  if (normalizedMethod === 'COD') return 'cod';
+  if (['MOMO', 'VNPAY', 'ZALOPAY', 'E_WALLET', 'EWALLET', 'VI_DIEN_TU', 'WALLET'].includes(normalizedMethod)) return 'e_wallet';
+  if (['BANK_TRANSFER', 'TRANSFER', 'CHUYEN_KHOAN'].includes(normalizedMethod)) return 'bank_transfer';
+
+  return 'other';
+};
+
+const getPaymentNetAmount = (payment: any): { value: number; source: 'pos_order_total' | 'receipt_total' | 'payment_total' | 'paid_minus_change' | 'payment_amount' | 'zero' } => {
+  const orderTotal = [
+    payment?.posOrder?.payableAmount,
+    payment?.posOrder?.totalAmount,
+    payment?.posOrder?.grandTotal,
+  ]
+    .map(toOptionalNumber)
+    .find((value) => value !== undefined);
+
+  if (orderTotal !== undefined) {
+    return { value: orderTotal, source: 'pos_order_total' };
+  }
+
+  const receiptTotal = [
+    payment?.receipt?.totalAmount,
+    payment?.receipt?.grandTotal,
+  ]
+    .map(toOptionalNumber)
+    .find((value) => value !== undefined);
+
+  if (receiptTotal !== undefined) {
+    return { value: receiptTotal, source: 'receipt_total' };
+  }
+
+  const paymentLevelTotal = [
+    payment?.payableAmount,
+    payment?.totalAmount,
+    payment?.grandTotal,
+    payment?.orderTotal,
+  ]
+    .map(toOptionalNumber)
+    .find((value) => value !== undefined);
+
+  if (paymentLevelTotal !== undefined) {
+    return { value: paymentLevelTotal, source: 'payment_total' };
+  }
+
+  const amountPaid = [payment?.amountPaid, payment?.paidAmount, payment?.posOrder?.amountPaid]
+    .map(toOptionalNumber)
+    .find((value) => value !== undefined);
+  const changeAmount = [payment?.changeAmount, payment?.change, payment?.cashChange, payment?.posOrder?.changeAmount]
+    .map(toOptionalNumber)
+    .find((value) => value !== undefined);
+
+  if (amountPaid !== undefined && changeAmount !== undefined) {
+    return { value: Math.max(amountPaid - changeAmount, 0), source: 'paid_minus_change' };
+  }
+
+  const paymentAmount = [payment?.amount, payment?.paymentAmount]
+    .map(toOptionalNumber)
+    .find((value) => value !== undefined);
+
+  if (paymentAmount !== undefined) {
+    return { value: paymentAmount, source: 'payment_amount' };
+  }
+
+  return { value: 0, source: 'zero' };
 };
 
 const getShortSessionCode = (id: string, openedAt?: string) => {
@@ -50,21 +129,21 @@ const getStatusBadge = (status?: string) => {
   const s = String(status || '').toUpperCase();
   if (s === 'OPEN') {
     return (
-      <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-500/20'>
-        <span className='w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse' />
+      <span className='inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'>
+        <span className='h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse' />
         Đang mở
       </span>
     );
   }
   if (s === 'CLOSED') {
     return (
-      <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 dark:bg-slate-900/40 dark:text-slate-400 border border-slate-500/15'>
+      <span className='inline-flex items-center gap-1.5 rounded-full border border-slate-500/15 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:bg-slate-900/40 dark:text-slate-400'>
         Đã đóng
       </span>
     );
   }
   return (
-    <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400 border border-amber-500/20'>
+    <span className='inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-400'>
       Chờ xử lý
     </span>
   );
@@ -79,18 +158,15 @@ const PosShiftPage: React.FC = () => {
   const [currentSession, setCurrentSession] = useState<PosSession | null>(null);
   const [openingCash, setOpeningCash] = useState('');
   const [closingCash, setClosingCash] = useState('');
+  const [closingDifferenceNote, setClosingDifferenceNote] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [error, setError] = useState('');
   const [lastReconciliation, setLastReconciliation] = useState<PosSession['reconciliation'] | null>(null);
   const [showConfirmClose, setShowConfirmClose] = useState(false);
-
-  // Stats from live session payments
   const [sessionPayments, setSessionPayments] = useState<any[]>([]);
   const [loadingPayments, setLoadingPayments] = useState(false);
-
-  // Duration ticking
   const [durationText, setDurationText] = useState('');
   const [isTooLong, setIsTooLong] = useState(false);
 
@@ -108,10 +184,9 @@ const PosShiftPage: React.FC = () => {
         branchId: selectedBranchId,
         posSessionId: sessionId,
       });
-      // Deduplicate payments by id (Yêu cầu 4)
       const rawPayments = (res.items || []) as any[];
-      const uniquePayments = Array.from(new Map(rawPayments.filter(p => p.id).map(p => [p.id, p])).values());
-      const noIdPayments = rawPayments.filter(p => !p.id);
+      const uniquePayments = Array.from(new Map(rawPayments.filter((p) => p.id).map((p) => [p.id, p])).values());
+      const noIdPayments = rawPayments.filter((p) => !p.id);
       setSessionPayments([...uniquePayments, ...noIdPayments]);
     } catch (err) {
       console.error('Failed to load session payments', err);
@@ -189,7 +264,6 @@ const PosShiftPage: React.FC = () => {
     }
   }, [currentSession?.id, loadSessionPayments]);
 
-  // Clock effect for shift duration (Yêu cầu 6)
   useEffect(() => {
     if (!currentSession?.openedAt) {
       setDurationText('');
@@ -198,7 +272,7 @@ const PosShiftPage: React.FC = () => {
     }
 
     const updateDuration = () => {
-      const opened = new Date(currentSession.openedAt!);
+      const opened = new Date(currentSession.openedAt);
       const now = new Date();
       const diffMs = now.getTime() - opened.getTime();
       const diffHrs = diffMs / (1000 * 60 * 60);
@@ -222,41 +296,83 @@ const PosShiftPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [currentSession?.openedAt]);
 
-  // Calculate live session statistics (Yêu cầu 3)
   const stats = useMemo(() => {
-    const paidCashPayments = sessionPayments.filter(
-      (p) => String(p.status).toUpperCase() === 'PAID' && String(p.method).toUpperCase() === 'CASH'
-    );
-    const refundedCashPayments = sessionPayments.filter(
-      (p) => String(p.status).toUpperCase() === 'REFUNDED' && String(p.method).toUpperCase() === 'CASH'
-    );
-
-    const cashSales = paidCashPayments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
-    const cashRefund = refundedCashPayments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
-
     const paidPayments = sessionPayments.filter((p) => String(p.status).toUpperCase() === 'PAID');
-    const totalSales = paidPayments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
+    const refundedPayments = sessionPayments.filter((p) => String(p.status).toUpperCase() === 'REFUNDED');
 
+    const paidPaymentValues = paidPayments.map((payment) => ({
+      payment,
+      group: getPaymentGroup(payment.method ?? payment.paymentMethod),
+      resolved: getPaymentNetAmount(payment),
+    }));
+    const refundedPaymentValues = refundedPayments.map((payment) => ({
+      payment,
+      group: getPaymentGroup(payment.method ?? payment.paymentMethod),
+      resolved: getPaymentNetAmount(payment),
+    }));
+
+    const cashPaidAmount = paidPaymentValues
+      .filter(({ group }) => group === 'cash')
+      .reduce((sum, item) => sum + item.resolved.value, 0);
+    const codPaidAmount = paidPaymentValues
+      .filter(({ group }) => group === 'cod')
+      .reduce((sum, item) => sum + item.resolved.value, 0);
+    const eWalletPaidAmount = paidPaymentValues
+      .filter(({ group }) => group === 'e_wallet')
+      .reduce((sum, item) => sum + item.resolved.value, 0);
+    const bankTransferPaidAmount = paidPaymentValues
+      .filter(({ group }) => group === 'bank_transfer')
+      .reduce((sum, item) => sum + item.resolved.value, 0);
+    const otherPaidAmount = paidPaymentValues
+      .filter(({ group }) => group === 'other')
+      .reduce((sum, item) => sum + item.resolved.value, 0);
+    const cashRefundAmount = refundedPaymentValues
+      .filter(({ group }) => group === 'cash')
+      .reduce((sum, item) => sum + item.resolved.value, 0);
+
+    const nonCashPaidAmount = eWalletPaidAmount + bankTransferPaidAmount + otherPaidAmount;
+    const totalPaidAmount = paidPaymentValues.reduce((sum, item) => sum + item.resolved.value, 0);
     const uniqueOrders = new Set(sessionPayments.map((p) => p.posOrderId || p.posOrder?.id).filter(Boolean));
     const invoiceCount = uniqueOrders.size;
+    const unknownMethods = Array.from(new Set(
+      paidPaymentValues
+        .filter(({ group }) => group === 'other')
+        .map(({ payment }) => normalizePaymentMethod(payment.method ?? payment.paymentMethod))
+        .filter(Boolean)
+    ));
+    const cashAmountFallbackCount = paidPaymentValues.filter(
+      ({ group, resolved }) => group === 'cash' && resolved.source === 'payment_amount'
+    ).length;
 
     return {
-      cashSales,
-      cashRefund,
-      totalSales,
+      cashPaidAmount,
+      cashRefundAmount,
+      codPaidAmount,
+      eWalletPaidAmount,
+      bankTransferPaidAmount,
+      nonCashPaidAmount,
+      otherPaidAmount,
+      totalPaidAmount,
       invoiceCount,
+      unknownMethods,
+      cashAmountFallbackCount,
     };
   }, [sessionPayments]);
 
   const expectedCash = useMemo(() => {
     if (!currentSession) return 0;
-    return Number(currentSession.openingCash ?? 0) + stats.cashSales - stats.cashRefund;
-  }, [currentSession, stats.cashSales, stats.cashRefund]);
+    return Number(currentSession.openingCash ?? 0) + stats.cashPaidAmount - stats.cashRefundAmount;
+  }, [currentSession, stats.cashPaidAmount, stats.cashRefundAmount]);
 
   const difference = useMemo(() => {
     if (!closingCash) return null;
     return closingCashAmount - expectedCash;
   }, [closingCash, closingCashAmount, expectedCash]);
+
+  const absDifference = useMemo(() => {
+    if (difference === null) return 0;
+    return Math.abs(difference);
+  }, [difference]);
 
   const diffStatus = useMemo(() => {
     if (difference === null) return '';
@@ -264,6 +380,14 @@ const PosShiftPage: React.FC = () => {
     if (difference > 0) return 'Thừa tiền';
     return 'Thiếu tiền';
   }, [difference]);
+
+  const hasDifference = difference !== null && difference !== 0;
+  const requiresDifferenceNote = hasDifference;
+  const isLargeDifference = difference !== null && (
+    absDifference > 100000 ||
+    absDifference > (expectedCash * 0.1)
+  );
+  const isDifferenceNoteValid = closingDifferenceNote.trim().length > 0;
 
   const openShift = async () => {
     if (!selectedBranchId || !storeId || !posTerminalId) {
@@ -297,12 +421,20 @@ const PosShiftPage: React.FC = () => {
   };
 
   const closeShift = async () => {
+    if (closingCash.trim() === '') {
+      setError('Vui lòng nhập tiền cuối ca.');
+      return;
+    }
     if (!currentSession?.id) {
       setError('Không có ca đang mở để đóng.');
       return;
     }
     if (closingCashAmount < 0) {
       setError('Tiền cuối ca không hợp lệ.');
+      return;
+    }
+    if (requiresDifferenceNote && !isDifferenceNoteValid) {
+      setError('Vui lòng nhập ghi chú chênh lệch trước khi đóng ca.');
       return;
     }
 
@@ -314,6 +446,7 @@ const PosShiftPage: React.FC = () => {
       setSessionPayments([]);
       setCurrentSession(null);
       setClosingCash('');
+      setClosingDifferenceNote('');
       push('Đóng ca bán thành công.', 'success');
       await loadContextAndSession();
     } catch (closeError) {
@@ -331,23 +464,33 @@ const PosShiftPage: React.FC = () => {
     );
   }
 
-  const isCloseDisabled = !currentSession || closingCash.trim() === '' || isClosing || isLoading;
+  const isCloseDisabled = !currentSession || closingCash.trim() === '' || isClosing || isLoading || (requiresDifferenceNote && !isDifferenceNoteValid);
+  const closeButtonText = closingCash.trim() === ''
+    ? 'Nhập tiền cuối ca để đóng ca'
+    : hasDifference
+      ? 'Đóng ca có chênh lệch'
+      : 'Đóng ca';
+  const closeHelperText = requiresDifferenceNote && !isDifferenceNoteValid
+    ? 'Vui lòng nhập ghi chú chênh lệch trước khi đóng ca.'
+    : '';
+  const closeConfirmDescription = difference === 0
+    ? `Bạn có chắc chắn muốn đóng ca này không? Tiền mặt dự kiến: ${formatCurrencyVnd(expectedCash)}. Tiền mặt cuối ca: ${formatCurrencyVnd(closingCashAmount)}. Chênh lệch: ${formatCurrencyVnd(0)}. Ghi chú: ${closingDifferenceNote.trim() || 'Không có'}.`
+    : `Ca đang có chênh lệch tiền mặt. Bạn có chắc chắn muốn đóng ca không? Tiền mặt dự kiến: ${formatCurrencyVnd(expectedCash)}. Tiền mặt cuối ca: ${formatCurrencyVnd(closingCashAmount)}. Chênh lệch: ${difference && difference > 0 ? '+' : ''}${formatCurrencyVnd(difference ?? 0)}. Ghi chú: ${closingDifferenceNote.trim() || 'Không có'}.`;
 
   return (
     <div data-testid='pos-shift-page' className='space-y-4 pb-10'>
       <div className='flex items-center justify-between gap-4'>
         <h1 className='text-2xl font-bold text-foreground'>Ca bán hàng</h1>
         {currentSession && durationText && (
-          <div className='flex items-center gap-1.5 px-3 py-1 bg-muted/60 rounded-lg text-xs font-semibold text-muted-foreground border border-border/40'>
+          <div className='flex items-center gap-1.5 rounded-lg border border-border/40 bg-muted/60 px-3 py-1 text-xs font-semibold text-muted-foreground'>
             <Clock size={13} />
             <span>Đang hoạt động: {durationText}</span>
           </div>
         )}
       </div>
 
-      {/* Warning banner for shift open > 24 hours */}
       {currentSession && isTooLong && (
-        <div className='rounded-xl border border-rose-500/20 bg-rose-500/10 p-3.5 text-sm text-rose-700 dark:text-rose-400 font-medium flex items-center gap-2 animate-pulse'>
+        <div className='flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3.5 text-sm font-medium text-rose-700 dark:text-rose-400 animate-pulse'>
           <ShieldAlert size={18} className='shrink-0 text-rose-500' />
           <span>Ca đang mở quá lâu. Vui lòng kiểm tra và đóng ca.</span>
         </div>
@@ -355,44 +498,42 @@ const PosShiftPage: React.FC = () => {
 
       {isLoading ? (
         <AppCard>
-          <div className='text-sm text-muted-foreground py-4 text-center'>Đang tải thông tin ca bán...</div>
+          <div className='py-4 text-center text-sm text-muted-foreground'>Đang tải thông tin ca bán...</div>
         </AppCard>
       ) : currentSession ? (
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-5 items-start'>
-          {/* LEFT COLUMN: SHIFT INFO & CASH STATS */}
+        <div className='grid grid-cols-1 items-start gap-5 lg:grid-cols-2'>
           <div className='space-y-5'>
-            {/* Card 1: Shift Information */}
             <AppCard>
-              <div className='border-b border-border/60 pb-3 mb-4 flex items-center justify-between'>
-                <div className='font-bold text-sm text-foreground uppercase tracking-wide flex items-center gap-2'>
+              <div className='mb-4 flex items-center justify-between border-b border-border/60 pb-3'>
+                <div className='flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-foreground'>
                   <Info size={16} className='text-primary' />
                   Thông tin ca làm việc
                 </div>
                 {getStatusBadge(currentSession.status)}
               </div>
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-sm'>
-                <div className='flex items-center gap-2.5 p-2 bg-muted/30 rounded-lg'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2'>
+                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
                   <FileText size={16} className='text-muted-foreground' />
                   <div>
                     <div className='text-xs text-muted-foreground'>Mã ca ngắn</div>
                     <div className='font-bold text-foreground'>{getShortSessionCode(currentSession.id, currentSession.openedAt)}</div>
                   </div>
                 </div>
-                <div className='flex items-center gap-2.5 p-2 bg-muted/30 rounded-lg'>
+                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
                   <User size={16} className='text-muted-foreground' />
                   <div>
                     <div className='text-xs text-muted-foreground'>Thu ngân</div>
                     <div className='font-bold text-foreground'>{user?.fullName || user?.username || 'Chưa xác định'}</div>
                   </div>
                 </div>
-                <div className='flex items-center gap-2.5 p-2 bg-muted/30 rounded-lg'>
+                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
                   <Terminal size={16} className='text-muted-foreground' />
                   <div>
                     <div className='text-xs text-muted-foreground'>Quầy / Terminal</div>
                     <div className='font-bold text-foreground'>{currentSession.posTerminal?.name || currentSession.posTerminal?.code || 'Terminal-1'}</div>
                   </div>
                 </div>
-                <div className='flex items-center gap-2.5 p-2 bg-muted/30 rounded-lg'>
+                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
                   <Calendar size={16} className='text-muted-foreground' />
                   <div>
                     <div className='text-xs text-muted-foreground'>Thời gian mở</div>
@@ -404,60 +545,90 @@ const PosShiftPage: React.FC = () => {
               </div>
             </AppCard>
 
-            {/* Card 2: Cash details */}
             <AppCard>
-              <div className='border-b border-border/60 pb-3 mb-4 font-bold text-sm text-foreground uppercase tracking-wide flex items-center gap-2'>
+              <div className='mb-4 flex items-center gap-2 border-b border-border/60 pb-3 text-sm font-bold uppercase tracking-wide text-foreground'>
                 <DollarSign size={16} className='text-primary' />
-                Tiền mặt trong ca (Live)
+                Tiền trong ca (LIVE)
               </div>
               {loadingPayments ? (
-                <div className='text-xs text-muted-foreground py-4 text-center'>Đang tính toán số liệu đối chiếu...</div>
+                <div className='py-4 text-center text-xs text-muted-foreground'>Đang tính toán số liệu đối chiếu...</div>
               ) : (
                 <div className='space-y-3'>
                   <div className='grid grid-cols-2 gap-3 text-sm'>
-                    <div className='p-3 bg-muted/20 border border-border/40 rounded-xl'>
+                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
                       <div className='text-xs text-muted-foreground'>Tiền đầu ca</div>
-                      <div className='text-base font-bold text-foreground mt-0.5'>
+                      <div className='mt-0.5 text-base font-bold text-foreground'>
                         {formatCurrencyVnd(Number(currentSession.openingCash ?? 0))}
                       </div>
                     </div>
-                    <div className='p-3 bg-muted/20 border border-border/40 rounded-xl'>
+                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
                       <div className='text-xs text-muted-foreground'>Số hóa đơn đã thu</div>
-                      <div className='text-base font-bold text-foreground mt-0.5'>
+                      <div className='mt-0.5 text-base font-bold text-foreground'>
                         {stats.invoiceCount} hóa đơn
                       </div>
                     </div>
-                    <div className='p-3 bg-muted/20 border border-border/40 rounded-xl col-span-2 sm:col-span-1'>
-                      <div className='text-xs text-muted-foreground'>Tiền mặt đã thu trong ca</div>
-                      <div className='text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5'>
-                        {formatCurrencyVnd(stats.cashSales)}
+                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='text-xs text-muted-foreground'>Tiền mặt đã thu</div>
+                      <div className='mt-0.5 text-base font-bold text-emerald-600 dark:text-emerald-400'>
+                        {formatCurrencyVnd(stats.cashPaidAmount)}
                       </div>
-                      {stats.cashRefund > 0 && (
-                        <div className='text-[11px] text-rose-600 dark:text-rose-400 font-medium mt-0.5'>
-                          Hoàn tiền mặt: -{formatCurrencyVnd(stats.cashRefund)}
+                      <div className='mt-0.5 text-[11px] text-muted-foreground'>
+                        Tiền mặt đã thu là giá trị hóa đơn thanh toán bằng tiền mặt, không bao gồm tiền thừa trả lại khách.
+                      </div>
+                      {stats.cashRefundAmount > 0 && (
+                        <div className='mt-0.5 text-[11px] font-medium text-rose-600 dark:text-rose-400'>
+                          Hoàn tiền mặt: -{formatCurrencyVnd(stats.cashRefundAmount)}
                         </div>
                       )}
                     </div>
-                    <div className='p-3 bg-muted/20 border border-border/40 rounded-xl col-span-2 sm:col-span-1'>
-                      <div className='text-xs text-muted-foreground'>Tổng đã thanh toán (các loại)</div>
-                      <div className='text-base font-semibold text-foreground mt-0.5'>
-                        {formatCurrencyVnd(stats.totalSales)}
+                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='text-xs text-muted-foreground'>Chuyển khoản / ví điện tử</div>
+                      <div className='mt-0.5 text-base font-semibold text-sky-600 dark:text-sky-400'>
+                        {formatCurrencyVnd(stats.nonCashPaidAmount)}
+                      </div>
+                    </div>
+                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='text-xs text-muted-foreground'>COD</div>
+                      <div className='mt-0.5 text-base font-semibold text-amber-600 dark:text-amber-400'>
+                        {formatCurrencyVnd(stats.codPaidAmount)}
+                      </div>
+                    </div>
+                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='text-xs text-muted-foreground'>Tổng đã thanh toán</div>
+                      <div className='mt-0.5 text-base font-semibold text-foreground'>
+                        {formatCurrencyVnd(stats.totalPaidAmount)}
                       </div>
                     </div>
                   </div>
 
-                  <div className='p-3.5 bg-primary/5 border border-primary/10 rounded-xl flex items-center justify-between gap-4 mt-2'>
+                  <div className='mt-2 flex items-center justify-between gap-4 rounded-xl border border-primary/10 bg-primary/5 p-3.5'>
                     <div>
-                      <div className='text-xs text-muted-foreground font-semibold'>Tiền mặt đầu ca</div>
-                      <div className='text-xs text-muted-foreground/75 mt-0.5'>Tiền đầu ca + tiền mặt đã thu - tiền hoàn</div>
+                      <div className='text-xs font-semibold text-muted-foreground'>Tiền mặt dự kiến</div>
+                      <div className='mt-0.5 text-xs text-muted-foreground/75'>Tiền đầu ca + tiền mặt đã thu - tiền hoàn</div>
                     </div>
                     <div className='text-lg font-black text-primary'>
                       {formatCurrencyVnd(expectedCash)}
                     </div>
                   </div>
 
+                  <div className='rounded-xl border border-border/50 bg-muted/15 px-3.5 py-3 text-xs text-muted-foreground'>
+                    Đối chiếu cuối ca chỉ áp dụng cho tiền mặt trong két. Các khoản MoMo/VNPay/ZaloPay/chuyển khoản được tổng hợp riêng.
+                  </div>
+
+                  {stats.unknownMethods.length > 0 && (
+                    <div className='rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-3 text-xs text-amber-700 dark:text-amber-400'>
+                      Method chưa map: {stats.unknownMethods.join(', ')}. Các khoản này đang được tính vào nhóm không tiền mặt khác.
+                    </div>
+                  )}
+
+                  {stats.cashAmountFallbackCount > 0 && (
+                    <div className='rounded-xl border border-sky-500/20 bg-sky-500/10 px-3.5 py-3 text-xs text-sky-700 dark:text-sky-300'>
+                      {stats.cashAmountFallbackCount} giao dịch tiền mặt đang fallback theo `payment.amount` vì không có đủ field tổng hóa đơn hoặc tiền thừa.
+                    </div>
+                  )}
+
                   {Number(currentSession.openingCash ?? 0) > 10000000 && (
-                    <div className='text-xs font-semibold text-amber-600 dark:text-amber-500 flex items-center gap-1.5 bg-amber-500/10 p-2.5 rounded-xl border border-amber-500/20 mt-2 animate-bounce'>
+                    <div className='mt-2 flex items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-xs font-semibold text-amber-600 dark:text-amber-500 animate-bounce'>
                       <AlertCircle size={14} className='shrink-0 text-amber-500' />
                       <span>Tiền đầu ca lớn bất thường, vui lòng kiểm tra lại.</span>
                     </div>
@@ -467,22 +638,21 @@ const PosShiftPage: React.FC = () => {
             </AppCard>
           </div>
 
-          {/* RIGHT COLUMN: CLOSE SHIFT INPUT & DISCREPANCY */}
           <div className='space-y-5'>
-            <AppCard className='h-full flex flex-col justify-between'>
+            <AppCard className='flex h-full flex-col justify-between'>
               <div>
-                <div className='border-b border-border/60 pb-3 mb-4 font-bold text-sm text-foreground uppercase tracking-wide flex items-center gap-2'>
+                <div className='mb-4 flex items-center gap-2 border-b border-border/60 pb-3 text-sm font-bold uppercase tracking-wide text-foreground'>
                   <Store size={16} className='text-primary' />
                   Đóng ca & Kiểm tiền
                 </div>
 
                 <div className='space-y-4'>
                   <label className='block space-y-1.5'>
-                    <span className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>Tiền mặt cuối ca thực tế</span>
+                    <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Tiền mặt cuối ca thực tế</span>
                     <div className='relative flex items-center'>
                       <input
                         data-testid='pos-shift-closing-cash-input'
-                        className='w-full rounded-xl border border-border bg-card pl-3 pr-10 py-2.5 text-base font-bold text-foreground focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all'
+                        className='w-full rounded-xl border border-border bg-card py-2.5 pl-3 pr-10 text-base font-bold text-foreground outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary'
                         value={formatMoneyInput(closingCash)}
                         onChange={(e) => setClosingCash(e.target.value.replace(/[^\d]/g, ''))}
                         placeholder='VD: 1.200.000'
@@ -492,12 +662,11 @@ const PosShiftPage: React.FC = () => {
                     </div>
                   </label>
 
-                  {/* Discrepancy details */}
                   {difference !== null && (
-                    <div className='p-4 rounded-xl border border-border/60 bg-muted/20 space-y-3.5 mt-4 transition-all'>
+                    <div className='mt-4 space-y-3.5 rounded-xl border border-border/60 bg-muted/20 p-4 transition-all'>
                       <div className='flex items-center justify-between border-b border-border/40 pb-2.5'>
-                        <span className='text-xs text-muted-foreground font-medium'>Kết quả đối chiếu tiền mặt</span>
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${difference === 0
+                        <span className='text-xs font-medium text-muted-foreground'>Kết quả đối chiếu tiền mặt</span>
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${difference === 0
                           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'
                           : difference > 0
                             ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400'
@@ -509,62 +678,87 @@ const PosShiftPage: React.FC = () => {
 
                       <div className='grid grid-cols-2 gap-4 text-xs font-medium'>
                         <div>
-                          <div className='text-muted-foreground'>Tiền mặt đầu ca</div>
-                          <div className='text-foreground font-semibold mt-0.5'>{formatCurrencyVnd(expectedCash)}</div>
+                          <div className='text-muted-foreground'>Tiền mặt dự kiến</div>
+                          <div className='mt-0.5 font-semibold text-foreground'>{formatCurrencyVnd(expectedCash)}</div>
                         </div>
                         <div>
                           <div className='text-muted-foreground'>Tiền mặt cuối ca</div>
-                          <div className='text-foreground font-bold mt-0.5'>{formatCurrencyVnd(closingCashAmount)}</div>
+                          <div className='mt-0.5 font-bold text-foreground'>{formatCurrencyVnd(closingCashAmount)}</div>
                         </div>
                       </div>
 
-                      <div className='pt-2.5 border-t border-border/40 flex items-center justify-between text-sm'>
-                        <span className='text-xs text-muted-foreground font-semibold uppercase tracking-wider'>Chênh lệch</span>
+                      <div className='flex items-center justify-between border-t border-border/40 pt-2.5 text-sm'>
+                        <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Chênh lệch</span>
                         <strong className={`font-black ${difference === 0 ? 'text-emerald-600' : difference > 0 ? 'text-amber-600' : 'text-rose-600'}`}>
                           {difference > 0 ? '+' : ''}{formatCurrencyVnd(difference)}
                         </strong>
                       </div>
+
+                      {isLargeDifference && (
+                        <div className='flex items-start gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-sm font-semibold text-rose-700 dark:text-rose-400'>
+                          <ShieldAlert size={16} className='mt-0.5 shrink-0 text-rose-500' />
+                          <span>Chênh lệch lớn. Vui lòng kiểm tra lại tiền mặt trước khi đóng ca.</span>
+                        </div>
+                      )}
+
+                      {hasDifference && (
+                        <label className='block space-y-1.5'>
+                          <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Ghi chú chênh lệch</span>
+                          <textarea
+                            data-testid='pos-shift-difference-note-input'
+                            className='min-h-[88px] w-full resize-y rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary'
+                            value={closingDifferenceNote}
+                            onChange={(e) => setClosingDifferenceNote(e.target.value)}
+                            placeholder='Nhập lý do thiếu/thừa tiền...'
+                            disabled={isClosing}
+                          />
+                        </label>
+                      )}
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className='pt-6 mt-6 border-t border-border/60'>
+              <div className='mt-6 border-t border-border/60 pt-6'>
                 <AppButton
                   data-testid='pos-shift-close-button'
                   onClick={() => setShowConfirmClose(true)}
                   loading={isClosing}
                   disabled={isCloseDisabled}
                   variant={isCloseDisabled ? 'outline' : 'destructive'}
-                  className='w-full justify-center text-sm font-bold h-11 rounded-xl'
+                  className='h-11 w-full justify-center rounded-xl text-sm font-bold'
                 >
-                  {closingCash.trim() === '' ? 'Nhập tiền cuối ca để đóng ca' : 'Đóng ca'}
+                  {closeButtonText}
                 </AppButton>
+                {closeHelperText && (
+                  <div className='mt-2 text-xs font-medium text-amber-700 dark:text-amber-400'>
+                    {closeHelperText}
+                  </div>
+                )}
               </div>
             </AppCard>
           </div>
         </div>
       ) : (
-        /* OPEN SHIFT VIEW (EMPTY STATE) */
-        <div className='space-y-4 max-w-xl mx-auto'>
-          <AppCard className='p-6 space-y-4 text-center'>
-            <div className='w-14 h-14 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-2'>
+        <div className='mx-auto max-w-xl space-y-4'>
+          <AppCard className='space-y-4 p-6 text-center'>
+            <div className='mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary'>
               <Store size={26} />
             </div>
             <div className='space-y-1.5'>
               <h2 className='text-base font-bold text-foreground'>Chưa có ca bán hàng đang mở</h2>
-              <p className='text-xs text-muted-foreground max-w-md mx-auto'>
+              <p className='mx-auto max-w-md text-xs text-muted-foreground'>
                 Vui lòng khai báo số tiền mặt bắt đầu trong ngăn kéo tiền quầy thu ngân (Tiền đầu ca) để mở ca bán hàng mới.
               </p>
             </div>
 
-            <div className='space-y-3.5 text-left pt-4 border-t border-border/60 max-w-sm mx-auto'>
+            <div className='mx-auto max-w-sm space-y-3.5 border-t border-border/60 pt-4 text-left'>
               <label className='block space-y-1.5'>
-                <span className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>Tiền đầu ca (Tiền mặt trong tủ)</span>
+                <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Tiền đầu ca (Tiền mặt trong tủ)</span>
                 <div className='relative flex items-center'>
                   <input
                     data-testid='pos-shift-opening-cash-input'
-                    className='w-full rounded-xl border border-border bg-card pl-3 pr-10 py-2 text-sm font-bold text-foreground focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all'
+                    className='w-full rounded-xl border border-border bg-card py-2 pl-3 pr-10 text-sm font-bold text-foreground outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary'
                     value={formatMoneyInput(openingCash)}
                     onChange={(e) => setOpeningCash(e.target.value.replace(/[^\d]/g, ''))}
                     placeholder='VD: 500.000'
@@ -572,9 +766,8 @@ const PosShiftPage: React.FC = () => {
                   />
                   <span className='absolute right-3.5 text-sm font-semibold text-muted-foreground'>đ</span>
                 </div>
-                {/* Warning for high opening cash (Yêu cầu 7) */}
                 {openingCashAmount > 10000000 && (
-                  <div className='text-xs font-semibold text-amber-600 dark:text-amber-500 mt-1.5 flex items-center gap-1.5 bg-amber-500/10 p-2 rounded-lg border border-amber-500/20'>
+                  <div className='mt-1.5 flex items-center gap-1.5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-2 text-xs font-semibold text-amber-600 dark:text-amber-500'>
                     <AlertCircle size={14} className='shrink-0' />
                     <span>Tiền đầu ca lớn bất thường, vui lòng kiểm tra lại.</span>
                   </div>
@@ -586,40 +779,39 @@ const PosShiftPage: React.FC = () => {
                 onClick={() => void openShift()}
                 loading={isOpening}
                 disabled={isOpening || isLoading || openingCash.trim() === ''}
-                className='w-full justify-center text-sm font-bold h-10 rounded-xl'
+                className='h-10 w-full justify-center rounded-xl text-sm font-bold'
               >
                 Mở ca làm việc mới
               </AppButton>
             </div>
           </AppCard>
 
-          {/* Reconciliation report of recently closed shift */}
           {lastReconciliation && (
-            <div data-testid='pos-shift-reconciliation' className='rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm space-y-3 shadow-sm'>
-              <div className='font-semibold text-emerald-800 dark:text-emerald-400 flex items-center gap-1.5'>
-                <span className='w-2 h-2 rounded-full bg-emerald-500' />
+            <div data-testid='pos-shift-reconciliation' className='space-y-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm shadow-sm'>
+              <div className='flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-400'>
+                <span className='h-2 w-2 rounded-full bg-emerald-500' />
                 Kết quả đối soát ca vừa đóng thành công
               </div>
-              <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 pt-2.5 border-t border-emerald-500/10'>
+              <div className='grid grid-cols-2 gap-4 border-t border-emerald-500/10 pt-2.5 sm:grid-cols-3 md:grid-cols-5'>
                 <div>
-                  <div className='text-xs text-muted-foreground font-medium'>Doanh thu tổng</div>
-                  <div className='font-bold text-foreground mt-0.5'>{formatCurrencyVnd(Number(lastReconciliation.totalSales ?? 0))}</div>
+                  <div className='text-xs font-medium text-muted-foreground'>Doanh thu tổng</div>
+                  <div className='mt-0.5 font-bold text-foreground'>{formatCurrencyVnd(Number(lastReconciliation.totalSales ?? 0))}</div>
                 </div>
                 <div>
-                  <div className='text-xs text-muted-foreground font-medium'>Tiền mặt đã thu</div>
-                  <div className='font-bold text-foreground mt-0.5'>{formatCurrencyVnd(Number(lastReconciliation.cashSales ?? 0))}</div>
+                  <div className='text-xs font-medium text-muted-foreground'>Tiền mặt đã thu</div>
+                  <div className='mt-0.5 font-bold text-foreground'>{formatCurrencyVnd(Number(lastReconciliation.cashSales ?? 0))}</div>
                 </div>
                 <div>
-                  <div className='text-xs text-muted-foreground font-medium'>Tiền mặt dự kiến</div>
-                  <div className='font-bold text-foreground mt-0.5'>{formatCurrencyVnd(Number(lastReconciliation.expectedCash ?? 0))}</div>
+                  <div className='text-xs font-medium text-muted-foreground'>Tiền mặt dự kiến</div>
+                  <div className='mt-0.5 font-bold text-foreground'>{formatCurrencyVnd(Number(lastReconciliation.expectedCash ?? 0))}</div>
                 </div>
                 <div>
-                  <div className='text-xs text-muted-foreground font-medium'>Tiền thực tế</div>
-                  <div className='font-bold text-foreground mt-0.5'>{formatCurrencyVnd(Number(lastReconciliation.actualCash ?? 0))}</div>
+                  <div className='text-xs font-medium text-muted-foreground'>Tiền thực tế</div>
+                  <div className='mt-0.5 font-bold text-foreground'>{formatCurrencyVnd(Number(lastReconciliation.actualCash ?? 0))}</div>
                 </div>
                 <div>
-                  <div className='text-xs text-muted-foreground font-medium'>Chênh lệch</div>
-                  <div className={`font-bold mt-0.5 ${Number(lastReconciliation.difference ?? 0) === 0 ? 'text-green-600' : 'text-rose-600'}`}>
+                  <div className='text-xs font-medium text-muted-foreground'>Chênh lệch</div>
+                  <div className={`mt-0.5 font-bold ${Number(lastReconciliation.difference ?? 0) === 0 ? 'text-green-600' : 'text-rose-600'}`}>
                     {formatCurrencyVnd(Number(lastReconciliation.difference ?? 0))}
                     <span className='ml-1 text-xs font-semibold'>
                       ({Number(lastReconciliation.difference ?? 0) === 0 ? 'Khớp' : Number(lastReconciliation.difference ?? 0) > 0 ? 'Thừa' : 'Thiếu'})
@@ -632,7 +824,7 @@ const PosShiftPage: React.FC = () => {
         </div>
       )}
 
-      {error && <div data-testid='pos-shift-error-message' className='text-sm text-red-600 p-2.5 bg-rose-500/10 rounded-xl border border-rose-500/20'>{error}</div>}
+      {error && <div data-testid='pos-shift-error-message' className='rounded-xl border border-rose-500/20 bg-rose-500/10 p-2.5 text-sm text-red-600'>{error}</div>}
 
       <ConfirmDialog
         isOpen={showConfirmClose}
@@ -642,7 +834,7 @@ const PosShiftPage: React.FC = () => {
           await closeShift();
         }}
         title='Xác nhận đóng ca làm việc'
-        description='Bạn có chắc chắn muốn đóng ca bán hàng này không? Tất cả các dữ liệu đối chiếu tiền mặt sẽ được lưu trữ để bàn giao.'
+        description={closeConfirmDescription}
         confirmText='Đóng ca'
         cancelText='Hủy'
         variant='danger'

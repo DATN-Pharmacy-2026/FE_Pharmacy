@@ -3,13 +3,14 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@hooks/useAuth';
 import { ROUTE_PATHS } from './route-paths';
 import AccessDeniedPage from '@pages/access-denied/AccessDeniedPage';
+import { resolveDeniedRoute } from '@utils/access-control';
 
 interface PosRouteProps {
   children: React.ReactNode;
 }
 
 const PosRoute: React.FC<PosRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoadingCurrentUser, canAccessPos } = useAuth();
+  const { isAuthenticated, isLoadingCurrentUser, canAccessPos, user } = useAuth();
   const location = useLocation();
 
   if (isLoadingCurrentUser) {
@@ -26,6 +27,10 @@ const PosRoute: React.FC<PosRouteProps> = ({ children }) => {
   }
 
   if (!canAccessPos()) {
+    const deniedRedirect = resolveDeniedRoute(user, 'pos');
+    if (deniedRedirect) {
+      return <Navigate to={deniedRedirect} replace />;
+    }
     return <AccessDeniedPage />;
   }
 

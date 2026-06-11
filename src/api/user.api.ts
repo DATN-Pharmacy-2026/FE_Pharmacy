@@ -33,9 +33,23 @@ export interface AdminUser {
   phone?: string;
   role?: string;
   roleCode?: string;
+  roleName?: string;
+  roles?: Array<string | { id?: string; code?: string; name?: string; roleCode?: string; roleName?: string }>;
+  userRoles?: Array<string | { id?: string; roleId?: string; code?: string; name?: string; roleCode?: string; roleName?: string; role?: { id?: string; code?: string; name?: string } }>;
+  primaryRole?: string | { id?: string; code?: string; name?: string; roleCode?: string; roleName?: string };
   roleIds?: string[];
   branchId?: string;
+  branchName?: string;
+  branchCode?: string;
+  branch?: { id?: string; name?: string; code?: string; branchName?: string; branchCode?: string };
   warehouseId?: string;
+  permissions?: Array<string | { code?: string; name?: string }>;
+  scope?: {
+    branchScopeMode?: string;
+    warehouseScopeMode?: string;
+    branches?: Array<{ id: string; code?: string; name?: string }>;
+  };
+  isSystemAdmin?: boolean;
   status?: string;
   isActive?: boolean;
   createdAt?: string;

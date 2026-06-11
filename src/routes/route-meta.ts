@@ -10,6 +10,12 @@ export interface RouteMetadata {
   icon: React.ElementType;
 }
 
+export interface NavigationGroup {
+  key: string;
+  labelKey: string;
+  items: RouteMetadata[];
+}
+
 export const ROUTE_METADATA: Record<string, RouteMetadata> = {
   dashboard: { path: ROUTE_PATHS.ADMIN_DASHBOARD, labelKey: 'dashboard', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.ADMIN_DASHBOARD] ?? [], icon: LayoutDashboard },
   users: { path: ROUTE_PATHS.USERS, labelKey: 'users', permissions: ROUTE_PERMISSIONS[ROUTE_PATHS.USERS] ?? [], icon: Users },
@@ -38,3 +44,54 @@ export const ROUTE_METADATA: Record<string, RouteMetadata> = {
 };
 
 export const NAVIGATION_ITEMS = Object.values(ROUTE_METADATA);
+
+export const ADMIN_NAVIGATION_GROUPS: NavigationGroup[] = [
+  {
+    key: 'overview',
+    labelKey: 'navGroupOverview',
+    items: [ROUTE_METADATA.dashboard],
+  },
+  {
+    key: 'administration',
+    labelKey: 'navGroupAdministration',
+    items: [ROUTE_METADATA.users, ROUTE_METADATA.roles, ROUTE_METADATA.auditLogs, ROUTE_METADATA.settings],
+  },
+  {
+    key: 'catalog',
+    labelKey: 'navGroupCatalog',
+    items: [ROUTE_METADATA.products, ROUTE_METADATA.categories, ROUTE_METADATA.brands],
+  },
+  {
+    key: 'sales',
+    labelKey: 'navGroupSales',
+    items: [ROUTE_METADATA.orders, ROUTE_METADATA.payments, ROUTE_METADATA.pos],
+  },
+  {
+    key: 'inventoryOps',
+    labelKey: 'navGroupInventory',
+    items: [
+      ROUTE_METADATA.branches,
+      ROUTE_METADATA.warehouses,
+      ROUTE_METADATA.inventory,
+      ROUTE_METADATA.batches,
+      ROUTE_METADATA.purchaseRequests,
+      ROUTE_METADATA.goodsReceipts,
+      ROUTE_METADATA.stockTransfers,
+    ],
+  },
+  {
+    key: 'communications',
+    labelKey: 'navGroupComms',
+    items: [
+      ROUTE_METADATA.chatbotTickets,
+      ROUTE_METADATA.notifications,
+      ROUTE_METADATA.notificationPreferences,
+      ROUTE_METADATA.notificationTemplates,
+    ],
+  },
+  {
+    key: 'reporting',
+    labelKey: 'navGroupReports',
+    items: [ROUTE_METADATA.reports, ROUTE_METADATA.reportExports],
+  },
+];

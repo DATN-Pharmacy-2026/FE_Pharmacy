@@ -7,46 +7,26 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from 'react-i18next';
 import type { AuthUser } from '@services/auth/auth.types';
+import { isAdminUser, isCustomerUser, isPosUser, resolveDefaultAppRoute } from '@utils/access-control';
 
 type LoginPersona = 'customer' | 'employee' | 'admin';
 
-const getRoleCodes = (user: AuthUser): string[] =>
-  Array.isArray(user.roles)
-    ? user.roles.map((role) => (typeof role === 'string' ? role : role.code)).filter(Boolean)
-    : [];
-
-const getPermissions = (user: AuthUser): string[] =>
-  Array.isArray(user.permissions) ? user.permissions.filter(Boolean) : [];
-
 const canAccessPersona = (user: AuthUser, persona: LoginPersona): boolean => {
-  const roles = getRoleCodes(user);
-  const permissions = getPermissions(user);
-  const hasAnyRole = (values: string[]) => values.some((role) => roles.includes(role));
-  const hasAnyPermission = (values: string[]) => values.some((permission) => permissions.includes(permission));
-
-  if (persona === 'admin') {
-    return Boolean(user.isSystemAdmin || user.access?.canAccessAdmin || hasAnyRole(['SUPER_ADMIN', 'ADMIN']) || hasAnyPermission(['*', 'admin.access']));
-  }
-
-  if (persona === 'employee') {
-    return Boolean(
-      user.access?.canAccessPos ||
-        hasAnyRole(['EMPLOYEE', 'PHARMACIST', 'CASHIER', 'BRANCH_MANAGER', 'MANAGER', 'STAFF']) ||
-        hasAnyPermission(['pos.access']),
-    );
-  }
-
-  return hasAnyRole(['CUSTOMER']) || hasAnyPermission(['customer.order.view_self']);
+  if (persona === 'admin') return isAdminUser(user);
+  if (persona === 'employee') return isPosUser(user);
+  return isCustomerUser(user);
 };
 
 const resolvePersonaRoute = (persona: LoginPersona): string => {
   if (persona === 'admin') return ROUTE_PATHS.ADMIN_DASHBOARD;
-  if (persona === 'employee') return ROUTE_PATHS.POS_SALE;
+  if (persona === 'employee') return ROUTE_PATHS.POS_DASHBOARD;
   return ROUTE_PATHS.MY_ORDERS;
 };
 
 const resolveEffectivePersona = (user: AuthUser, selectedPersona: LoginPersona): LoginPersona => {
-  if (canAccessPersona(user, 'admin')) return 'admin';
+  if (isAdminUser(user)) return 'admin';
+  if (isPosUser(user)) return 'employee';
+  if (isCustomerUser(user)) return 'customer';
   return selectedPersona;
 };
 
@@ -111,7 +91,7 @@ const LoginForm: React.FC = () => {
         return;
       }
 
-      navigate(resolvePersonaRoute(effectivePersona));
+      navigate(resolvePersonaRoute(effectivePersona) || resolveDefaultAppRoute(user));
     } catch {
       // Error is handled by AuthContext
     }

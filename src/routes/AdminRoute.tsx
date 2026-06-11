@@ -3,13 +3,14 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@hooks/useAuth';
 import { ROUTE_PATHS } from './route-paths';
 import AccessDeniedPage from '@pages/access-denied/AccessDeniedPage';
+import { resolveDeniedRoute } from '@utils/access-control';
 
 interface AdminRouteProps {
   children: React.ReactNode;
 }
 
 const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin } = useAuth();
+  const { isAuthenticated, isLoadingCurrentUser, canAccessAdmin, user } = useAuth();
   const location = useLocation();
 
   if (isLoadingCurrentUser) {
@@ -26,6 +27,10 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
   }
 
   if (!canAccessAdmin()) {
+    const deniedRedirect = resolveDeniedRoute(user, 'admin');
+    if (deniedRedirect) {
+      return <Navigate to={deniedRedirect} replace />;
+    }
     return <AccessDeniedPage />;
   }
 

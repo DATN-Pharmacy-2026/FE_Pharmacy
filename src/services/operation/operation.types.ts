@@ -9,9 +9,11 @@ export interface InventoryRow {
   productId?: string;
   productName?: string;
   sku?: string;
+  barcode?: string;
   batchId?: string;
   batchCode?: string;
   batchNo?: string;
+  lotCode?: string;
   lotNumber?: string;
   expiryDate?: string;
   quantity: number;
@@ -22,6 +24,17 @@ export interface InventoryRow {
   locationId?: string;
   updatedAt?: string;
   status?: string;
+  batch?: {
+    id?: string;
+    batchNo?: string;
+    expiryDate?: string;
+    status?: string;
+  };
+  product?: {
+    name?: string;
+    sku?: string;
+    barcode?: string;
+  };
 }
 
 export interface BatchRow {
@@ -194,6 +207,7 @@ export interface PosReceiptSummary {
   receiptNo?: string;
   createdAt?: string;
   issuedAt?: string;
+  payableAmount?: number;
   grandTotal?: number;
   totalAmount?: number;
   amount?: number;
@@ -205,6 +219,14 @@ export interface PosListPaymentItem {
   paymentMethod?: string;
   status?: string;
   paymentStatus?: string;
+  amountPaid?: number;
+  paidAmount?: number;
+  cashReceived?: number;
+  changeAmount?: number;
+  cashChange?: number;
+  change?: number;
+  payableAmount?: number;
+  orderTotal?: number;
   amount?: number;
   totalAmount?: number;
   grandTotal?: number;
@@ -229,6 +251,14 @@ export interface PosOrderListItem {
   paymentMethod?: string;
   payments?: PosListPaymentItem[];
   receipt?: PosReceiptSummary;
+  payableAmount?: number;
+  amountPaid?: number;
+  paidAmount?: number;
+  cashReceived?: number;
+  changeAmount?: number;
+  cashChange?: number;
+  change?: number;
+  orderTotal?: number;
   amount?: number;
   grandTotal?: number;
   totalAmount?: number;
@@ -253,6 +283,14 @@ export interface PosPaymentListItem {
   paymentStatus?: string;
   paymentMethod?: string;
   method?: string;
+  amountPaid?: number;
+  paidAmount?: number;
+  cashReceived?: number;
+  changeAmount?: number;
+  cashChange?: number;
+  change?: number;
+  payableAmount?: number;
+  orderTotal?: number;
   amount?: number;
   grandTotal?: number;
   totalAmount?: number;

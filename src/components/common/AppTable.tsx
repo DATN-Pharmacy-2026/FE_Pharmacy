@@ -31,6 +31,7 @@ export interface AppTableProps<T> {
   emptyTitle?: string;
   emptyDescription?: string;
   className?: string;
+  tableClassName?: string;
 }
 
 export function AppTable<T>({
@@ -43,6 +44,7 @@ export function AppTable<T>({
   emptyTitle,
   emptyDescription,
   className,
+  tableClassName,
 }: AppTableProps<T>) {
   if (loading) {
     return (
@@ -73,7 +75,7 @@ export function AppTable<T>({
         className
       )}
     >
-      <Table>
+      <Table className={tableClassName}>
         <TableHeader className="bg-muted/60">
           <TableRow className="hover:bg-muted/60">
             {columns.map((column, idx) => (

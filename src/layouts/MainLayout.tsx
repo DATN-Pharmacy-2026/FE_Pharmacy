@@ -7,19 +7,12 @@ import {
   User,
   Settings,
   ChevronDown,
-  MonitorSmartphone,
-  ClipboardList,
-  CreditCard,
-  PackageSearch,
-  BarChart3,
-  LayoutDashboard,
-  Building2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { useAuth } from '@hooks/useAuth';
 import { usePermission } from '@hooks/usePermission';
-import { NAVIGATION_ITEMS } from '@routes/route-meta';
+import { ADMIN_NAVIGATION_GROUPS, type NavigationGroup, type RouteMetadata } from '@routes/route-meta';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,6 +31,7 @@ import { AppButton } from '@components/common';
 import BranchWarehouseSelector from '@components/context/BranchWarehouseSelector';
 import { useTranslation } from 'react-i18next';
 import { ThemeToggle } from '@components/common/ThemeToggle';
+import { getRoleCodes } from '@utils/access-control';
 
 interface SidebarItemProps {
   to: string;
@@ -46,28 +40,68 @@ interface SidebarItemProps {
   testId?: string;
 }
 
-const SidebarItem: React.FC<SidebarItemProps> = ({ to, icon, label, testId }) => (
+const SidebarItem: React.FC<SidebarItemProps & { collapsed?: boolean }> = ({
+  to,
+  icon,
+  label,
+  testId,
+  collapsed = false,
+}) => (
   <NavLink
     to={to}
     data-testid={testId}
     className={({ isActive }) =>
       cn(
-        "flex cursor-pointer items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-150",
+        "flex cursor-pointer items-center rounded-lg px-4 py-3 text-sm font-medium transition-all duration-150",
         isActive
           ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        collapsed && "justify-center px-0"
       )
     }
+    title={collapsed ? label : undefined}
   >
-    <span className="mr-3">{icon}</span>
-    {label}
+    <span className={cn(!collapsed && "mr-3")}>{icon}</span>
+    {!collapsed && label}
   </NavLink>
 );
+
+const SidebarGroup: React.FC<{
+  group: NavigationGroup;
+  items: RouteMetadata[];
+  collapsed?: boolean;
+  t: (key: string) => string;
+  navTestIdMap: Record<string, string>;
+}> = ({ group, items, collapsed = false, t, navTestIdMap }) => {
+  if (items.length === 0) return null;
+
+  return (
+    <section className="space-y-1">
+      {!collapsed && (
+        <div className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground/80">
+          {t(`navigation:${group.labelKey}`)}
+        </div>
+      )}
+      <div className="space-y-1">
+        {items.map((item) => (
+          <SidebarItem
+            key={item.path}
+            to={item.path}
+            icon={<item.icon size={20} />}
+            label={t(`navigation:${item.labelKey}`)}
+            testId={navTestIdMap[item.path]}
+            collapsed={collapsed}
+          />
+        ))}
+      </div>
+    </section>
+  );
+};
 
 const MainLayout: React.FC = () => {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const { user, logout } = useAuth();
-  const { hasAllPermissions, isSystemAdmin, roles } = usePermission();
+  const { hasAllPermissions } = usePermission();
   const navigate = useNavigate();
   const { t } = useTranslation(['common', 'navigation', 'auth']);
 
@@ -76,56 +110,14 @@ const MainLayout: React.FC = () => {
     navigate(ROUTE_PATHS.LOGIN);
   };
 
-  const isPharmacist = !isSystemAdmin && roles.includes('PHARMACIST');
-  const pharmacistMenuItems = [
-    {
-      path: ROUTE_PATHS.POS_DASHBOARD,
-      labelKey: 'dashboard',
-      icon: LayoutDashboard,
-      permissions: ['pos.access'],
-    },
-    {
-      path: ROUTE_PATHS.POS_SELECT_BRANCH,
-      labelKey: 'switchBranch',
-      icon: Building2,
-      permissions: ['pos.access'],
-    },
-    {
-      path: ROUTE_PATHS.POS_SALE,
-      labelKey: 'posSale',
-      icon: MonitorSmartphone,
-      permissions: ['pos.access'],
-    },
-    {
-      path: ROUTE_PATHS.POS_RECEIPTS,
-      labelKey: 'posOrders',
-      icon: ClipboardList,
-      permissions: ['pos.access'],
-    },
-    {
-      path: ROUTE_PATHS.POS_PAYMENTS,
-      labelKey: 'posPayments',
-      icon: CreditCard,
-      permissions: ['pos.access'],
-    },
-    {
-      path: ROUTE_PATHS.POS_INVENTORY,
-      labelKey: 'inventoryLookup',
-      icon: PackageSearch,
-      permissions: ['pos.access'],
-    },
-    {
-      path: ROUTE_PATHS.POS_SHIFT,
-      labelKey: 'shiftRevenue',
-      icon: BarChart3,
-      permissions: ['pos.access'],
-    },
-  ];
-  const filteredNavItems = isPharmacist
-    ? pharmacistMenuItems.filter((item) => hasAllPermissions(item.permissions))
-    : NAVIGATION_ITEMS.filter(
-        (item) => item.permissions.length === 0 || hasAllPermissions(item.permissions),
-      );
+  const roleCodes = getRoleCodes(user);
+  const accountRoleLabel = user?.isSystemAdmin ? 'System Admin' : roleCodes[0] ?? 'Admin';
+  const filteredGroups = ADMIN_NAVIGATION_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => item.permissions.length === 0 || hasAllPermissions(item.permissions),
+    ),
+  })).filter((group) => group.items.length > 0);
   const navTestIdMap: Record<string, string> = {
     [ROUTE_PATHS.ADMIN_DASHBOARD]: 'admin-menu-item-dashboard',
     [ROUTE_PATHS.POS_DASHBOARD]: 'admin-menu-item-pos-dashboard',
@@ -168,15 +160,9 @@ const MainLayout: React.FC = () => {
       </div>
 
       {/* Navigation Items */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {filteredNavItems.map((item) => (
-          <SidebarItem
-            key={item.path}
-            to={item.path}
-            icon={<item.icon size={20} />}
-            label={t(`navigation:${item.labelKey}`)}
-            testId={navTestIdMap[item.path]}
-          />
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        {filteredGroups.map((group) => (
+          <SidebarGroup key={group.key} group={group} items={group.items} t={t} navTestIdMap={navTestIdMap} />
         ))}
       </nav>
 
@@ -221,26 +207,16 @@ const MainLayout: React.FC = () => {
           </div>
 
           {/* Navigation Items */}
-          <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-            {filteredNavItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                data-testid={navTestIdMap[item.path]}
-                className={({ isActive }) =>
-                  cn(
-                    "flex cursor-pointer items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-150",
-                    isActive
-                      ? "bg-primary/15 text-primary shadow-sm"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    !isDesktopSidebarOpen && "justify-center px-0"
-                  )
-                }
-                title={!isDesktopSidebarOpen ? t(`navigation:${item.labelKey}`) : ""}
-              >
-                <item.icon size={20} className={cn(isDesktopSidebarOpen && "mr-3")} />
-                {isDesktopSidebarOpen && t(`navigation:${item.labelKey}`)}
-              </NavLink>
+          <nav className="flex-1 overflow-y-auto px-3 py-4">
+            {filteredGroups.map((group) => (
+              <SidebarGroup
+                key={group.key}
+                group={group}
+                items={group.items}
+                collapsed={!isDesktopSidebarOpen}
+                t={t}
+                navTestIdMap={navTestIdMap}
+              />
             ))}
           </nav>
 
@@ -320,7 +296,7 @@ const MainLayout: React.FC = () => {
                   <div className="flex flex-col text-left hidden sm:flex">
                     <span className="text-sm font-medium leading-none">{user?.fullName || user?.username || 'User'}</span>
                     <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
-                      {user?.isSystemAdmin ? 'System Admin' : 'Staff'}
+                      {accountRoleLabel}
                     </span>
                   </div>
                   <ChevronDown size={14} className="text-muted-foreground" />

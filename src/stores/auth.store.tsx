@@ -2,6 +2,7 @@ import React, { createContext, useReducer, useEffect, useCallback, ReactNode } f
 import { AuthUser, LoginRequest } from '@services/auth/auth.types';
 import { authService } from '@services/auth/auth.service';
 import { storage } from '@utils/storage';
+import { isAdminUser, isPosUser } from '@utils/access-control';
 import { hasAllPermissions, hasAnyPermission, hasPermission, hasRole } from '@utils/permission';
 
 interface AuthState {
@@ -163,10 +164,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const hasAllPermissionsFn = (permissions: string[]) => hasAllPermissions(state.user, permissions);
   const hasAnyPermissionsFn = (permissions: string[]) => hasAnyPermission(state.user, permissions);
   const hasRoleFn = (roleCode: string) => hasRole(state.user, roleCode);
-  const canAccessAdminFn = () =>
-    Boolean(state.user?.access?.canAccessAdmin) || hasPermissionFn('admin.access');
-  const canAccessPosFn = () =>
-    Boolean(state.user?.access?.canAccessPos) || hasPermissionFn('pos.access');
+  const canAccessAdminFn = () => isAdminUser(state.user);
+  const canAccessPosFn = () => isPosUser(state.user);
 
   return (
     <AuthContext.Provider value={{

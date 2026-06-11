@@ -30,6 +30,13 @@
   "notificationTemplates": "Mẫu thông báo",
   "auditLogs": "Nhật ký hoạt động",
   "settings": "Cài đặt",
+  "navGroupOverview": "Tổng quan",
+  "navGroupAdministration": "Quản trị",
+  "navGroupCatalog": "Sản phẩm",
+  "navGroupSales": "Bán hàng",
+  "navGroupInventory": "Kho hàng",
+  "navGroupComms": "Chatbot & thông báo",
+  "navGroupReports": "Báo cáo",
   "systemTitle": "Hệ thống nhà thuốc",
   "mobileMenu": "Menu điều hướng"
 }

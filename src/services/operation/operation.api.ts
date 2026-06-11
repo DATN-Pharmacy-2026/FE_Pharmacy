@@ -94,6 +94,18 @@ const normalizeInventoryRow = (row: InventoryRow & {
   quantityAvailable?: number;
 }): InventoryRow => ({
   ...row,
+  productName: row.productName ?? row.product?.name,
+  sku: row.sku ?? row.product?.sku,
+  barcode: row.barcode ?? row.product?.barcode,
+  batchId: row.batchId ?? row.batch?.id,
+  batchCode:
+    row.batchCode ??
+    row.lotCode ??
+    row.lotNumber ??
+    row.batchNo ??
+    row.batch?.batchNo,
+  batchNo: row.batchNo ?? row.batch?.batchNo,
+  expiryDate: row.expiryDate ?? row.batch?.expiryDate,
   quantity: Number(row.quantity ?? row.quantityOnHand ?? 0),
   reservedQuantity: Number(row.reservedQuantity ?? row.quantityReserved ?? 0),
   availableQuantity: Number(

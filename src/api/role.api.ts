@@ -12,6 +12,7 @@ export interface AdminRole {
   scope?: string;
   isSystem?: boolean;
   isSystemRole?: boolean;
+  userCount?: number;
   createdAt?: string;
   permissions?: Array<{ id?: string; code?: string; name?: string }>;
   rolePermissions?: Array<{

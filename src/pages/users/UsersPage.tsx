@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ban, CheckCircle, Eye, KeyRound, MoreHorizontal, Pencil, ShieldCheck, Trash2, Search, SlidersHorizontal } from 'lucide-react';
 import { userApi, type AdminUser, type UserMutationPayload } from '../../api/user.api';
 import { roleApi } from '@/api/role.api';
@@ -23,6 +23,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@stores/toast.store';
+import { getFriendlyRoleName, getUserBranchLabel, getUserPrimaryRoleCode, getUserRoleEntries, isPosLocalUser } from '@utils/admin-display';
 import { formatDateTime } from '@utils/formatters';
 import { useTranslation } from 'react-i18next';
 
@@ -49,8 +50,9 @@ const UsersPage: React.FC = () => {
   const [roleOptions, setRoleOptions] = useState<{ label: string; value: string }[]>([]);
   const [branchOptions, setBranchOptions] = useState<{ label: string; value: string }[]>([]);
   const [warehouseOptions, setWarehouseOptions] = useState<{ label: string; value: string; branchId?: string }[]>([]);
+  const [branchLookup, setBranchLookup] = useState<Map<string, { name?: string; code?: string }>>(new Map());
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -65,13 +67,13 @@ const UsersPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, query, t, toast]);
 
   useEffect(() => {
     void load();
-  }, [page]);
+  }, [load]);
 
-  const loadFormMeta = async () => {
+  const loadFormMeta = useCallback(async () => {
     try {
       setMetaLoading(true);
       const [rolesRes, branchesRes, warehousesRes] = await Promise.all([
@@ -84,16 +86,25 @@ const UsersPage: React.FC = () => {
         (rolesRes.items || [])
           .map((role) => ({
             value: role.code || role.id,
-            label: role.name ? `${role.name} (${role.code || role.id})` : role.code || role.id || '',
+            label: `${getFriendlyRoleName(role)} (${role.code || role.id || ''})`,
           }))
           .filter((option) => option.value),
       );
-      setBranchOptions(
-        (branchesRes.items || []).map((branch) => ({
-          value: branch.id,
-          label: branch.name ? `${branch.name} (${branch.code || branch.id})` : branch.id,
-        })),
+
+      const nextBranches = (branchesRes.items || []).map((branch) => ({
+        value: branch.id,
+        label: branch.name ? `${branch.name} (${branch.code || branch.id})` : branch.id,
+      }));
+      setBranchOptions(nextBranches);
+      setBranchLookup(
+        new Map(
+          (branchesRes.items || []).map((branch) => [
+            branch.id,
+            { name: branch.name || undefined, code: branch.code || undefined },
+          ]),
+        ),
       );
+
       setWarehouseOptions(
         (warehousesRes.items || []).map((warehouse) => ({
           value: warehouse.id,
@@ -106,7 +117,11 @@ const UsersPage: React.FC = () => {
     } finally {
       setMetaLoading(false);
     }
-  };
+  }, [t, toast]);
+
+  useEffect(() => {
+    void loadFormMeta();
+  }, [loadFormMeta]);
 
   const filteredWarehouseOptions = useMemo(() => {
     if (!form.branchId) return warehouseOptions;
@@ -145,7 +160,7 @@ const UsersPage: React.FC = () => {
     }
   };
 
-  const performUnsupportedAware = async (id: string, action: () => Promise<unknown>, success: string) => {
+  const performUnsupportedAware = useCallback(async (id: string, action: () => Promise<unknown>, success: string) => {
     try {
       setActionLoadingId(id);
       await action();
@@ -156,23 +171,54 @@ const UsersPage: React.FC = () => {
     } finally {
       setActionLoadingId(null);
     }
-  };
+  }, [load, t, toast]);
 
-  const statusBadge = (u: AdminUser) => {
+  const statusBadge = useCallback((u: AdminUser) => {
     const inactive = u.isActive === false || u.status === 'INACTIVE';
     return (
       <AppBadge className={inactive ? 'bg-red-100 text-red-700 border-red-200' : 'bg-green-100 text-green-700 border-green-200'}>
         {inactive ? t('common:status.INACTIVE') : t('common:status.ACTIVE')}
       </AppBadge>
     );
-  };
+  }, [t]);
 
   const cols = useMemo<AppTableColumn<AdminUser>[]>(() => [
-    { header: t('common:labels.name'), cell: (u) => u.fullName || u.name || u.username || '-' },
-    { header: t('admin:users.fields.email'), cell: (u) => u.email || '-' },
+    {
+      header: t('common:labels.name'),
+      cell: (u) => (
+        <div className="space-y-1">
+          <div className="font-medium text-foreground">{u.fullName || u.name || u.username || '-'}</div>
+          {isPosLocalUser(u) ? <div className="text-xs text-muted-foreground">Tạo nhanh từ POS</div> : null}
+        </div>
+      ),
+    },
+    {
+      header: t('admin:users.fields.email'),
+      cell: (u) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{u.email || '-'}</span>
+          {isPosLocalUser(u) ? <AppBadge className="border-amber-200 bg-amber-50 text-amber-700">Khách POS</AppBadge> : null}
+        </div>
+      ),
+    },
     { header: t('admin:users.fields.phone'), cell: (u) => u.phone || '-' },
-    { header: t('admin:users.fields.role'), cell: (u) => u.role || u.roleCode || '-' },
-    { header: t('common:labels.branch'), cell: (u) => u.branchId || '-' },
+    {
+      header: t('admin:users.fields.role'),
+      cell: (u) => {
+        const roles = getUserRoleEntries(u);
+        if (!roles.length) return <span className="text-muted-foreground">Chưa gán vai trò</span>;
+        return (
+          <div className="flex flex-wrap gap-2">
+            {roles.map((role) => (
+              <AppBadge key={`${role.code ?? role.name ?? role.label}`} className="border-sky-200 bg-sky-50 text-sky-700">
+                {role.label}
+              </AppBadge>
+            ))}
+          </div>
+        );
+      },
+    },
+    { header: t('common:labels.branch'), cell: (u) => getUserBranchLabel(u, branchLookup) },
     { header: t('common:labels.status'), cell: statusBadge },
     { header: t('common:labels.created'), cell: (u) => formatDateTime(u.createdAt) },
     {
@@ -237,7 +283,7 @@ const UsersPage: React.FC = () => {
               </DropdownMenuItem>
               <DropdownMenuItem
                 data-testid="user-row-action-assign-role"
-                onClick={() => performUnsupportedAware(u.id, () => userApi.assignRole(u.id, undefined, u.roleCode || 'ADMIN'), t('admin:users.messages.assignRoleSuccess'))}
+                onClick={() => performUnsupportedAware(u.id, () => userApi.assignRole(u.id, undefined, getUserPrimaryRoleCode(u) || u.roleCode || 'ADMIN'), t('admin:users.messages.assignRoleSuccess'))}
               >
                 <ShieldCheck size={14} className="mr-2" />
                 {t('admin:users.actions.assignRole')}
@@ -251,7 +297,7 @@ const UsersPage: React.FC = () => {
         </RowActions>
       ),
     },
-  ], [toast, t]);
+  ], [branchLookup, loadFormMeta, performUnsupportedAware, statusBadge, t, toast]);
 
   return (
     <div data-testid="admin-users-page" className="space-y-4">
@@ -310,9 +356,9 @@ const UsersPage: React.FC = () => {
               className="[&_[data-slot=table]]:min-w-[1320px] [&_tbody_tr:nth-child(even)]:bg-muted/20"
             />
           </div>
-          {total > 0 && (
+          {total > 0 ? (
             <AppPagination page={page} limit={20} total={total} totalPages={totalPages} onPageChange={setPage} />
-          )}
+          ) : null}
         </div>
       )}
 
@@ -325,7 +371,7 @@ const UsersPage: React.FC = () => {
             <AppInput label={t('common:labels.name')} value={form.fullName || form.name || ''} onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))} required />
             <AppInput label={t('admin:users.fields.email')} value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} disabled={Boolean(editing)} required />
             <AppInput label={t('admin:users.fields.phone')} value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
-            {!editing && <AppInput label={t('admin:users.fields.password')} type="password" value={form.password || ''} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />}
+            {!editing ? <AppInput label={t('admin:users.fields.password')} type="password" value={form.password || ''} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} /> : null}
             <AppSelect
               label={t('admin:users.fields.roleCode')}
               value={form.roleCode || undefined}

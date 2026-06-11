@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -23,9 +23,12 @@ import { paymentApi } from '@services/commerce/commerce.api';
 import type { Payment } from '@services/commerce/commerce.types';
 import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
 import {
+  formatFulfillmentSummary,
   formatPaymentMethod,
+  formatPaymentProvider,
   formatPaymentStatus,
   getStatusBadgeClassName,
+  normalizeEnumValue,
 } from '@utils/statusLabels';
 
 const PaymentsPage: React.FC = () => {
@@ -42,7 +45,7 @@ const PaymentsPage: React.FC = () => {
 
   const limit = 20;
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setIsLoading(true);
       const res = await paymentApi.list({
@@ -62,15 +65,15 @@ const PaymentsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [limit, method, page, search, status, t]);
 
   useEffect(() => {
     void load();
-  }, [page, status, method, search]);
+  }, [load]);
 
-  const renderPaymentStatusBadge = (value?: string | null) => (
-    <AppBadge className={getStatusBadgeClassName(value)}>
-      {formatPaymentStatus(value)}
+  const renderPaymentStatusBadge = (payment: Payment) => (
+    <AppBadge className={getStatusBadgeClassName(payment.status)}>
+      {formatPaymentStatus(payment.status, { method: payment.method })}
     </AppBadge>
   );
 
@@ -80,12 +83,14 @@ const PaymentsPage: React.FC = () => {
       headerClassName: 'min-w-[170px]',
       cellClassName: 'align-top',
       cell: (payment) => (
-        <div className="space-y-1">
-          <div className="font-semibold text-slate-900 dark:text-slate-100">
-            {payment.paymentCode || payment.orderCode || '-'}
+        <div className='space-y-1'>
+          <div className='font-semibold text-slate-900 dark:text-slate-100'>
+            {payment.orderCode || payment.paymentCode || '-'}
           </div>
-          <div className="text-xs text-muted-foreground">
-            {payment.orderCode ? `Đơn: ${payment.orderCode}` : 'Không có mã đơn'}
+          <div className='text-xs text-muted-foreground'>
+            {payment.paymentCode && payment.orderCode && payment.paymentCode !== payment.orderCode
+              ? `Mã thanh toán: ${payment.paymentCode}`
+              : 'Thanh toán đơn hàng online'}
           </div>
         </div>
       ),
@@ -95,12 +100,12 @@ const PaymentsPage: React.FC = () => {
       headerClassName: 'min-w-[180px]',
       cellClassName: 'align-top',
       cell: (payment) => (
-        <div className="space-y-1">
-          <div className="font-medium text-slate-900 dark:text-slate-100">
+        <div className='space-y-1'>
+          <div className='font-medium text-slate-900 dark:text-slate-100'>
             {payment.customerName || '-'}
           </div>
-          <div className="truncate text-xs text-muted-foreground">
-            {payment.shippingAddress || 'Không có địa chỉ'}
+          <div className='truncate text-xs text-muted-foreground'>
+            {formatFulfillmentSummary(payment.shippingAddress)}
           </div>
         </div>
       ),
@@ -110,7 +115,7 @@ const PaymentsPage: React.FC = () => {
       headerClassName: 'min-w-[130px]',
       cellClassName: 'align-top',
       cell: (payment) => (
-        <span className="whitespace-nowrap font-mono text-sm text-slate-700 dark:text-slate-200">
+        <span className='whitespace-nowrap font-mono text-sm text-slate-700 dark:text-slate-200'>
           {payment.customerPhone || '-'}
         </span>
       ),
@@ -120,18 +125,18 @@ const PaymentsPage: React.FC = () => {
       headerClassName: 'min-w-[130px] text-right',
       cellClassName: 'text-right align-top',
       cell: (payment) => (
-        <span className="whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100">
+        <span className='whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100'>
           {formatCurrencyVnd(payment.amount || 0)}
         </span>
       ),
     },
     {
       header: 'Phương thức thanh toán',
-      headerClassName: 'min-w-[150px] text-center',
+      headerClassName: 'min-w-[170px] text-center',
       cellClassName: 'text-center align-top',
       cell: (payment) => (
-        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
-          {formatPaymentMethod(payment.method || '')}
+        <span className='inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200'>
+          {formatPaymentMethod(payment.method, payment.provider)}
         </span>
       ),
     },
@@ -139,15 +144,23 @@ const PaymentsPage: React.FC = () => {
       header: 'Nhà cung cấp',
       headerClassName: 'min-w-[120px] text-center',
       cellClassName: 'text-center align-top',
-      cell: (payment) => payment.provider || '-',
+      cell: (payment) => {
+        const normalizedMethod = normalizeEnumValue(payment.method);
+        const providerLabel = formatPaymentProvider(payment.provider);
+        const methodLabel = formatPaymentMethod(payment.method, payment.provider);
+        if (!payment.provider) return '-';
+        if (['VNPAY', 'MOMO', 'ZALOPAY'].includes(normalizedMethod)) return '-';
+        if (providerLabel === methodLabel) return '-';
+        return providerLabel;
+      },
     },
     {
       header: 'Trạng thái thanh toán',
       headerClassName: 'min-w-[160px] text-center',
       cellClassName: 'text-center align-top',
       cell: (payment) => (
-        <span data-testid="payment-status-badge">
-          {renderPaymentStatusBadge(payment.status)}
+        <span data-testid='payment-status-badge'>
+          {renderPaymentStatusBadge(payment)}
         </span>
       ),
     },
@@ -158,9 +171,9 @@ const PaymentsPage: React.FC = () => {
       cell: (payment) => {
         const [time = '-', date = ''] = formatDateTime(payment.createdAt).split(' ');
         return (
-          <div className="space-y-1 whitespace-nowrap">
-            <div className="font-medium text-slate-900 dark:text-slate-100">{time}</div>
-            <div className="text-xs text-muted-foreground">{date}</div>
+          <div className='space-y-1 whitespace-nowrap'>
+            <div className='font-medium text-slate-900 dark:text-slate-100'>{time}</div>
+            <div className='text-xs text-muted-foreground'>{date}</div>
           </div>
         );
       },
@@ -175,7 +188,7 @@ const PaymentsPage: React.FC = () => {
           <RowActions>
             <Link to={ROUTE_PATHS.ADMIN_ORDER_DETAIL.replace(':id', payment.orderId)}>
               <AppIconButton
-                variant="view"
+                variant='view'
                 icon={<Eye size={16} />}
                 title={t('common:actions.view')}
                 aria-label={t('common:actions.view')}
@@ -188,22 +201,22 @@ const PaymentsPage: React.FC = () => {
     },
   ];
 
-  if (isLoading && items.length === 0) return <LoadingState variant="table" />;
+  if (isLoading && items.length === 0) return <LoadingState variant='table' />;
   if (error && items.length === 0) {
     return <ErrorState title={t('admin:payments.title')} message={error} retry={load} />;
   }
 
   return (
-    <div data-testid="payment-list-page" className="space-y-4">
+    <div data-testid='payment-list-page' className='space-y-4'>
       <AppPageHeader title={t('admin:payments.title')} description={t('admin:payments.description')} />
 
       <AppCard noPadding>
-        <div className="p-4">
-          <div className="mb-4 flex items-center gap-2">
-            <SlidersHorizontal size={16} className="text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">{t('admin:payments.filterTitle')}</span>
+        <div className='p-4'>
+          <div className='mb-4 flex items-center gap-2'>
+            <SlidersHorizontal size={16} className='text-muted-foreground' />
+            <span className='text-sm font-semibold text-foreground'>{t('admin:payments.filterTitle')}</span>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
             <AppInput
               label={t('admin:payments.fields.orderCode')}
               placeholder={t('admin:payments.placeholders.orderCode')}
@@ -224,8 +237,13 @@ const PaymentsPage: React.FC = () => {
               options={[
                 { value: 'ALL', label: t('admin:payments.options.allStatuses') },
                 { value: 'PENDING', label: formatPaymentStatus('PENDING') },
+                { value: 'PAYMENT_PENDING', label: formatPaymentStatus('PAYMENT_PENDING') },
+                { value: 'PROCESSING', label: formatPaymentStatus('PROCESSING') },
                 { value: 'PAID', label: formatPaymentStatus('PAID') },
                 { value: 'FAILED', label: formatPaymentStatus('FAILED') },
+                { value: 'CANCELED', label: formatPaymentStatus('CANCELED') },
+                { value: 'REFUNDED', label: formatPaymentStatus('REFUNDED') },
+                { value: 'REFUND_PENDING', label: formatPaymentStatus('REFUND_PENDING') },
               ]}
             />
             <AppSelect
@@ -238,18 +256,22 @@ const PaymentsPage: React.FC = () => {
               }}
               options={[
                 { value: 'ALL', label: t('admin:payments.options.allMethods') },
-                { value: 'CASH', label: 'CASH' },
+                { value: 'CASH', label: formatPaymentMethod('CASH') },
                 { value: 'COD', label: formatPaymentMethod('COD') },
-                { value: 'BANK_TRANSFER', label: formatPaymentMethod('BANK_TRANSFER') },
-                { value: 'VNPAY', label: 'VNPAY' },
+                { value: 'E_WALLET', label: formatPaymentMethod('E_WALLET') },
                 { value: 'MOMO', label: formatPaymentMethod('MOMO') },
+                { value: 'VNPAY', label: formatPaymentMethod('VNPAY') },
+                { value: 'ZALOPAY', label: formatPaymentMethod('ZALOPAY') },
+                { value: 'BANK_TRANSFER', label: formatPaymentMethod('BANK_TRANSFER') },
+                { value: 'TRANSFER', label: formatPaymentMethod('TRANSFER') },
+                { value: 'CREDIT_CARD', label: formatPaymentMethod('CREDIT_CARD') },
               ]}
             />
           </div>
-          <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
+          <div className='mt-4 flex justify-end gap-2 border-t border-border pt-4'>
             <AppButton
-              variant="ghost"
-              size="sm"
+              variant='ghost'
+              size='sm'
               onClick={() => {
                 setStatus('');
                 setMethod('');
@@ -266,14 +288,14 @@ const PaymentsPage: React.FC = () => {
       {items.length === 0 ? (
         <EmptyState title={t('admin:payments.empty')} description={t('admin:payments.emptyDesc')} />
       ) : (
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl border border-border/80 bg-white/90 shadow-sm dark:bg-card/95">
+        <div className='space-y-4'>
+          <div className='overflow-hidden rounded-2xl border border-border/80 bg-white/90 shadow-sm dark:bg-card/95'>
             <AppTable<Payment>
-              tableTestId="payment-table"
+              tableTestId='payment-table'
               columns={cols}
               data={items}
               rowKey={(payment) => payment.id}
-              className="admin-orders-table [&_[data-slot=table]]:min-w-[1280px]"
+              className='admin-orders-table [&_[data-slot=table]]:min-w-[1280px]'
             />
           </div>
           {total > 0 && (

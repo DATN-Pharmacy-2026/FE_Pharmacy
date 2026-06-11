@@ -1,29 +1,36 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Eye, SlidersHorizontal } from 'lucide-react';
 import {
   AppBadge,
+  AppButton,
   AppCard,
   AppIconButton,
   AppPageHeader,
   AppPagination,
-  RowActions,
+  AppSelect,
   AppTable,
   EmptyState,
   ErrorState,
   LoadingState,
-  AppSelect,
-  AppButton,
+  RowActions,
   type AppTableColumn,
 } from '@components/common';
+import AccountNav from '@components/public/AccountNav';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { orderApi } from '@services/commerce/commerce.api';
 import type { Order } from '@services/commerce/commerce.types';
-import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
 import { prescriptionService } from '@services/public/prescription.service';
-import AccountNav from '@components/public/AccountNav';
+import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
+import {
+  formatOrderStatus,
+  formatPaymentMethod,
+  formatPaymentStatus,
+  formatPrescriptionReviewStatus,
+  getStatusBadgeClassName,
+  normalizeEnumValue,
+} from '@utils/statusLabels';
 import { useTranslation } from 'react-i18next';
-import { getStatusLabel } from '@utils/statusLabels';
 
 const OrdersPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'public', 'common']);
@@ -49,40 +56,36 @@ const OrdersPage: React.FC = () => {
   }, [searchParams]);
 
   const detailPath = isPublicOrders ? ROUTE_PATHS.MY_ORDER_DETAIL : ROUTE_PATHS.ADMIN_ORDER_DETAIL;
-  const orderStatusLabel = (statusValue: string) => t(`public:publicAccount.ordersPage.statusLabels.${statusValue}`);
-  const paymentStatusLabel = (statusValue: string) => t(`public:publicAccount.ordersPage.paymentLabels.${statusValue}`);
-  const paymentMethodLabel = (value?: string | null) => {
-    const method = (value || '').toUpperCase();
-    if (!method) return '-';
-    return t(`public:publicAccount.orderDetail.paymentMethods.${method}`, {
-      defaultValue: getStatusLabel(value),
-    });
+
+  const renderOrderStatusBadge = (statusValue?: string | null) => {
+    const value = normalizeEnumValue(statusValue || 'PENDING');
+    const className =
+      value === 'COMPLETED'
+        ? 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'
+        : value === 'CONFIRMED'
+          ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'
+          : value === 'PROCESSING' || value === 'SHIPPING'
+            ? 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25'
+            : value === 'CANCELED' || value === 'CANCELLED' || value === 'FAILED'
+              ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'
+              : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25';
+    return <AppBadge className={className}>{formatOrderStatus(value)}</AppBadge>;
   };
 
-  const renderOrderStatusBadge = (statusValue?: string) => {
-    const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'COMPLETED') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{orderStatusLabel('COMPLETED')}</AppBadge>;
-    if (value === 'CONFIRMED') return <AppBadge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'>{orderStatusLabel('CONFIRMED')}</AppBadge>;
-    if (value === 'PROCESSING') return <AppBadge className='bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25'>{orderStatusLabel('PROCESSING')}</AppBadge>;
-    if (value === 'CANCELED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{orderStatusLabel('CANCELED')}</AppBadge>;
-    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{orderStatusLabel('PENDING')}</AppBadge>;
-  };
-
-  const renderPaymentStatusBadge = (statusValue?: string) => {
-    const value = (statusValue || 'PENDING').toUpperCase();
-    if (value === 'PAID') return <AppBadge className='bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/25'>{paymentStatusLabel('PAID')}</AppBadge>;
-    if (value === 'FAILED') return <AppBadge className='bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'>{paymentStatusLabel('FAILED')}</AppBadge>;
-    return <AppBadge className='bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'>{paymentStatusLabel('PENDING')}</AppBadge>;
-  };
+  const renderPaymentStatusBadge = (statusValue?: string | null, methodValue?: string | null) => (
+    <AppBadge className={getStatusBadgeClassName(statusValue)}>
+      {formatPaymentStatus(statusValue, { method: methodValue })}
+    </AppBadge>
+  );
 
   const renderPaymentMethodChip = (value?: string | null) => (
     <span className='inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200'>
-      {paymentMethodLabel(value)}
+      {formatPaymentMethod(value)}
     </span>
   );
 
   const renderPrescriptionStatusChip = (value?: string | null) => {
-    const statusValue = (value || 'NO_PRESCRIPTION_REQUIRED').toUpperCase();
+    const statusValue = normalizeEnumValue(value || 'NO_PRESCRIPTION_REQUIRED');
     const isRequiredFlow = statusValue !== 'NO_PRESCRIPTION_REQUIRED';
     return (
       <span
@@ -92,12 +95,12 @@ const OrdersPage: React.FC = () => {
             : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'
         }`}
       >
-        {statusValue}
+        {formatPrescriptionReviewStatus(statusValue)}
       </span>
     );
   };
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setIsLoading(true);
       const query = {
@@ -122,22 +125,22 @@ const OrdersPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [isPublicOrders, limit, page, paymentStatus, status, t]);
 
   useEffect(() => {
     void load();
-  }, [page, status, paymentStatus]);
+  }, [load]);
 
   const cols: AppTableColumn<Order>[] = isPublicOrders
     ? [
         { header: t('admin:orders.fields.orderNo'), cell: (o) => o.code || '-' },
         { header: t('public:publicAccount.orderDetail.fields.orderStatus'), cell: (o) => renderOrderStatusBadge(o.status) },
-        { header: t('public:publicAccount.orderDetail.fields.paymentStatus'), cell: (o) => renderPaymentStatusBadge(o.paymentStatus) },
+        { header: t('public:publicAccount.orderDetail.fields.paymentStatus'), cell: (o) => renderPaymentStatusBadge(o.paymentStatus, o.paymentMethod) },
         {
           header: t('admin:orders.fields.prescriptionReviewStatus'),
           cell: (o) => (
             <span data-testid='public-prescription-review-status'>
-              {o.prescriptionReviewStatus || 'NO_PRESCRIPTION_REQUIRED'}
+              {formatPrescriptionReviewStatus(o.prescriptionReviewStatus)}
             </span>
           ),
         },
@@ -164,7 +167,6 @@ const OrdersPage: React.FC = () => {
           cell: (o) => (
             <div className='space-y-1'>
               <div className='whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100'>{o.code || '-'}</div>
-              <div className='text-xs text-muted-foreground'>{o.id.slice(0, 8)}</div>
             </div>
           ),
         },
@@ -195,7 +197,7 @@ const OrdersPage: React.FC = () => {
           header: t('public:publicAccount.orderDetail.fields.paymentStatus'),
           headerClassName: 'min-w-[150px] text-center',
           cellClassName: 'text-center align-top',
-          cell: (o) => renderPaymentStatusBadge(o.paymentStatus),
+          cell: (o) => renderPaymentStatusBadge(o.paymentStatus, o.paymentMethod),
         },
         {
           header: t('admin:orders.fields.prescriptionReviewStatus'),
@@ -273,11 +275,13 @@ const OrdersPage: React.FC = () => {
               }}
               options={[
                 { value: 'ALL', label: t('public:publicAccount.ordersPage.statusOptions.all') },
-                { value: 'PENDING', label: orderStatusLabel('PENDING') },
-                { value: 'CONFIRMED', label: orderStatusLabel('CONFIRMED') },
-                { value: 'PROCESSING', label: orderStatusLabel('PROCESSING') },
-                { value: 'COMPLETED', label: orderStatusLabel('COMPLETED') },
-                { value: 'CANCELED', label: orderStatusLabel('CANCELED') },
+                { value: 'PENDING', label: formatOrderStatus('PENDING') },
+                { value: 'CONFIRMED', label: formatOrderStatus('CONFIRMED') },
+                { value: 'PROCESSING', label: formatOrderStatus('PROCESSING') },
+                { value: 'SHIPPING', label: formatOrderStatus('SHIPPING') },
+                { value: 'COMPLETED', label: formatOrderStatus('COMPLETED') },
+                { value: 'CANCELED', label: formatOrderStatus('CANCELED') },
+                { value: 'FAILED', label: formatOrderStatus('FAILED') },
               ]}
             />
             <AppSelect
@@ -289,9 +293,13 @@ const OrdersPage: React.FC = () => {
               }}
               options={[
                 { value: 'ALL', label: t('public:publicAccount.ordersPage.paymentOptions.all') },
-                { value: 'PENDING', label: paymentStatusLabel('PENDING') },
-                { value: 'PAID', label: paymentStatusLabel('PAID') },
-                { value: 'FAILED', label: paymentStatusLabel('FAILED') },
+                { value: 'PENDING', label: formatPaymentStatus('PENDING') },
+                { value: 'PAYMENT_PENDING', label: formatPaymentStatus('PAYMENT_PENDING') },
+                { value: 'PROCESSING', label: formatPaymentStatus('PROCESSING') },
+                { value: 'PAID', label: formatPaymentStatus('PAID') },
+                { value: 'FAILED', label: formatPaymentStatus('FAILED') },
+                { value: 'CANCELED', label: formatPaymentStatus('CANCELED') },
+                { value: 'REFUNDED', label: formatPaymentStatus('REFUNDED') },
               ]}
             />
           </div>

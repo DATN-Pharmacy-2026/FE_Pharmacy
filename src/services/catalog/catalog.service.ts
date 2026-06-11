@@ -1,5 +1,6 @@
 import apiClient from '@services/api/api-client';
 import { unwrapPaginatedResponse, unwrapResponse } from '@services/api/response-normalizer';
+import { getRuntimeEnv } from '@utils/runtime';
 import {
   Category,
   Brand,
@@ -21,7 +22,7 @@ import {
 // Set VITE_USE_MOCK_CATALOG=false in .env to use real backend data.
 // If the env variable is not set, mock data is used as a safe fallback during development.
 const USE_MOCKS =
-  import.meta.env.VITE_USE_MOCK_CATALOG !== 'true';
+  getRuntimeEnv('VITE_USE_MOCK_CATALOG', import.meta.env.VITE_USE_MOCK_CATALOG || 'false') !== 'true';
 
 import { MOCK_CATEGORIES, MOCK_BRANDS, MOCK_PRODUCTS } from './catalog.mock';
 

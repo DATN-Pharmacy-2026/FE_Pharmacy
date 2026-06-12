@@ -32,7 +32,9 @@ type RoleTemplateKey =
   | 'CASHIER'
   | 'INVENTORY_MANAGER'
   | 'CUSTOMER_SERVICE'
-  | 'REPORT_VIEWER';
+  | 'REPORT_VIEWER'
+  | 'EMPLOYEE'
+  | 'CUSTOMER';
 
 type RoleTemplatePreset = {
   code: string;
@@ -114,6 +116,18 @@ const ROLE_TEMPLATE_PRESETS: Record<Exclude<RoleTemplateKey, 'CUSTOM'>, RoleTemp
     name: 'Nhân viên báo cáo',
     scope: 'SYSTEM',
     description: 'Xem báo cáo và thống kê, không thay đổi dữ liệu nghiệp vụ.',
+  },
+  EMPLOYEE: {
+    code: 'EMPLOYEE',
+    name: 'Employee',
+    scope: 'BRANCH',
+    description: 'POS, sales, and branch operations.',
+  },
+  CUSTOMER: {
+    code: 'CUSTOMER',
+    name: 'Customer',
+    scope: 'SYSTEM',
+    description: 'Self-service ordering and profile access.',
   },
 };
 
@@ -347,6 +361,8 @@ const ROLE_TEMPLATE_DEFAULT_FEATURE_KEYS: Partial<Record<RoleTemplateKey, string
   BRANCH_MANAGER: ['pos_overview', 'user_management', 'orders', 'payments', 'branches', 'warehouses', 'inventory', 'batches', 'purchase_requests', 'goods_receipts', 'stock_transfers', 'reports'],
   CUSTOMER_SERVICE: ['orders', 'payments', 'notifications', 'chatbot_tickets'],
   REPORT_VIEWER: ['reports', 'report_exports'],
+  EMPLOYEE: ['pos_overview', 'pos_sales', 'pos_orders_receipts', 'inventory_lookup', 'shift_management'],
+  CUSTOMER: [],
 };
 
 const scopeOptions = (t: (key: string) => string) => [
@@ -358,6 +374,8 @@ const scopeOptions = (t: (key: string) => string) => [
 const roleTemplateOptions = (): Array<{ value: RoleTemplateKey; label: string }> => [
   { value: 'CUSTOM', label: 'Tùy chỉnh' },
   { value: 'ADMIN', label: 'Quản trị viên' },
+  { value: 'EMPLOYEE', label: 'Nhân viên' },
+  { value: 'CUSTOMER', label: 'Khách hàng' },
   { value: 'STAFF', label: 'Nhân viên' },
   { value: 'BRANCH_MANAGER', label: 'Quản lý chi nhánh' },
   { value: 'PHARMACIST', label: 'Dược sĩ' },

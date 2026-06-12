@@ -47,7 +47,10 @@ const PosReceiptsPage: React.FC = () => {
     Boolean(user?.id) &&
     !user?.isSystemAdmin &&
     !canAccessAdmin() &&
-    (hasPermission('pos.access') || roleCodes.includes('PHARMACIST') || roleCodes.includes('STAFF'));
+    (hasPermission('pos.access') ||
+      roleCodes.includes('EMPLOYEE') ||
+      roleCodes.includes('PHARMACIST') ||
+      roleCodes.includes('STAFF'));
 
   const load = useCallback(async () => {
     if (!selectedBranchId || !selectedWarehouseId) {

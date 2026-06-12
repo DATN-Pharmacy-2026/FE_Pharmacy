@@ -631,7 +631,12 @@ const DashboardPage: React.FC = () => {
   const roleCodes = useMemo(() => normalizeRoles(user?.roles), [user?.roles]);
   const shouldUseStaffShiftDashboard = useMemo(() => {
     if (!user || user.isSystemAdmin || canAccessAdmin()) return false;
-    return hasPermission('pos.access') || roleCodes.includes('PHARMACIST') || roleCodes.includes('STAFF');
+    return (
+      hasPermission('pos.access') ||
+      roleCodes.includes('EMPLOYEE') ||
+      roleCodes.includes('PHARMACIST') ||
+      roleCodes.includes('STAFF')
+    );
   }, [canAccessAdmin, hasPermission, roleCodes, user]);
 
   const effectiveBranchId = filters.branchId || selectedBranchId || user?.scope?.defaultBranchId || undefined;

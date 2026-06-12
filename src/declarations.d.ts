@@ -2,7 +2,6 @@ import type { i18n as I18nInstance } from 'i18next';
 
 interface ImportMetaEnv {
   VITE_API_BASE_URL: string;
-  VITE_USE_MOCK_CATALOG: string;
   VITE_API_AUTH_URL: string;
   VITE_API_ORG_URL: string;
   VITE_API_FINANCE_URL: string;

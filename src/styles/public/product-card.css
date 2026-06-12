@@ -107,7 +107,7 @@
   margin-top: var(--space-2);
 }
 
-.public-site .product-card__actions > * {
+.public-site .product-card__actions>* {
   flex: 1;
 }
 

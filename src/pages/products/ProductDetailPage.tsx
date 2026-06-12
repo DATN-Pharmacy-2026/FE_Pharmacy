@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, ChevronLeft, Heart, Minus, Plus, ShieldCheck, Truck } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Heart, Minus, Plus, ShieldCheck, Truck, ShoppingCart } from 'lucide-react';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { cartApi } from '@services/commerce/commerce.api';
 import { catalogService } from '@services/catalog/catalog.service';
@@ -16,6 +16,7 @@ import { reviewService, type PublicReview } from '@services/public/review.servic
 import { useSeo } from '@hooks/useSeo';
 import { AppButton } from '@components/common';
 import { useToast } from '@stores/toast.store';
+import ProductCard from '../../components/public/ProductCard';
 
 const DETAIL_TABS = ['Mô tả sản phẩm', 'Công dụng', 'Cách dùng', 'Lưu ý', 'Bảo quản'];
 
@@ -383,8 +384,9 @@ const ProductDetailPage: React.FC = () => {
           </div>
 
           <div className="public-product-actions" style={detailStyles.actionGrid}>
-            <AppButton type="button" data-testid="public-add-to-cart-button" size="lg" className="w-full rounded-full font-bold" onClick={handleBuyNow} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>
-              Chọn mua
+            <AppButton type="button" data-testid="public-add-to-cart-button" size="lg" className="flex w-full items-center justify-center gap-2 rounded-full font-bold !bg-[#0B5FFF] !text-white shadow-sm hover:!bg-[#0847C4] hover:shadow-md" onClick={handleAddToCart} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>
+              <ShoppingCart size={20} />
+              <span>Thêm vào giỏ</span>
             </AppButton>
             <AppButton type="button" variant="secondary" size="lg" className="w-full rounded-full font-bold">
               Tìm nhà thuốc
@@ -475,26 +477,30 @@ const ProductDetailPage: React.FC = () => {
         </article>
       </section>
 
-      <section data-testid="public-related-products" className="public-related-section">
-        <h2>Sản phẩm liên quan</h2>
-        <div className="public-related-row" style={detailStyles.relatedRow}>
+      <section data-testid="public-related-products" className="mx-auto mt-12 w-full max-w-[1200px] px-4 md:px-6">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <h2 className="text-[20px] font-extrabold tracking-tight text-[#0F172A] sm:text-2xl">
+            Sản phẩm liên quan
+          </h2>
+          <Link
+            to={ROUTE_PATHS.PRODUCTS}
+            className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#0B5FFF] transition hover:text-[#0847C4]"
+          >
+            Xem tất cả
+            <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {relatedItems.map((item, index) => (
-            <article key={item.id} className="public-related-card">
-              <span className="public-related-origin">{getRelatedBadge(index)}</span>
-              <Link to={ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', item.id)} className="public-related-image-link">
-                {item.images?.[0]?.url ? (
-                  <img src={item.images[0].url} alt={item.images[0].alt || item.name} loading="lazy" />
-                ) : (
-                  <img src="/images/hero/product-fallback.svg" alt={item.name} loading="lazy" />
-                )}
-              </Link>
-              <Link to={ROUTE_PATHS.PRODUCT_DETAIL.replace(':id', item.id)} className="public-related-name">{item.name}</Link>
-              <p className="public-related-price">{formatCurrencyVnd(item.basePrice)} / {item.unit}</p>
-              <p className="public-related-pack">Hộp 60 viên</p>
-              <AppButton type="button" size="sm" className="mt-auto w-full rounded-full font-bold" onClick={() => void handleAddRelatedToCart(item)} loading={isCartBusy} disabled={isCartBusy}>Chọn mua</AppButton>
-            </article>
+            <ProductCard
+              key={item.id}
+              product={item}
+              onAddToCart={() => void handleAddRelatedToCart(item)}
+              adding={isCartBusy}
+              badge={<span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-sm flex items-center gap-1"><span className="text-[8px]">●</span> {getRelatedBadge(index)}</span>}
+            />
           ))}
-          {!relatedItems.length && <p className="text-sm text-slate-500">Chưa có sản phẩm liên quan.</p>}
+          {!relatedItems.length && <p className="col-span-full text-center text-sm text-slate-500">Chưa có sản phẩm liên quan.</p>}
         </div>
       </section>
 
@@ -554,7 +560,10 @@ const ProductDetailPage: React.FC = () => {
 
       <div className="public-mobile-sticky-cta lg:hidden">
         <p>{formatCurrencyVnd(product.basePrice)}</p>
-        <AppButton type="button" data-testid="public-add-to-cart-button-mobile" onClick={handleAddToCart} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>Thêm giỏ</AppButton>
+        <AppButton type="button" data-testid="public-add-to-cart-button-mobile" className="flex flex-1 items-center justify-center gap-2 rounded-full font-bold !bg-[#0B5FFF] !text-white" onClick={handleAddToCart} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>
+          <ShoppingCart size={18} />
+          <span>Thêm vào giỏ</span>
+        </AppButton>
         <AppButton type="button" variant="secondary" onClick={handleBuyNow} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>Mua ngay</AppButton>
       </div>
     </div>

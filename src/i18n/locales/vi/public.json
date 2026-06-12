@@ -9,6 +9,7 @@
     },
     "hero": {
       "switchBanner": "Chuyển đến banner {{index}}",
+      "fallbackAlt": "Banner quảng cáo",
       "shortcuts": {
         "buyMedicine": "Cần mua thuốc",
         "consultPharmacist": "Tư vấn với Dược sĩ",
@@ -48,10 +49,12 @@
       "bestSellingLoadFail": "Không tải được sản phẩm bán chạy",
       "bestSellingEmpty": "Chưa có sản phẩm bán chạy",
       "brandLoadFail": "Không tải được thương hiệu",
-      "brandEmpty": "Chưa có thương hiệu"
+      "brandEmpty": "Chưa có thương hiệu",
+      "loading": "Đang tải..."
     },
     "labels": {
-      "productCount": "{{count}} sản phẩm"
+      "productCount": "{{count}} sản phẩm",
+      "contactForPrice": "Liên hệ"
     },
     "concerns": {
       "thanKinhNao": "Thần kinh não",
@@ -83,7 +86,39 @@
         "hop10Chai120ml": "Hộp 10 chai x 120ml",
         "hop15ml": "Hộp x 15ml"
       }
+    },
+    "categories": {
+      "title": "Danh mục nhanh",
+      "viewAll": "Xem tất cả",
+      "empty": "Chưa có danh mục",
+      "loadError": "Không tải được danh mục",
+      "productCount": "{{count}} sản phẩm"
+    },
+    "promo": {
+      "title": "Ưu đãi chăm sóc sức khỏe",
+      "description": "Khám phá các sản phẩm chính hãng và dịch vụ tư vấn tận tâm từ hệ thống PharmPlus.",
+      "viewDeals": "Xem ưu đãi",
+      "askNow": "Tư vấn ngay"
+    },
+    "brands": {
+      "title": "Thương hiệu dược phẩm",
+      "viewAll": "Xem tất cả",
+      "empty": "Chưa có thương hiệu",
+      "loadError": "Không tải được thương hiệu"
+    },
+    "branchFinder": {
+      "title": "Tìm chi nhánh gần bạn",
+      "description": "Kiểm tra chi nhánh còn hàng và chọn nhận tại nhà thuốc theo khu vực.",
+      "findBranch": "Tìm chi nhánh",
+      "checkStock": "Kiểm tra tồn kho"
+    },
+    "chatbot": {
+      "label": "AI trợ lý dược sĩ",
+      "tooltip": "AI trợ lý dược sĩ"
     }
+  },
+  "common": {
+    "featureInDevelopment": "Tính năng đang phát triển"
   },
   "publicLayout": {
     "brand": "PharmPlus",

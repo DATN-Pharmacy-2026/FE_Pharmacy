@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { useCartState } from '@stores/cart.store';
@@ -52,9 +52,9 @@ const CartDrawer: React.FC = () => {
 
   return (
     <div className="relative">
-      <button data-testid="public-cart-drawer-toggle" className="public-head-chip inline-flex items-center gap-2 text-sm font-semibold" onClick={() => setOpen((v) => !v)}>
-        <ShoppingCart size={21} strokeWidth={2.2} aria-hidden="true" />
-        {t('publicLayout.cart.label', { count: itemCount })}
+      <button data-testid="public-cart-drawer-toggle" className="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[#0F172A] hover:bg-slate-100" onClick={() => setOpen((v) => !v)}>
+        <ShoppingCart size={22} strokeWidth={2} aria-hidden="true" className="text-[#0B5FFF]" />
+        <span className="hidden md:inline">{t('publicLayout.cart.label', { count: itemCount })}</span>
       </button>
       {open && (
         <div data-testid="public-cart-drawer" className="public-cart-drawer absolute right-0 z-30 mt-2 p-3">

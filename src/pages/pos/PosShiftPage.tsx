@@ -5,7 +5,7 @@ import { useAuth } from '@hooks/useAuth';
 import { posPaymentApi, posSessionApi, posTerminalApi, storeApi } from '@services/operation/operation.api';
 import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
 import { useToast } from '@stores/toast.store';
-import { AlertCircle, Calendar, Clock, DollarSign, FileText, Info, ShieldAlert, Store, Terminal, User } from 'lucide-react';
+import { AlertCircle, Calendar, Clock, DollarSign, FileText, Info, ShieldAlert, Store, Terminal, User, Coins, Banknote, Scale, ShieldCheck, Wallet, Receipt, CreditCard, Monitor } from 'lucide-react';
 
 type PosSession = {
   id: string;
@@ -478,11 +478,11 @@ const PosShiftPage: React.FC = () => {
     : `Ca đang có chênh lệch tiền mặt. Bạn có chắc chắn muốn đóng ca không? Tiền mặt dự kiến: ${formatCurrencyVnd(expectedCash)}. Tiền mặt cuối ca: ${formatCurrencyVnd(closingCashAmount)}. Chênh lệch: ${difference && difference > 0 ? '+' : ''}${formatCurrencyVnd(difference ?? 0)}. Ghi chú: ${closingDifferenceNote.trim() || 'Không có'}.`;
 
   return (
-    <div data-testid='pos-shift-page' className='space-y-4 pb-10'>
-      <div className='flex items-center justify-between gap-4'>
-        <h1 className='text-2xl font-bold text-foreground'>Ca bán hàng</h1>
+    <div data-testid='pos-shift-page' className='flex h-[calc(100vh-100px)] flex-col gap-3 overflow-hidden'>
+      <div className='flex flex-shrink-0 items-center justify-between gap-4'>
+
         {currentSession && durationText && (
-          <div className='flex items-center gap-1.5 rounded-lg border border-border/40 bg-muted/60 px-3 py-1 text-xs font-semibold text-muted-foreground'>
+          <div className='flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'>
             <Clock size={13} />
             <span>Đang hoạt động: {durationText}</span>
           </div>
@@ -501,43 +501,53 @@ const PosShiftPage: React.FC = () => {
           <div className='py-4 text-center text-sm text-muted-foreground'>Đang tải thông tin ca bán...</div>
         </AppCard>
       ) : currentSession ? (
-        <div className='grid grid-cols-1 items-start gap-5 lg:grid-cols-2'>
-          <div className='space-y-5'>
-            <AppCard>
+        <div className='grid flex-1 grid-cols-1 items-stretch gap-4 overflow-hidden lg:grid-cols-2'>
+          <div className='flex flex-col gap-4 overflow-hidden'>
+            <AppCard className='flex-shrink-0 p-4'>
               <div className='mb-4 flex items-center justify-between border-b border-border/60 pb-3'>
                 <div className='flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-foreground'>
-                  <Info size={16} className='text-primary' />
+                  <div className='flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                    <Info size={14} />
+                  </div>
                   Thông tin ca làm việc
                 </div>
                 {getStatusBadge(currentSession.status)}
               </div>
-              <div className='grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2'>
-                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
-                  <FileText size={16} className='text-muted-foreground' />
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3 text-base sm:grid-cols-2'>
+                <div className='flex items-center gap-3 rounded-xl bg-muted/20 p-3 border border-border/40'>
+                  <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                    <FileText size={18} />
+                  </div>
                   <div>
-                    <div className='text-xs text-muted-foreground'>Mã ca ngắn</div>
-                    <div className='font-bold text-foreground'>{getShortSessionCode(currentSession.id, currentSession.openedAt)}</div>
+                    <div className='text-sm text-muted-foreground'>Mã ca ngắn</div>
+                    <div className='text-base font-bold text-foreground'>{getShortSessionCode(currentSession.id, currentSession.openedAt)}</div>
                   </div>
                 </div>
-                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
-                  <User size={16} className='text-muted-foreground' />
+                <div className='flex items-center gap-3 rounded-xl bg-muted/20 p-3 border border-border/40'>
+                  <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                    <User size={18} />
+                  </div>
                   <div>
-                    <div className='text-xs text-muted-foreground'>Thu ngân</div>
-                    <div className='font-bold text-foreground'>{user?.fullName || user?.username || 'Chưa xác định'}</div>
+                    <div className='text-sm text-muted-foreground'>Thu ngân</div>
+                    <div className='text-base font-bold text-foreground'>{user?.fullName || user?.username || 'Chưa xác định'}</div>
                   </div>
                 </div>
-                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
-                  <Terminal size={16} className='text-muted-foreground' />
+                <div className='flex items-center gap-3 rounded-xl bg-muted/20 p-3 border border-border/40'>
+                  <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                    <Monitor size={18} />
+                  </div>
                   <div>
-                    <div className='text-xs text-muted-foreground'>Quầy / Terminal</div>
-                    <div className='font-bold text-foreground'>{currentSession.posTerminal?.name || currentSession.posTerminal?.code || 'Terminal-1'}</div>
+                    <div className='text-sm text-muted-foreground'>Quầy / Terminal</div>
+                    <div className='text-base font-bold text-foreground'>{currentSession.posTerminal?.name || currentSession.posTerminal?.code || 'Terminal-1'}</div>
                   </div>
                 </div>
-                <div className='flex items-center gap-2.5 rounded-lg bg-muted/30 p-2'>
-                  <Calendar size={16} className='text-muted-foreground' />
+                <div className='flex items-center gap-3 rounded-xl bg-muted/20 p-3 border border-border/40'>
+                  <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                    <Calendar size={18} />
+                  </div>
                   <div>
-                    <div className='text-xs text-muted-foreground'>Thời gian mở</div>
-                    <div className='font-bold text-foreground'>
+                    <div className='text-sm text-muted-foreground'>Thời gian mở</div>
+                    <div className='text-base font-bold text-foreground'>
                       {currentSession.openedAt ? new Date(currentSession.openedAt).toLocaleString('vi-VN') : '-'}
                     </div>
                   </div>
@@ -545,74 +555,112 @@ const PosShiftPage: React.FC = () => {
               </div>
             </AppCard>
 
-            <AppCard>
-              <div className='mb-4 flex items-center gap-2 border-b border-border/60 pb-3 text-sm font-bold uppercase tracking-wide text-foreground'>
-                <DollarSign size={16} className='text-primary' />
+            <AppCard className='flex flex-1 flex-col overflow-hidden p-4'>
+              <div className='mb-3 flex flex-shrink-0 items-center gap-2 border-b border-border/60 pb-3 text-sm font-bold uppercase tracking-wide text-foreground'>
+                <div className='flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                  <DollarSign size={14} />
+                </div>
                 Tiền trong ca (LIVE)
               </div>
               {loadingPayments ? (
                 <div className='py-4 text-center text-xs text-muted-foreground'>Đang tính toán số liệu đối chiếu...</div>
               ) : (
-                <div className='space-y-3'>
-                  <div className='grid grid-cols-2 gap-3 text-sm'>
-                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
-                      <div className='text-xs text-muted-foreground'>Tiền đầu ca</div>
-                      <div className='mt-0.5 text-base font-bold text-foreground'>
-                        {formatCurrencyVnd(Number(currentSession.openingCash ?? 0))}
+                <div className='flex flex-1 flex-col space-y-2.5 overflow-hidden'>
+                  <div className='grid grid-cols-2 gap-2 text-base'>
+                    <div className='flex gap-2 rounded-xl border border-border/40 bg-muted/20 p-2.5'>
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'>
+                        <Wallet size={18} />
                       </div>
-                    </div>
-                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
-                      <div className='text-xs text-muted-foreground'>Số hóa đơn đã thu</div>
-                      <div className='mt-0.5 text-base font-bold text-foreground'>
-                        {stats.invoiceCount} hóa đơn
-                      </div>
-                    </div>
-                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
-                      <div className='text-xs text-muted-foreground'>Tiền mặt đã thu</div>
-                      <div className='mt-0.5 text-base font-bold text-emerald-600 dark:text-emerald-400'>
-                        {formatCurrencyVnd(stats.cashPaidAmount)}
-                      </div>
-                      <div className='mt-0.5 text-[11px] text-muted-foreground'>
-                        Tiền mặt đã thu là giá trị hóa đơn thanh toán bằng tiền mặt, không bao gồm tiền thừa trả lại khách.
-                      </div>
-                      {stats.cashRefundAmount > 0 && (
-                        <div className='mt-0.5 text-[11px] font-medium text-rose-600 dark:text-rose-400'>
-                          Hoàn tiền mặt: -{formatCurrencyVnd(stats.cashRefundAmount)}
+                      <div>
+                        <div className='text-sm text-muted-foreground'>Tiền đầu ca</div>
+                        <div className='mt-0.5 text-lg font-bold text-foreground'>
+                          {formatCurrencyVnd(Number(currentSession.openingCash ?? 0))}
                         </div>
-                      )}
-                    </div>
-                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
-                      <div className='text-xs text-muted-foreground'>Chuyển khoản / ví điện tử</div>
-                      <div className='mt-0.5 text-base font-semibold text-sky-600 dark:text-sky-400'>
-                        {formatCurrencyVnd(stats.nonCashPaidAmount)}
                       </div>
                     </div>
-                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
-                      <div className='text-xs text-muted-foreground'>COD</div>
-                      <div className='mt-0.5 text-base font-semibold text-amber-600 dark:text-amber-400'>
-                        {formatCurrencyVnd(stats.codPaidAmount)}
+                    <div className='flex gap-3 rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                        <Receipt size={18} />
+                      </div>
+                      <div>
+                        <div className='text-sm text-muted-foreground'>Số hóa đơn đã thu</div>
+                        <div className='mt-0.5 text-lg font-bold text-foreground'>
+                          {stats.invoiceCount} hóa đơn
+                        </div>
                       </div>
                     </div>
-                    <div className='rounded-xl border border-border/40 bg-muted/20 p-3'>
-                      <div className='text-xs text-muted-foreground'>Tổng đã thanh toán</div>
-                      <div className='mt-0.5 text-base font-semibold text-foreground'>
-                        {formatCurrencyVnd(stats.totalPaidAmount)}
+                    <div className='flex gap-3 rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'>
+                        <Banknote size={18} />
+                      </div>
+                      <div>
+                        <div className='text-sm text-muted-foreground'>Tiền mặt đã thu</div>
+                        <div className='mt-0.5 text-lg font-bold text-emerald-600 dark:text-emerald-400'>
+                          {formatCurrencyVnd(stats.cashPaidAmount)}
+                        </div>
+                        <div className='mt-0.5 text-xs text-muted-foreground'>
+                          Tiền mặt đã thu là giá trị hóa đơn thanh toán bằng tiền mặt, không bao gồm tiền thừa trả lại khách.
+                        </div>
+                        {stats.cashRefundAmount > 0 && (
+                          <div className='mt-0.5 text-xs font-medium text-rose-600 dark:text-rose-400'>
+                            Hoàn tiền mặt: -{formatCurrencyVnd(stats.cashRefundAmount)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className='flex gap-3 rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                        <CreditCard size={18} />
+                      </div>
+                      <div>
+                        <div className='text-sm text-muted-foreground'>Chuyển khoản / ví điện tử</div>
+                        <div className='mt-0.5 text-lg font-semibold text-sky-600 dark:text-sky-400'>
+                          {formatCurrencyVnd(stats.nonCashPaidAmount)}
+                        </div>
+                      </div>
+                    </div>
+                    <div className='flex gap-3 rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400 font-bold text-xs'>
+                        COD
+                      </div>
+                      <div>
+                        <div className='text-sm text-muted-foreground'>COD</div>
+                        <div className='mt-0.5 text-lg font-semibold text-amber-600 dark:text-amber-400'>
+                          {formatCurrencyVnd(stats.codPaidAmount)}
+                        </div>
+                      </div>
+                    </div>
+                    <div className='flex gap-3 rounded-xl border border-border/40 bg-muted/20 p-3'>
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400'>
+                        <CreditCard size={18} />
+                      </div>
+                      <div>
+                        <div className='text-sm text-muted-foreground'>Tổng đã thanh toán</div>
+                        <div className='mt-0.5 text-lg font-semibold text-foreground'>
+                          {formatCurrencyVnd(stats.totalPaidAmount)}
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className='mt-2 flex items-center justify-between gap-4 rounded-xl border border-primary/10 bg-primary/5 p-3.5'>
-                    <div>
-                      <div className='text-xs font-semibold text-muted-foreground'>Tiền mặt dự kiến</div>
-                      <div className='mt-0.5 text-xs text-muted-foreground/75'>Tiền đầu ca + tiền mặt đã thu - tiền hoàn</div>
+                  <div className='mt-2 flex items-center justify-between gap-4 rounded-xl border border-primary/10 bg-primary/5 p-4'>
+                    <div className='flex items-center gap-3'>
+                      <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                        <Coins size={18} />
+                      </div>
+                      <div>
+                        <div className='text-sm font-bold text-foreground'>Tiền mặt dự kiến</div>
+                        <div className='mt-0.5 text-xs text-muted-foreground/75'>Tiền đầu ca + tiền mặt đã thu - tiền hoàn</div>
+                      </div>
                     </div>
-                    <div className='text-lg font-black text-primary'>
+                    <div className='text-2xl font-black text-primary'>
                       {formatCurrencyVnd(expectedCash)}
                     </div>
                   </div>
 
-                  <div className='rounded-xl border border-border/50 bg-muted/15 px-3.5 py-3 text-xs text-muted-foreground'>
-                    Đối chiếu cuối ca chỉ áp dụng cho tiền mặt trong két. Các khoản MoMo/VNPay/ZaloPay/chuyển khoản được tổng hợp riêng.
+                  <div className='flex gap-2 rounded-xl border border-border/50 bg-muted/15 px-4 py-3 text-sm text-muted-foreground'>
+                    <Info size={18} className='shrink-0 text-blue-500' />
+                    <span>Đối chiếu cuối ca chỉ áp dụng cho tiền mặt trong két. Các khoản MoMo/VNPay/ZaloPay/chuyển khoản được tổng hợp riêng.</span>
                   </div>
 
                   {stats.unknownMethods.length > 0 && (
@@ -638,21 +686,21 @@ const PosShiftPage: React.FC = () => {
             </AppCard>
           </div>
 
-          <div className='space-y-5'>
-            <AppCard className='flex h-full flex-col justify-between'>
-              <div>
-                <div className='mb-4 flex items-center gap-2 border-b border-border/60 pb-3 text-sm font-bold uppercase tracking-wide text-foreground'>
+          <div className='flex h-full flex-col overflow-hidden'>
+            <AppCard className='flex h-full flex-col justify-between overflow-hidden p-4'>
+              <div className='flex flex-col overflow-y-auto'>
+                <div className='mb-3 flex flex-shrink-0 items-center gap-2 border-b border-border/60 pb-3 text-sm font-bold uppercase tracking-wide text-foreground'>
                   <Store size={16} className='text-primary' />
                   Đóng ca & Kiểm tiền
                 </div>
 
                 <div className='space-y-4'>
                   <label className='block space-y-1.5'>
-                    <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Tiền mặt cuối ca thực tế</span>
+                    <span className='text-sm font-semibold uppercase tracking-wider text-muted-foreground'>Tiền mặt cuối ca thực tế</span>
                     <div className='relative flex items-center'>
                       <input
                         data-testid='pos-shift-closing-cash-input'
-                        className='w-full rounded-xl border border-border bg-card py-2.5 pl-3 pr-10 text-base font-bold text-foreground outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary'
+                        className='w-full rounded-xl border border-border bg-card py-2.5 pl-3 pr-10 text-xl font-bold text-foreground outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary'
                         value={formatMoneyInput(closingCash)}
                         onChange={(e) => setClosingCash(e.target.value.replace(/[^\d]/g, ''))}
                         placeholder='VD: 1.200.000'
@@ -662,64 +710,86 @@ const PosShiftPage: React.FC = () => {
                     </div>
                   </label>
 
-                  {difference !== null && (
-                    <div className='mt-4 space-y-3.5 rounded-xl border border-border/60 bg-muted/20 p-4 transition-all'>
-                      <div className='flex items-center justify-between border-b border-border/40 pb-2.5'>
-                        <span className='text-xs font-medium text-muted-foreground'>Kết quả đối chiếu tiền mặt</span>
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${difference === 0
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'
-                          : difference > 0
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400'
-                            : 'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400'
-                          }`}>
-                          {diffStatus}
+                  <div className='mt-6 space-y-4'>
+                    <span className='text-sm font-bold uppercase tracking-wider text-muted-foreground'>Đối chiếu</span>
+                    <div className='rounded-xl border border-border/60 bg-muted/20 p-2 text-sm font-medium'>
+                      <div className='flex items-center justify-between border-b border-border/40 p-3'>
+                        <div className='flex items-center gap-3'>
+                          <div className='flex h-8 w-8 items-center justify-center rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'>
+                            <Coins size={16} />
+                          </div>
+                          <span className='text-muted-foreground'>Tiền mặt dự kiến</span>
+                        </div>
+                        <span className='text-base font-bold text-foreground'>{formatCurrencyVnd(expectedCash)}</span>
+                      </div>
+
+                      <div className='flex items-center justify-between border-b border-border/40 p-3'>
+                        <div className='flex items-center gap-3'>
+                          <div className='flex h-8 w-8 items-center justify-center rounded-md bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'>
+                            <Banknote size={16} />
+                          </div>
+                          <span className='text-muted-foreground'>Tiền mặt thực tế</span>
+                        </div>
+                        <span className='text-base font-bold text-foreground'>
+                          {difference !== null ? formatCurrencyVnd(closingCashAmount) : '--'}
                         </span>
                       </div>
 
-                      <div className='grid grid-cols-2 gap-4 text-xs font-medium'>
-                        <div>
-                          <div className='text-muted-foreground'>Tiền mặt dự kiến</div>
-                          <div className='mt-0.5 font-semibold text-foreground'>{formatCurrencyVnd(expectedCash)}</div>
+                      <div className='flex items-center justify-between border-b border-border/40 p-3'>
+                        <div className='flex items-center gap-3'>
+                          <div className='flex h-8 w-8 items-center justify-center rounded-md bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400'>
+                            <Scale size={16} />
+                          </div>
+                          <span className='text-muted-foreground'>Chênh lệch</span>
                         </div>
-                        <div>
-                          <div className='text-muted-foreground'>Tiền mặt cuối ca</div>
-                          <div className='mt-0.5 font-bold text-foreground'>{formatCurrencyVnd(closingCashAmount)}</div>
-                        </div>
+                        <span className={`text-base font-bold ${difference !== null ? (difference === 0 ? 'text-emerald-600' : difference > 0 ? 'text-amber-600' : 'text-rose-600') : 'text-foreground'}`}>
+                          {difference !== null ? `${difference > 0 ? '+' : ''}${formatCurrencyVnd(difference)}` : '--'}
+                        </span>
                       </div>
 
-                      <div className='flex items-center justify-between border-t border-border/40 pt-2.5 text-sm'>
-                        <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Chênh lệch</span>
-                        <strong className={`font-black ${difference === 0 ? 'text-emerald-600' : difference > 0 ? 'text-amber-600' : 'text-rose-600'}`}>
-                          {difference > 0 ? '+' : ''}{formatCurrencyVnd(difference)}
-                        </strong>
-                      </div>
-
-                      {isLargeDifference && (
-                        <div className='flex items-start gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-sm font-semibold text-rose-700 dark:text-rose-400'>
-                          <ShieldAlert size={16} className='mt-0.5 shrink-0 text-rose-500' />
-                          <span>Chênh lệch lớn. Vui lòng kiểm tra lại tiền mặt trước khi đóng ca.</span>
+                      <div className='flex items-center justify-between p-3'>
+                        <div className='flex items-center gap-3'>
+                          <div className='flex h-8 w-8 items-center justify-center rounded-md bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'>
+                            <ShieldCheck size={16} />
+                          </div>
+                          <span className='text-muted-foreground'>Trạng thái</span>
                         </div>
-                      )}
-
-                      {hasDifference && (
-                        <label className='block space-y-1.5'>
-                          <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Ghi chú chênh lệch</span>
-                          <textarea
-                            data-testid='pos-shift-difference-note-input'
-                            className='min-h-[88px] w-full resize-y rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary'
-                            value={closingDifferenceNote}
-                            onChange={(e) => setClosingDifferenceNote(e.target.value)}
-                            placeholder='Nhập lý do thiếu/thừa tiền...'
-                            disabled={isClosing}
-                          />
-                        </label>
-                      )}
+                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${
+                          difference === null ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+                          difference === 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400' :
+                          difference > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400' :
+                          'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400'
+                        }`}>
+                          {difference === null ? 'Chưa đối chiếu' : diffStatus}
+                        </span>
+                      </div>
                     </div>
-                  )}
+
+                    {difference !== null && isLargeDifference && (
+                      <div className='flex items-start gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-sm font-semibold text-rose-700 dark:text-rose-400'>
+                        <ShieldAlert size={16} className='mt-0.5 shrink-0 text-rose-500' />
+                        <span>Chênh lệch lớn. Vui lòng kiểm tra lại tiền mặt trước khi đóng ca.</span>
+                      </div>
+                    )}
+
+                    {difference !== null && hasDifference && (
+                      <label className='block space-y-1.5'>
+                        <span className='text-sm font-semibold uppercase tracking-wider text-muted-foreground'>Ghi chú chênh lệch</span>
+                        <textarea
+                          data-testid='pos-shift-difference-note-input'
+                          className='min-h-[88px] w-full resize-y rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary'
+                          value={closingDifferenceNote}
+                          onChange={(e) => setClosingDifferenceNote(e.target.value)}
+                          placeholder='Nhập lý do thiếu/thừa tiền...'
+                          disabled={isClosing}
+                        />
+                      </label>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <div className='mt-6 border-t border-border/60 pt-6'>
+              <div className='mt-4 flex-shrink-0 border-t border-border/60 pt-4'>
                 <AppButton
                   data-testid='pos-shift-close-button'
                   onClick={() => setShowConfirmClose(true)}

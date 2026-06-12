@@ -1,17 +1,12 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pencil, Trash2, Bell, Settings, Plus, Filter, Save, User, Layers, MessageSquare, Flag, Shield, Gauge, Clock, Globe, ChevronDown, Inbox } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { notificationPreferenceApi } from '@services/notification/notification.api';
 import {
   ActionIconButton,
-  AppButton,
-  AppInput,
-  AppPageHeader,
   AppPagination,
-  AppSelect,
   AppTable,
   type AppTableColumn,
-  EmptyState,
   ErrorState,
   LoadingState,
 } from '@components/common';
@@ -123,40 +118,227 @@ const NotificationPreferencesPage: React.FC = () => {
 
   return (
     <div data-testid='admin-notification-preferences-page' className='space-y-4'>
-      <AppPageHeader
-        title={t('admin:notifications.preferences.title')}
-        description={t('admin:notifications.preferences.description')}
-        actions={
-          <AppButton
-            data-testid='notification-preference-create-button'
+      {/* Header Card */}
+
+
+      {/* Form Card */}
+      <div className='rounded-xl border border-blue-100 bg-white'>
+        <div className='border-b border-blue-50 p-4'>
+          <div className='flex items-center gap-3'>
+            <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-500'>
+              <Settings size={16} />
+            </div>
+            <div>
+              <h2 className='text-base font-semibold text-slate-900'>Thông tin cấu hình</h2>
+              <p className='text-sm text-slate-500'>Thiết lập người nhận, kênh thông báo và thời gian yên lặng.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className='p-6'>
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
+            {/* Row 1 */}
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Người nhận</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <User size={16} />
+                </div>
+                <input
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10'
+                  placeholder='Nhập userId hoặc để trống'
+                  value={form.userId || ''}
+                  onChange={(e) => setForm((p: any) => ({ ...p, userId: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Nhóm thông báo</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <Layers size={16} />
+                </div>
+                <select
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10 appearance-none'
+                  value={form.branchId || '__NONE__'}
+                  onChange={(e) => setForm((p: any) => ({ ...p, branchId: e.target.value }))}
+                >
+                  {branchOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                </select>
+                <div className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400'>
+                  <ChevronDown size={16} />
+                </div>
+              </div>
+            </div>
+
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Kênh nhận</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <MessageSquare size={16} />
+                </div>
+                <select
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10 appearance-none'
+                  value={form.channel || ''}
+                  onChange={(e) => setForm((p: any) => ({ ...p, channel: e.target.value }))}
+                >
+                  <option value=''>Chọn kênh nhận</option>
+                  <option value='IN_APP'>In App</option>
+                  <option value='EMAIL'>Email</option>
+                  <option value='SMS'>SMS</option>
+                </select>
+                <div className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400'>
+                  <ChevronDown size={16} />
+                </div>
+              </div>
+            </div>
+
+            {/* Row 2 */}
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Loại sự kiện</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <Flag size={16} />
+                </div>
+                <select
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10 appearance-none'
+                  value={form.eventType || ''}
+                  onChange={(e) => setForm((p: any) => ({ ...p, eventType: e.target.value }))}
+                >
+                  <option value=''>Không chọn</option>
+                  <option value='SYSTEM'>System</option>
+                  <option value='USER'>User</option>
+                </select>
+                <div className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400'>
+                  <ChevronDown size={16} />
+                </div>
+              </div>
+            </div>
+
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Mức độ ưu tiên</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <Shield size={16} />
+                </div>
+                <select
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10 appearance-none'
+                  value={form.warehouseId || '__NONE__'}
+                  onChange={(e) => setForm((p: any) => ({ ...p, warehouseId: e.target.value }))}
+                >
+                  {warehouseOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                </select>
+                <div className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400'>
+                  <ChevronDown size={16} />
+                </div>
+              </div>
+            </div>
+
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Ngưỡng mức độ</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <Gauge size={16} />
+                </div>
+                <input
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10'
+                  placeholder='VD: LOW, MEDIUM, HIGH'
+                  value={form.severityThreshold || ''}
+                  onChange={(e) => setForm((p: any) => ({ ...p, severityThreshold: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            {/* Row 3 */}
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Bắt đầu giờ yên lặng</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <Clock size={16} />
+                </div>
+                <input
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10'
+                  placeholder='HH:mm, ví dụ 22:00'
+                  value={form.quietHoursStart || ''}
+                  onChange={(e) => setForm((p: any) => ({ ...p, quietHoursStart: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Kết thúc giờ yên lặng</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <Clock size={16} />
+                </div>
+                <input
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10'
+                  placeholder='HH:mm, ví dụ 07:00'
+                  value={form.quietHoursEnd || ''}
+                  onChange={(e) => setForm((p: any) => ({ ...p, quietHoursEnd: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className='space-y-2'>
+              <label className='text-sm font-semibold text-slate-700'>Múi giờ</label>
+              <div className='relative'>
+                <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400'>
+                  <Globe size={16} />
+                </div>
+                <select
+                  className='flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 pl-10 appearance-none'
+                  value={form.timezone || ''}
+                  onChange={(e) => setForm((p: any) => ({ ...p, timezone: e.target.value }))}
+                >
+                  <option value='Asia/Ho_Chi_Minh'>Asia/Ho_Chi_Minh</option>
+                  <option value='UTC'>UTC</option>
+                </select>
+                <div className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400'>
+                  <ChevronDown size={16} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className='mt-8 flex items-center justify-between border-t border-slate-100 pt-6'>
+            <button
+              className='flex items-center gap-2 rounded-md border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-slate-50'
+              onClick={() => void notificationPreferenceApi.resolve(form)}
+            >
+              <Filter size={16} />
+              Phân giải
+            </button>
+            <button
+              className='flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700'
+              onClick={() => void save()}
+            >
+              <Save size={16} />
+              Lưu cấu hình
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className='flex flex-col items-center justify-center rounded-xl border border-dashed border-blue-200 bg-blue-50/30 py-16'>
+          <div className='mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-500'>
+            <Inbox size={28} />
+          </div>
+          <h3 className='text-base font-bold text-slate-900'>Không có cấu hình thông báo</h3>
+          <p className='mt-1 text-sm text-slate-500'>Không tìm thấy dữ liệu phù hợp với bộ lọc.</p>
+          <button
+            className='mt-6 flex items-center gap-2 rounded-md border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50'
             onClick={() => {
               setEditing({});
               setForm(INITIAL_FORM);
             }}
           >
-            {t('actions.create')}
-          </AppButton>
-        }
-      />
-
-      <div data-testid='notification-preference-form' className='rounded border p-3 grid grid-cols-1 md:grid-cols-3 gap-3'>
-        <AppInput placeholder={t('admin:notifications.preferences.form.userId')} value={form.userId || ''} onChange={(e) => setForm((p: any) => ({ ...p, userId: e.target.value }))} />
-        <AppInput placeholder={t('admin:notifications.preferences.form.eventType')} value={form.eventType || ''} onChange={(e) => setForm((p: any) => ({ ...p, eventType: e.target.value }))} />
-        <AppInput placeholder={t('admin:notifications.preferences.form.channel')} value={form.channel || ''} onChange={(e) => setForm((p: any) => ({ ...p, channel: e.target.value }))} />
-        <AppSelect options={branchOptions} value={form.branchId || '__NONE__'} onValueChange={(v) => setForm((p: any) => ({ ...p, branchId: v }))} />
-        <AppSelect options={warehouseOptions} value={form.warehouseId || '__NONE__'} onValueChange={(v) => setForm((p: any) => ({ ...p, warehouseId: v }))} />
-        <AppInput placeholder={t('admin:notifications.preferences.form.severityThreshold')} value={form.severityThreshold || ''} onChange={(e) => setForm((p: any) => ({ ...p, severityThreshold: e.target.value }))} />
-        <AppInput placeholder={t('admin:notifications.preferences.form.quietHoursStart')} value={form.quietHoursStart || ''} onChange={(e) => setForm((p: any) => ({ ...p, quietHoursStart: e.target.value }))} />
-        <AppInput placeholder={t('admin:notifications.preferences.form.quietHoursEnd')} value={form.quietHoursEnd || ''} onChange={(e) => setForm((p: any) => ({ ...p, quietHoursEnd: e.target.value }))} />
-        <AppInput placeholder={t('admin:notifications.preferences.form.timezone')} value={form.timezone || ''} onChange={(e) => setForm((p: any) => ({ ...p, timezone: e.target.value }))} />
-        <AppButton onClick={() => void save()}>{t('actions.save')}</AppButton>
-        <AppButton data-testid='notification-preference-resolve-button' variant='outline' onClick={() => void notificationPreferenceApi.resolve(form)}>
-          {t('admin:notifications.preferences.resolve')}
-        </AppButton>
-      </div>
-
-      {rows.length === 0 ? (
-        <EmptyState title={t('admin:notifications.preferences.empty')} />
+            <Plus size={16} />
+            Tạo cấu hình mới
+          </button>
+        </div>
       ) : (
         <>
           <AppTable<any> tableTestId='notification-preference-table' columns={cols} data={rows} rowKey={(r) => r.id} />

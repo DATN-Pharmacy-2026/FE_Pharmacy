@@ -8,7 +8,6 @@ import {
   AppButton,
   AppCard,
   AppInput,
-  AppPageHeader,
   AppPagination,
   AppSelect,
   AppTable,
@@ -385,10 +384,6 @@ const InventoryPage: React.FC = () => {
 
   return (
     <div data-testid='admin-inventory-page' className='space-y-5'>
-      <AppPageHeader
-        title={t('admin:inventory.title')}
-        description={t('admin:inventory.description')}
-      />
 
       <AppCard noPadding>
         <div className='p-4'>

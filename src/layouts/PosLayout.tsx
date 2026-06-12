@@ -32,10 +32,10 @@ const PosLayout: React.FC = () => {
 
   const navItems: PosNavItem[] = [
     {
-      path: ROUTE_PATHS.POS_DASHBOARD,
+      path: ROUTE_PATHS.POS_SHIFT,
       label: 'Tổng quan',
-      testId: 'pos-menu-item-dashboard',
-      icon: LayoutDashboard,
+      testId: 'pos-menu-item-shift',
+      icon: BarChart3,
     },
     {
       path: ROUTE_PATHS.POS_SELECT_BRANCH,
@@ -60,12 +60,6 @@ const PosLayout: React.FC = () => {
       label: 'Tồn kho / Tra cứu thuốc',
       testId: 'pos-menu-item-inventory',
       icon: PackageSearch,
-    },
-    {
-      path: ROUTE_PATHS.POS_SHIFT,
-      label: 'Ca bán hàng',
-      testId: 'pos-menu-item-shift',
-      icon: BarChart3,
     },
   ];
 

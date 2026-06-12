@@ -8,7 +8,21 @@
     "switchBranch": "Đổi chi nhánh",
     "shift": "Bán hàng POS",
     "receipts": "Hóa đơn",
-    "orders": "Ca bán hàng"
+    "orders": "Tổng quan"
+  },
+  "selectBranch": {
+    "title": "Chọn chi nhánh và kho",
+    "subtitle": "Vui lòng chọn chi nhánh và kho làm việc trước khi bắt đầu bán hàng.",
+    "setupTitle": "Thiết lập điểm bán",
+    "setupDesc": "Thông tin này dùng để xác định tồn kho và ghi nhận doanh thu POS.",
+    "branchLabel": "Chi nhánh",
+    "warehouseLabel": "Kho",
+    "noBranch": "Không có chi nhánh được phân quyền.",
+    "noWarehouse": "Không có kho phù hợp với chi nhánh đã chọn.",
+    "statusLabel": "Trạng thái:",
+    "statusReady": "Sẵn sàng bán hàng",
+    "startSale": "Bắt đầu bán hàng",
+    "supportHint": "Nếu bạn cần hỗ trợ, vui lòng liên hệ bộ phận kỹ thuật."
   },
   "sale": {
     "title": "Bán hàng POS",

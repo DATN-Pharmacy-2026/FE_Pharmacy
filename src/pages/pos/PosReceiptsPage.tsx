@@ -170,12 +170,7 @@ const PosReceiptsPage: React.FC = () => {
 
   return (
     <div data-testid='pos-receipts-page' className='pos-receipts-page'>
-      <div className='pos-receipts-toolbar'>
-        <button className='pos-receipts-toolbar-btn'>Tạo phiếu</button>
-        <button className='pos-receipts-toolbar-btn'>Nhập hàng</button>
-        <button className='pos-receipts-toolbar-btn'>Bán hàng</button>
-        <button className='pos-receipts-toolbar-btn'>Báo cáo</button>
-      </div>
+
 
       <div className='pos-receipts-layout'>
         <aside className='pos-receipts-filters'>

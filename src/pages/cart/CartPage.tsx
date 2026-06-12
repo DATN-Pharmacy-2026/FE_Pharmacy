@@ -10,6 +10,7 @@ import { useCartState } from '@stores/cart.store';
 import { PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
 import { prescriptionService } from '@services/public/prescription.service';
 import { useSeo } from '@hooks/useSeo';
+import { ShoppingCart, ChevronLeft, Trash2, Info, Ticket, Lock, Package, Home } from 'lucide-react';
 
 const CartPage: React.FC = () => {
   useSeo('Giỏ hàng | PharmPlus', 'Quản lý giỏ hàng và kiểm tra điều kiện đặt hàng.');
@@ -95,7 +96,7 @@ const CartPage: React.FC = () => {
 
   if (unsupported) {
     return (
-      <div data-testid='public-cart-page' className='space-y-4'>
+      <div data-testid='public-cart-page' className='mx-auto max-w-[1200px] px-4 py-8 space-y-4'>
         <h1 className='text-2xl font-bold'>Giỏ hàng</h1>
         <EmptyState title='Giỏ hàng chưa hỗ trợ trong demo' description='Backend cart endpoint chưa sẵn sàng.' />
       </div>
@@ -105,158 +106,217 @@ const CartPage: React.FC = () => {
   if (error) return <ErrorState title='Lỗi giỏ hàng' message={error} retry={loadCart} />;
 
   return (
-    <div data-testid='public-cart-page' className='public-cart-page'>
-      <div className='flex items-center justify-between'>
-        <h1 className='text-2xl font-bold'>Giỏ hàng</h1>
-        <AppButton
-          data-testid='cart-clear-button'
-          variant='outline'
-          className='public-cart-clear-btn'
-          onClick={() => setConfirmClear(true)}
-          disabled={items.length === 0}
-        >
-          Xóa tất cả
-        </AppButton>
-      </div>
+    <div className='bg-[#F8FAFC] min-h-[calc(100vh-64px)] w-full'>
+      <div data-testid='public-cart-page' className='mx-auto max-w-[1200px] px-4 py-6'>
+        
+        {items.length === 0 ? (
+          <EmptyState title='Giỏ hàng đang trống.' description='Hãy thêm sản phẩm từ trang sản phẩm.' action={<Link to={ROUTE_PATHS.PRODUCTS}><AppButton>Tiếp tục mua</AppButton></Link>} />
+        ) : (
+          <div className='flex flex-col lg:flex-row gap-6'>
+            
+            {/* Left Column: Cart Items */}
+            <div className='flex-1 flex flex-col gap-4'>
+              <div className='rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm'>
+                <div className='divide-y divide-slate-100'>
+                  {items.map((item) => {
+                    const line = item.lineTotal ?? item.unitPrice * item.quantity;
+                    const imageUrl = (item.product as any)?.imageUrl || (item as any)?.imageUrl;
+                    
+                    return (
+                      <div key={item.id} data-testid='cart-item' className='p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 hover:bg-slate-50 transition-colors'>
+                        {/* Image */}
+                        <div className='flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-[#F8FBFF] p-2'>
+                          {imageUrl ? (
+                            <img src={imageUrl} alt={item.productName || item.product?.name} className='h-full w-full object-contain mix-blend-multiply' />
+                          ) : (
+                            <Package size={32} className="text-slate-300" />
+                          )}
+                        </div>
 
-      {items.length === 0 ? (
-        <EmptyState title='Giỏ hàng đang trống.' description='Hãy thêm sản phẩm từ trang sản phẩm.' action={<Link to={ROUTE_PATHS.PRODUCTS}><AppButton>Tiếp tục mua</AppButton></Link>} />
-      ) : (
-        <div className='public-cart-layout'>
-          <section className='public-cart-items'>
-            <div className='border-b border-slate-200 px-3 py-3 text-xs text-slate-600'>
-              Kiểm tra lại thông tin thuốc, liều dùng và chi nhánh nhận hàng trước khi thanh toán.
-            </div>
-            <div data-testid='cart-items'>
-              {items.map((item) => {
-                const line = item.lineTotal ?? item.unitPrice * item.quantity;
-                return (
-                  <div key={item.id} data-testid='cart-item' className='public-cart-item'>
-                    <div className='public-cart-item-thumb' />
+                        {/* Info */}
+                        <div className='flex-1 min-w-0 pr-4'>
+                          <h3 className='font-bold text-slate-900 leading-tight mb-1 line-clamp-2'>{item.productName || item.product?.name || 'Sản phẩm'}</h3>
+                          <p className='text-xs text-slate-500 mb-2'>{item.sku || item.product?.sku || 'SKU-UNKNOWN'}</p>
+                          
+                          <p className='font-bold text-slate-900'>{formatCurrencyVnd(item.unitPrice)}</p>
+                        </div>
+
+                        {/* Controls Area */}
+                        <div className='flex w-full sm:w-auto items-center justify-between sm:justify-end gap-4 sm:gap-6 shrink-0'>
+                          {/* Stepper */}
+                          <div className='flex h-10 items-center rounded-lg border border-slate-200 bg-white shadow-sm shrink-0' style={{ width: '120px' }}>
+                            <button className='flex h-full w-10 shrink-0 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-[#0B5FFF] transition-colors rounded-l-lg' onClick={() => void updateQty(item.id, item.quantity - 1)}>-</button>
+                            <input
+                              data-testid='cart-quantity-input'
+                              className='h-full flex-1 border-x border-slate-200 text-center text-sm font-semibold text-slate-900 outline-none min-w-0 bg-transparent'
+                              type='text'
+                              inputMode='numeric'
+                              value={quantityDrafts[item.id] ?? String(item.quantity)}
+                              onFocus={(event) => event.currentTarget.select()}
+                              onChange={(event) => {
+                                const value = event.target.value;
+                                if (value === '' || /^\d+$/.test(value)) {
+                                  setQuantityDrafts((current) => ({ ...current, [item.id]: value }));
+                                }
+                              }}
+                              onBlur={(event) => {
+                                const quantity = Number(event.currentTarget.value);
+                                if (quantity > 0 && quantity !== item.quantity) {
+                                  void updateQty(item.id, quantity);
+                                } else {
+                                  setQuantityDrafts((current) => ({ ...current, [item.id]: String(item.quantity) }));
+                                }
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter') event.currentTarget.blur();
+                              }}
+                            />
+                            <button className='flex h-full w-10 shrink-0 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-[#0B5FFF] transition-colors rounded-r-lg' onClick={() => void updateQty(item.id, item.quantity + 1)}>+</button>
+                          </div>
+
+                          {/* Total Price & Delete */}
+                          <div className='flex items-center gap-6 shrink-0'>
+                            <div className='w-28 text-right'>
+                              <p className='font-bold text-[#0B5FFF] text-base'>{formatCurrencyVnd(line)}</p>
+                            </div>
+                            <button className='text-slate-400 hover:text-red-500 transition-colors p-2 -mr-2 rounded-full hover:bg-red-50' onClick={() => removeItem(item.id)}>
+                              <Trash2 size={20} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bottom Actions */}
+                <div className='flex items-center justify-between border-t border-slate-200 p-5 bg-white'>
+                  <Link to={ROUTE_PATHS.PRODUCTS} className='flex items-center gap-2 rounded-lg border border-[#0B5FFF] px-5 py-2 text-sm font-semibold text-[#0B5FFF] transition-colors hover:bg-blue-50'>
+                    <ChevronLeft size={18} /> Tiếp tục mua sắm
+                  </Link>
+                  <button className='flex items-center gap-2 text-sm font-medium text-red-500 transition-colors hover:text-red-600' onClick={() => setConfirmClear(true)}>
+                    Xóa tất cả <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+              
+              {requiresPrescription && (
+                <div data-testid='cart-prescription-warning' className='rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm'>
+                  <div className='mb-3 flex items-start gap-3'>
+                    <Info size={24} className='shrink-0 text-amber-600'/>
                     <div>
-                      <div className='public-cart-item-title'>{item.productName || item.product?.name || 'Sản phẩm'}</div>
-                      <div className='public-cart-item-meta'>{item.sku || item.product?.sku || ''}</div>
-                      <div className='mt-1 flex flex-wrap gap-2'>
-                        <span className='stock-status stock-status--low-stock'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</span>
-                        {item.product?.requiresPrescription && (
-                          <span className='stock-status stock-status--prescription-required'>Can toa thuoc</span>
-                        )}
-                      </div>
-                      <div className='public-cart-item-controls'>
-                        <span className='text-sm font-semibold text-slate-800'>{formatCurrencyVnd(line)}</span>
-                        <input
-                          data-testid='cart-quantity-input'
-                          className='public-qty-control rounded border px-2 py-1'
-                          type='number'
-                          min={1}
-                          step={1}
-                          inputMode='numeric'
-                          value={quantityDrafts[item.id] ?? String(item.quantity)}
-                          onFocus={(event) => event.currentTarget.select()}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            if (value === '' || /^\d+$/.test(value)) {
-                              setQuantityDrafts((current) => ({ ...current, [item.id]: value }));
-                            }
-                          }}
-                          onBlur={(event) => {
-                            const quantity = Number(event.currentTarget.value);
-                            if (quantity !== item.quantity) {
-                              void updateQty(item.id, quantity);
-                            } else {
-                              setQuantityDrafts((current) => ({ ...current, [item.id]: String(item.quantity) }));
-                            }
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') event.currentTarget.blur();
-                          }}
-                        />
-                        <button data-testid='cart-remove-button' className='public-remove-btn' onClick={() => removeItem(item.id)}>Xóa</button>
-                      </div>
+                      <h3 className='font-bold text-amber-800'>Giỏ hàng có thuốc kê đơn</h3>
+                      <p className='text-sm text-amber-700 mt-1'>Vui lòng tải toa thuốc hợp lệ trước khi đặt hàng để dược sĩ kiểm duyệt.</p>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <aside className='public-cart-summary'>
-            <div data-testid='cart-total' className='font-bold text-lg'>Tổng: {formatCurrencyVnd(total)}</div>
-            <div className='public-cart-voucher'>
-              <input
-                data-testid='cart-voucher-input'
-                value={voucherCode}
-                onChange={(e) => setVoucherCode(e.target.value)}
-                placeholder='Nhập mã voucher'
-              />
-              <AppButton
-                data-testid='cart-apply-voucher-button'
-                variant='outline'
-                className='public-cart-apply-btn'
-                onClick={() => push('Voucher se duoc ap dung o buoc checkout.', 'info')}
-              >
-                Áp dụng
-              </AppButton>
-            </div>
-            <div className='mt-3'>
-              <Link
-                to={ROUTE_PATHS.CHECKOUT}
-                data-testid='checkout-button'
-                aria-disabled={items.length === 0 || missingPrescription}
-                className={`public-cart-checkout-btn ${items.length === 0 || missingPrescription ? 'is-disabled' : ''}`}
-                onClick={(e) => {
-                  if (items.length === 0 || missingPrescription) e.preventDefault();
-                }}
-              >
-                Thanh toán
-              </Link>
-            </div>
-
-            {requiresPrescription && (
-              <div data-testid='cart-prescription-warning' className='alert alert--warning mt-3 space-y-2'>
-                <p>Giỏ hàng có thuốc kê đơn. Vui lòng tải toa thuốc trước khi đặt hàng.</p>
-                <input
-                  data-testid='cart-prescription-upload-input'
-                  type='file'
-                  accept='image/*'
-                  multiple
-                  onChange={(e) => {
-                    if (e.target.files?.length) setPrescriptionDraft(prescriptionService.addDraftFiles(e.target.files));
-                  }}
-                />
-                {prescriptionDraft.length > 0 && (
-                  <div className='space-y-1 text-xs'>
-                    {prescriptionDraft.map((item) => (
-                      <div key={item.id} className='flex items-center justify-between'>
-                        <span>{item.name}</span>
-                        <button
-                          type='button'
-                          className='btn btn--ghost text-red-600'
-                          onClick={() => setPrescriptionDraft(prescriptionService.removeDraftFile(item.id))}
-                        >
-                          Xóa
-                        </button>
+                  <div className='ml-9'>
+                    <input
+                      data-testid='cart-prescription-upload-input'
+                      type='file'
+                      accept='image/*'
+                      multiple
+                      className='block w-full text-sm text-slate-500 file:mr-4 file:rounded-lg file:border-0 file:bg-amber-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-amber-700 hover:file:bg-amber-200'
+                      onChange={(e) => {
+                        if (e.target.files?.length) setPrescriptionDraft(prescriptionService.addDraftFiles(e.target.files));
+                      }}
+                    />
+                    {prescriptionDraft.length > 0 && (
+                      <div className='mt-3 space-y-2 text-sm'>
+                        {prescriptionDraft.map((item) => (
+                          <div key={item.id} className='flex items-center justify-between rounded-lg bg-white/60 p-2 border border-amber-100'>
+                            <span className='font-medium text-amber-900 truncate pr-4'>{item.name}</span>
+                            <button
+                              type='button'
+                              className='text-red-500 hover:text-red-600 font-medium shrink-0'
+                              onClick={() => setPrescriptionDraft(prescriptionService.removeDraftFile(item.id))}
+                            >
+                              Xóa
+                            </button>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
-                )}
-              </div>
-            )}
-            <div data-testid='cart-inventory-warning' className='alert alert--warning mt-2'>{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</div>
-          </aside>
-        </div>
-      )}
+                </div>
+              )}
+            </div>
 
-      <ConfirmDialog
-        isOpen={confirmClear}
-        onClose={() => setConfirmClear(false)}
-        onConfirm={async () => { await clearCart(); setConfirmClear(false); }}
-        title='Xác nhận xóa giỏ hàng?'
-        description='Thao tac nay khong the hoan tac.'
-        cancelText='Hủy'
-        confirmText='Xac nhan'
-        variant='danger'
-      />
+            {/* Right Column: Order Summary */}
+            <div className='w-full lg:w-[380px] shrink-0'>
+              <div className='sticky top-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm'>
+                <h2 className='mb-5 text-lg font-bold text-slate-900'>Tóm tắt đơn hàng</h2>
+                
+                <div className='mb-5 space-y-4 text-sm text-slate-600'>
+                  <div className='flex justify-between'>
+                    <span>Tạm tính ({items.length} sản phẩm)</span>
+                    <span className='font-bold text-slate-900'>{formatCurrencyVnd(total)}</span>
+                  </div>
+                  <div className='flex justify-between'>
+                    <span>Giảm giá</span>
+                    <span className='font-bold text-slate-900'>0 đ</span>
+                  </div>
+                  <div className='flex justify-between items-center'>
+                    <span className='flex items-center gap-1.5'>Phí vận chuyển <Info size={14} className='text-slate-400' /></span>
+                    <span className='font-bold text-slate-900'>0 đ</span>
+                  </div>
+                </div>
+
+                <div className='mb-5 border-t border-slate-100 pt-5'>
+                  <div className='flex items-end justify-between'>
+                    <div>
+                      <div className='mb-1 font-bold text-slate-900'>Tổng thanh toán</div>
+                      <div className='text-[11px] text-slate-500'>(Đã bao gồm VAT nếu có)</div>
+                    </div>
+                    <div className='text-2xl font-bold text-[#0B5FFF]'>{formatCurrencyVnd(total)}</div>
+                  </div>
+                </div>
+
+                <div className='mb-5 flex gap-2'>
+                  <div className='flex h-11 flex-1 items-center rounded-lg border border-slate-200 bg-white px-3 focus-within:border-[#0B5FFF] transition-colors'>
+                    <Ticket size={20} className='mr-2 shrink-0 text-[#0B5FFF]' />
+                    <input
+                      className='h-full w-full bg-transparent text-sm outline-none placeholder:text-slate-400'
+                      placeholder='Nhập mã voucher'
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    className='h-11 whitespace-nowrap rounded-lg border border-[#0B5FFF] px-5 text-sm font-semibold text-[#0B5FFF] transition-colors hover:bg-blue-50'
+                    onClick={() => push('Voucher sẽ được áp dụng ở bước checkout.', 'info')}
+                  >
+                    Áp dụng
+                  </button>
+                </div>
+
+                <Link
+                  to={ROUTE_PATHS.CHECKOUT}
+                  className={`flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#0B5FFF] font-bold !text-white transition-colors hover:bg-[#0847C4] ${
+                    items.length === 0 || missingPrescription ? 'pointer-events-none opacity-50' : 'shadow-md shadow-blue-500/20'
+                  }`}
+                  onClick={(e) => {
+                    if (items.length === 0 || missingPrescription) e.preventDefault();
+                  }}
+                >
+                  <Lock size={18} /> Thanh toán
+                </Link>
+              </div>
+            </div>
+            
+          </div>
+        )}
+
+        <ConfirmDialog
+          isOpen={confirmClear}
+          onClose={() => setConfirmClear(false)}
+          onConfirm={async () => { await clearCart(); setConfirmClear(false); }}
+          title='Xác nhận xóa giỏ hàng?'
+          description='Tất cả sản phẩm trong giỏ sẽ bị xóa và thao tác này không thể hoàn tác.'
+          cancelText='Hủy'
+          confirmText='Xóa tất cả'
+          variant='danger'
+        />
+      </div>
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { chatbotService, type ChatbotSource } from '@services/public/chatbot.ser
 
 type ChatRole = 'bot' | 'user';
 type ChatMessage = { id: string; role: ChatRole; text: string; sources?: ChatbotSource[] };
+const showSources = false;
 
 const BOT_WELCOME =
   'Xin chào, tôi là trợ lý PharmaPlus. Bạn cần tìm thuốc, kiểm tra đơn hàng hay tư vấn giao hàng?';
@@ -102,7 +103,7 @@ const OnlineChatbot: React.FC = () => {
             {messages.map((message) => (
               <div key={message.id} className="online-chatbot-message">
                 <div className={`online-chatbot-bubble ${message.role === 'user' ? 'is-user' : 'is-bot'}`}>{message.text}</div>
-                {message.role === 'bot' && message.sources?.length ? (
+                {message.role === 'bot' && showSources && message.sources?.length ? (
                   <div className="online-chatbot-sources">
                     {message.sources.map((source) => (
                       <div key={source.id} className="online-chatbot-source-item">

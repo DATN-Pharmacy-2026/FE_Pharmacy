@@ -15,12 +15,14 @@ interface Props {
   message: ChatMessageItem;
 }
 
+const showSources = false;
+
 const ChatMessage: React.FC<Props> = ({ message }) => {
   const isUser = message.role === 'user';
   return (
     <div className="online-chatbot-message">
       <div className={`online-chatbot-bubble ${isUser ? 'is-user' : 'is-bot'}`}>{message.content}</div>
-      {!isUser && message.sources?.length ? (
+      {!isUser && showSources && message.sources?.length ? (
         <div className="online-chatbot-sources">
           {message.sources.map((source, idx) => (
             <div key={`${source.source}-${idx}`} className="online-chatbot-source-item">

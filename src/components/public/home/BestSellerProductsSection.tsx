@@ -28,7 +28,7 @@ const BestSellerProductsSection: React.FC<BestSellerProductsSectionProps> = ({
   }
 
   return (
-    <section id="promotions" className="mx-auto max-w-[1200px] px-4 md:px-6 mb-8">
+    <section id="promotions" className="mx-auto w-full max-w-[1200px] px-4 md:px-6 mb-8">
       <div className="rounded-[24px] bg-[#EAF3FF] p-6 md:p-8">
         <div className="mb-6 flex items-end justify-between">
           <h2 className="text-2xl font-bold text-[#0F172A]">

@@ -28,7 +28,7 @@ const FeaturedProductsSection: React.FC<FeaturedProductsSectionProps> = ({
   }
 
   return (
-    <section id="products" className="mx-auto max-w-[1200px] px-4 md:px-6 mb-8">
+    <section id="products" className="mx-auto w-full max-w-[1200px] px-4 md:px-6 mb-8">
       <div className="mb-6 flex items-end justify-between">
         <h2 className="text-2xl font-bold text-[#0F172A]">
           {t('publicHome.sections.featuredProducts', { defaultValue: 'Sản phẩm nổi bật' })}

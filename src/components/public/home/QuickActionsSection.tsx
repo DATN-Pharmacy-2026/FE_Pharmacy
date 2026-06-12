@@ -53,7 +53,7 @@ const QuickActionsSection: React.FC = () => {
   ];
 
   return (
-    <section className="mx-auto max-w-[1200px] px-4 md:px-6 mb-8">
+    <section className="mx-auto w-full max-w-[1200px] px-4 md:px-6 mb-8">
       <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
         {actions.map((action, index) => (
           <div key={index} className="flex-none min-w-[200px] lg:min-w-0 lg:w-auto lg:flex-1">

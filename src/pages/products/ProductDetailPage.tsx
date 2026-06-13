@@ -123,6 +123,8 @@ const ProductDetailPage: React.FC = () => {
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [isCartBusy, setIsCartBusy] = useState(false);
   const [cartMessage, setCartMessage] = useState<string | null>(null);
   const [relatedItems, setRelatedItems] = useState<Product[]>([]);
@@ -146,10 +148,13 @@ const ProductDetailPage: React.FC = () => {
 
   useEffect(() => {
     if (!id) return;
+    let active = true;
     const run = async () => {
       try {
         setIsLoading(true);
+        setLoadError(null);
         const data = await catalogService.getProduct(id);
+        if (!active) return;
         if (data.status !== 'ACTIVE') {
           navigate(ROUTE_PATHS.PRODUCTS, { replace: true });
           return;
@@ -158,13 +163,20 @@ const ProductDetailPage: React.FC = () => {
         setInWishlist(wishlistService.has(data.id));
         setReviews(reviewService.list(data.id));
       } catch {
-        navigate(ROUTE_PATHS.PRODUCTS);
+        if (!active) return;
+        setProduct(null);
+        setRelatedItems([]);
+        setAvailability(null);
+        setLoadError('Không thể tải chi tiết sản phẩm. Vui lòng thử lại.');
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
     void run();
-  }, [id, navigate]);
+    return () => {
+      active = false;
+    };
+  }, [id, navigate, retryKey]);
 
   useEffect(() => {
     if (!product) return;
@@ -187,19 +199,24 @@ const ProductDetailPage: React.FC = () => {
   }, [product]);
 
   useEffect(() => {
+    let active = true;
     const run = async () => {
       try {
         const branchItems = await availabilityService.listBranches(selectedRegion || 'all');
+        if (!active) return;
         setBranches(branchItems);
         if (!selectedBranchId && branchItems.length > 0) {
           setSelectedBranchId(branchItems[0].id);
         }
       } catch {
-        setBranches([]);
+        if (active) setBranches([]);
       }
     };
     void run();
-  }, [selectedRegion, selectedBranchId, setSelectedBranchId]);
+    return () => {
+      active = false;
+    };
+  }, [selectedRegion, setSelectedBranchId]);
 
   useEffect(() => {
     if (!product || !selectedBranchId) {
@@ -231,6 +248,21 @@ const ProductDetailPage: React.FC = () => {
   const ratingSummary = useMemo(() => (product ? reviewService.summary(product.id) : { avg: 0, count: 0 }), [product, reviews]);
 
   if (isLoading || !product) {
+    if (loadError) {
+      return (
+        <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 p-12 text-center">
+          <p className="text-sm text-slate-600">{loadError}</p>
+          <div className="flex items-center gap-3">
+            <AppButton type="button" variant="outline" onClick={() => setRetryKey((prev) => prev + 1)}>
+              Thử lại
+            </AppButton>
+            <Link to={ROUTE_PATHS.PRODUCTS} className="text-sm font-semibold text-[#0B5FFF]">
+              Quay lại danh sách
+            </Link>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="p-12 text-center">
         <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-blue-600" />

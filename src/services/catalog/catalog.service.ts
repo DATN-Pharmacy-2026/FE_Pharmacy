@@ -20,6 +20,37 @@ const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
   .replace(/\/api\/?$/, '')
   .replace(/\/+$/, '');
 
+const normalizeCatalogImageUrl = (url?: string): string | undefined => {
+  if (!url) return url;
+  if (url.startsWith('/api/uploads/')) return url;
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin === API_ORIGIN && parsed.pathname.startsWith('/api/uploads/')) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    return url;
+  }
+
+  return url;
+};
+
+const normalizeProductImages = <T extends Product>(product: T): T => ({
+  ...product,
+  images: product.images?.map((image) => ({
+    ...image,
+    url: normalizeCatalogImageUrl(image.url) || image.url,
+  })),
+});
+
+const normalizePaginatedProducts = (
+  payload: PaginatedResponse<Product>,
+): PaginatedResponse<Product> => ({
+  ...payload,
+  items: payload.items.map(normalizeProductImages),
+});
+
 const readFileAsDataUrl = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -81,27 +112,27 @@ export const catalogService = {
 
   getProducts: async (params?: QueryProductsParams): Promise<PaginatedResponse<Product>> => {
     const response = await apiClient.get<PaginatedResponse<Product>>('/products', { params });
-    return unwrapPaginatedResponse<Product>(response.data);
+    return normalizePaginatedProducts(unwrapPaginatedResponse<Product>(response.data));
   },
 
   getProduct: async (id: string): Promise<Product> => {
     const response = await apiClient.get<Product>(`/products/${id}`);
-    return unwrapResponse<Product>(response.data);
+    return normalizeProductImages(unwrapResponse<Product>(response.data));
   },
 
   getProductBySku: async (sku: string): Promise<Product> => {
     const response = await apiClient.get<Product>(`/products/sku/${sku}`);
-    return unwrapResponse<Product>(response.data);
+    return normalizeProductImages(unwrapResponse<Product>(response.data));
   },
 
   getProductByBarcode: async (barcode: string): Promise<Product> => {
     const response = await apiClient.get<Product>(`/products/barcode/${barcode}`);
-    return unwrapResponse<Product>(response.data);
+    return normalizeProductImages(unwrapResponse<Product>(response.data));
   },
 
   getProductBySlug: async (slug: string): Promise<Product> => {
     const response = await apiClient.get<Product>(`/products/slug/${slug}`);
-    return unwrapResponse<Product>(response.data);
+    return normalizeProductImages(unwrapResponse<Product>(response.data));
   },
 
   createProduct: async (payload: CreateProductPayload): Promise<Product> => {
@@ -117,17 +148,21 @@ export const catalogService = {
       data,
     });
     const uploaded = unwrapResponse<{ url: string }>(response.data);
-    return uploaded.url.startsWith('http') ? uploaded.url : `${API_ORIGIN}${uploaded.url}`;
+    return normalizeCatalogImageUrl(uploaded.url) || uploaded.url;
   },
 
   addProductImage: async (productId: string, payload: CreateProductImagePayload): Promise<ProductImage> => {
     const response = await apiClient.post<ProductImage>(`/products/${productId}/images`, payload);
-    return unwrapResponse<ProductImage>(response.data);
+    const image = unwrapResponse<ProductImage>(response.data);
+    return {
+      ...image,
+      url: normalizeCatalogImageUrl(image.url) || image.url,
+    };
   },
 
   updateProduct: async (id: string, payload: UpdateProductPayload): Promise<Product> => {
     const response = await apiClient.patch<Product>(`/products/${id}`, payload);
-    return unwrapResponse<Product>(response.data);
+    return normalizeProductImages(unwrapResponse<Product>(response.data));
   },
 
   deleteProduct: async (id: string): Promise<void> => {

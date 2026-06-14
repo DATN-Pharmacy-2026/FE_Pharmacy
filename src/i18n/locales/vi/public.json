@@ -327,7 +327,8 @@
     "sections": {
       "customerInfo": "Thông tin khách hàng",
       "fulfillment": "Phương thức giao nhận",
-      "paymentMethod": "Phương thức thanh toán"
+      "paymentMethod": "Phương thức thanh toán",
+      "shippingAddress": "Địa chỉ giao hàng"
     },
     "placeholders": {
       "customerName": "Tên khách hàng",

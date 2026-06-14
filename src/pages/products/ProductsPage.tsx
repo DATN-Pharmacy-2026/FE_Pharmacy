@@ -165,11 +165,6 @@ const ProductsPage: React.FC = () => {
         }
       />
 
-      {!isAdminPage && (
-        <div className="public-breadcrumb">
-          {t('products.breadcrumb.home')} / {t('products.breadcrumb.products')} {isSearchMode ? `/ ${t('products.breadcrumb.search', { keyword: queryKeyword })}` : ''}
-        </div>
-      )}
 
       {/* Error State */}
       {error && !isLoading && (

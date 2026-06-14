@@ -74,13 +74,18 @@ const BatchesPage: React.FC = () => {
     const nextBatchNo = searchParams.get('batchNo') || '';
     const nextProductId = searchParams.get('productId') || '';
     const nextStatus = searchParams.get('status') || '__ALL__';
-    const nextExpiryFrom = searchParams.get('expiryDateFrom') || '';
+    let nextExpiryFrom = searchParams.get('expiryDateFrom') || '';
     let nextExpiryTo = searchParams.get('expiryDateTo') || '';
 
-    if (searchParams.get('expiryStatus') === 'EXPIRING_SOON' && !nextExpiryTo) {
-      const soonDate = new Date();
-      soonDate.setDate(soonDate.getDate() + 30);
-      nextExpiryTo = formatDateInput(soonDate);
+    if (searchParams.get('expiryStatus') === 'EXPIRING_SOON') {
+      if (!nextExpiryTo) {
+        const soonDate = new Date();
+        soonDate.setDate(soonDate.getDate() + 30);
+        nextExpiryTo = formatDateInput(soonDate);
+      }
+      if (!nextExpiryFrom) {
+        nextExpiryFrom = formatDateInput(new Date());
+      }
     }
 
     setBatchNo(nextBatchNo);
@@ -167,11 +172,6 @@ const BatchesPage: React.FC = () => {
 
   return (
     <div data-testid="admin-batches-page" className="space-y-5">
-      <AppPageHeader
-        title="Lô / Hạn dùng"
-        description="Theo dõi hạn sử dụng, thông tin lô hàng và cảnh báo hết hạn."
-      />
-
       {/* Filter Panel */}
       <AppCard noPadding>
         <div className="p-4">

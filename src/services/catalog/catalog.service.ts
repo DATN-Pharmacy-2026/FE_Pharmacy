@@ -22,18 +22,22 @@ const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
 
 const normalizeCatalogImageUrl = (url?: string): string | undefined => {
   if (!url) return url;
-  if (url.startsWith('/api/uploads/')) return url;
-
-  try {
-    const parsed = new URL(url);
-    if (parsed.origin === API_ORIGIN && parsed.pathname.startsWith('/api/uploads/')) {
-      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    }
-  } catch {
-    return url;
+  
+  let normalizedUrl = url;
+  
+  // Fix cases where the backend returns URL without /api prefix
+  if (normalizedUrl.startsWith('/uploads/')) {
+    normalizedUrl = `/api${normalizedUrl}`;
+  } else if (normalizedUrl.includes('/uploads/') && !normalizedUrl.includes('/api/uploads/')) {
+    normalizedUrl = normalizedUrl.replace('/uploads/', '/api/uploads/');
   }
 
-  return url;
+  // Prepend domain if it's a relative path
+  if (normalizedUrl.startsWith('/api/uploads/')) {
+    return `${API_ORIGIN}${normalizedUrl}`;
+  }
+  
+  return normalizedUrl;
 };
 
 const normalizeProductImages = <T extends Product>(product: T): T => ({

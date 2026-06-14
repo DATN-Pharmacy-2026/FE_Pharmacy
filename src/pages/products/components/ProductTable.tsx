@@ -15,6 +15,7 @@ import { useToast } from '@stores/toast.store';
 import { useCartState } from '@stores/cart.store';
 import { usePublicSession } from '@stores/public-session.store';
 import { availabilityService } from '@services/public/availability.service';
+import { getProductImageUrl } from '@services/catalog/catalog.utils';
 
 interface ProductTableProps {
   products: Product[];
@@ -68,12 +69,24 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
     {
       id: 'name',
       header: t('products.fields.name'),
-      cell: (item) => (
-        <div data-testid={isAdminPage ? 'product-card' : 'public-product-card'} className='min-w-[200px]'>
-          <div className='text-sm font-semibold text-foreground leading-snug'>{item.name}</div>
-          {item.category && <div className='text-xs text-muted-foreground mt-0.5'>{item.category.name}</div>}
-        </div>
-      ),
+      cell: (item) => {
+        const imageUrl = getProductImageUrl(item);
+        return (
+          <div data-testid={isAdminPage ? 'product-card' : 'public-product-card'} className='min-w-[200px] flex items-center gap-3'>
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg overflow-hidden border border-border bg-muted flex items-center justify-center">
+              {imageUrl ? (
+                <img src={imageUrl} alt={item.name} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-[10px] text-muted-foreground">No img</span>
+              )}
+            </div>
+            <div>
+              <div className='text-sm font-semibold text-foreground leading-snug'>{item.name}</div>
+              {item.category && <div className='text-xs text-muted-foreground mt-0.5'>{item.category.name}</div>}
+            </div>
+          </div>
+        );
+      },
     },
     {
       id: 'activeIngredient',

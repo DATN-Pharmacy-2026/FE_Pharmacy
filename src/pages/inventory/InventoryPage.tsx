@@ -145,24 +145,26 @@ const InventoryPage: React.FC = () => {
   const [batchQuery, setBatchQuery] = useState('');
   const [sortBy, setSortBy] = useState(SORT_BY_DEFAULT);
   const [hasAvailable, setHasAvailable] = useState(false);
+  const [stockStatus, setStockStatus] = useState('ALL');
 
   const [appliedProductQuery, setAppliedProductQuery] = useState('');
   const [appliedBatchQuery, setAppliedBatchQuery] = useState('');
   const [appliedSortBy, setAppliedSortBy] = useState('');
   const [appliedHasAvailable, setAppliedHasAvailable] = useState(false);
-  const [appliedStockStatus, setAppliedStockStatus] = useState('');
+  const [appliedStockStatus, setAppliedStockStatus] = useState('ALL');
 
   useEffect(() => {
     const nextProductQuery = searchParams.get('productId') || searchParams.get('q') || '';
     const nextBatchQuery = searchParams.get('batchCode') || '';
     const nextSortBy = searchParams.get('sortBy') || '';
     const nextHasAvailable = searchParams.get('hasAvailableQuantity') === 'true';
-    const nextStockStatus = searchParams.get('stockStatus') || '';
+    const nextStockStatus = searchParams.get('stockStatus') || 'ALL';
 
     setProductQuery(nextProductQuery);
     setBatchQuery(nextBatchQuery);
     setSortBy(nextSortBy || SORT_BY_DEFAULT);
     setHasAvailable(nextHasAvailable);
+    setStockStatus(nextStockStatus);
 
     setAppliedProductQuery(nextProductQuery);
     setAppliedBatchQuery(nextBatchQuery);
@@ -211,7 +213,7 @@ const InventoryPage: React.FC = () => {
       if (normalizedBatchQuery) params.batchCode = normalizedBatchQuery;
       if (appliedSortBy) params.sortBy = appliedSortBy;
       if (appliedHasAvailable) params.hasAvailableQuantity = true;
-      if (appliedStockStatus) params.stockStatus = appliedStockStatus;
+      if (appliedStockStatus && appliedStockStatus !== 'ALL') params.stockStatus = appliedStockStatus;
 
       if (import.meta.env.DEV) {
         console.log('[InventoryPage] GET /inventory params:', params);
@@ -296,7 +298,7 @@ const InventoryPage: React.FC = () => {
     setAppliedBatchQuery(batchQuery);
     setAppliedSortBy(sortBy === SORT_BY_DEFAULT ? '' : sortBy);
     setAppliedHasAvailable(hasAvailable);
-    setAppliedStockStatus('');
+    setAppliedStockStatus(stockStatus);
     setPage(1);
   };
 
@@ -305,11 +307,12 @@ const InventoryPage: React.FC = () => {
     setBatchQuery('');
     setSortBy(SORT_BY_DEFAULT);
     setHasAvailable(false);
+    setStockStatus('ALL');
     setAppliedProductQuery('');
     setAppliedBatchQuery('');
     setAppliedSortBy('');
     setAppliedHasAvailable(false);
-    setAppliedStockStatus('');
+    setAppliedStockStatus('ALL');
     setPage(1);
   };
 
@@ -411,6 +414,17 @@ const InventoryPage: React.FC = () => {
               options={SORT_OPTIONS}
               value={sortBy || SORT_BY_DEFAULT}
               onValueChange={setSortBy}
+            />
+            <AppSelect
+              label='Trạng thái tồn kho'
+              options={[
+                { label: 'Tất cả trạng thái', value: 'ALL' },
+                { label: 'Còn hàng', value: 'IN_STOCK' },
+                { label: 'Sắp hết', value: 'LOW_STOCK' },
+                { label: 'Hết hàng', value: 'OUT_OF_STOCK' },
+              ]}
+              value={stockStatus}
+              onValueChange={setStockStatus}
             />
             <div className='flex items-end pb-1'>
               <label className='inline-flex cursor-pointer items-center gap-2 text-sm text-foreground'>

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
@@ -144,7 +144,7 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
         <div className={isPublicPage ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'}>
           <div className={isPublicPage ? 'relative' : 'relative sm:col-span-2 lg:col-span-1'}>
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input data-testid={isAdminPage ? 'product-search-input' : 'public-product-search-input'} placeholder={t('products.filters.search')} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+            <Input data-testid={isAdminPage ? 'product-search-input' : 'public-product-search-input'} placeholder={t('products.filters.search')} value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: '36px' }} className="pl-9" />
           </div>
 
           {isAdminPage && (
@@ -246,11 +246,11 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
           </div>
 
           <div className={isPublicPage ? 'grid grid-cols-2 gap-2' : 'flex items-center gap-2'}>
-            <Button variant="ghost" size="sm" onClick={handleReset}>
+            <Button size="sm" onClick={handleReset} className="!bg-primary !text-white hover:!bg-primary-dark !border-none">
               <X size={14} />
               {t('products.filters.reset')}
             </Button>
-            <Button size="sm" onClick={handleApply} disabled={isLoading}>{t('products.filters.apply')}</Button>
+            <Button size="sm" onClick={handleApply} disabled={isLoading} className="!bg-primary !text-white hover:!bg-primary-dark !border-none">{t('products.filters.apply')}</Button>
           </div>
         </div>
       </div>

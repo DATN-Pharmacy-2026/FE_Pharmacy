@@ -5,6 +5,7 @@ import { ShoppingCart } from 'lucide-react';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import type { Product } from '@services/catalog/catalog.types';
 import { formatCurrencyVnd } from '@utils/formatters';
+import { getProductImageUrl } from '@services/catalog/catalog.utils';
 import ProductImage from './ProductImage';
 
 interface ProductCardProps {
@@ -51,7 +52,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           </div>
         )}
         <ProductImage
-          src={product.images?.[0]?.url}
+          src={getProductImageUrl(product) || undefined}
           alt={product.name}
           loading="lazy"
           className="absolute inset-0 h-full w-full p-4"

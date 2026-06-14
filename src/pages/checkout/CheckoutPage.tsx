@@ -1,6 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AppButton, AppCard, EmptyState, ErrorState, LoadingState } from '@components/common';
+import { Row, Col, Card, Steps, Input, Select, Button, Typography, Space, Divider, message } from 'antd';
+import { 
+  UserOutlined, 
+  EnvironmentOutlined, 
+  ShopOutlined, 
+  ThunderboltOutlined,
+  CheckCircleFilled,
+  CreditCardOutlined,
+  TruckOutlined,
+  TagOutlined,
+  InfoCircleOutlined,
+  FileTextOutlined,
+  WalletOutlined
+} from '@ant-design/icons';
+import { EmptyState, ErrorState, LoadingState } from '@components/common';
 import { cartApi, checkoutApi, couponApi } from '@services/commerce/commerce.api';
 import type { Cart } from '@services/commerce/commerce.types';
 import { ROUTE_PATHS } from '@routes/route-paths';
@@ -14,6 +28,56 @@ import { sendOrderSuccessEmail } from '@services/email/email.service';
 import { useSeo } from '@hooks/useSeo';
 import { useTranslation } from 'react-i18next';
 
+const { Title, Text } = Typography;
+const { Option } = Select;
+
+const FormSelectBox = ({ icon, label, placeholder, value, onChange, options }: any) => (
+  <div style={{ display: 'flex', alignItems: 'center', border: '1px solid #e8e8e8', borderRadius: 8, padding: '4px 12px', flex: 1, backgroundColor: '#fff' }}>
+    <div style={{ marginRight: 12, display: 'flex', color: '#1677ff', fontSize: 24 }}>
+      {icon}
+    </div>
+    <div style={{ flex: 1 }}>
+      <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: -4, marginTop: 4 }}>{label}</div>
+      <Select 
+        bordered={false} 
+        style={{ width: '100%', marginLeft: -11 }} 
+        placeholder={placeholder} 
+        value={value} 
+        onChange={onChange}
+      >
+        {options.map((opt: any) => <Option key={opt.value} value={opt.value}>{opt.label}</Option>)}
+      </Select>
+    </div>
+  </div>
+);
+
+const SelectableCard = ({ active, title, subtitle, icon, onClick, disabled = false }: any) => (
+  <div
+    onClick={disabled ? undefined : onClick}
+    style={{
+      border: active ? '1px solid #1677ff' : '1px solid #e8e8e8',
+      backgroundColor: active ? '#f0f5ff' : '#fff',
+      borderRadius: 12,
+      padding: '16px',
+      cursor: disabled ? 'not-allowed' : 'pointer',
+      position: 'relative',
+      opacity: disabled ? 0.5 : 1,
+      height: '100%',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 16,
+      transition: 'all 0.2s'
+    }}
+  >
+    {active && <CheckCircleFilled style={{ position: 'absolute', top: 12, right: 12, color: '#1677ff', fontSize: 18 }} />}
+    <div style={{ display: 'flex', flexShrink: 0 }}>{icon}</div>
+    <div>
+      <div style={{ fontWeight: 600, color: '#262626' }}>{title}</div>
+      {subtitle && <div style={{ fontSize: 12, color: '#8c8c8c' }}>{subtitle}</div>}
+    </div>
+  </div>
+);
+
 const CheckoutPage: React.FC = () => {
   const { t } = useTranslation('public');
   useSeo(t('publicCheckout.seoTitle'), t('publicCheckout.seoDescription'));
@@ -21,18 +85,23 @@ const CheckoutPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unsupported, setUnsupported] = useState(false);
+  
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [shippingAddress, setShippingAddress] = useState('');
+  
+  const [shippingAddressDetail, setShippingAddressDetail] = useState('');
+  const [province, setProvince] = useState<string | null>(null);
+  const [district, setDistrict] = useState<string | null>(null);
+  const [ward, setWard] = useState<string | null>(null);
+  
   const [fulfillmentMethod, setFulfillmentMethod] = useState<'DELIVERY' | 'PICKUP'>('DELIVERY');
   const [deliveryMethod, setDeliveryMethod] = useState<'STANDARD' | 'EXPRESS'>('STANDARD');
   const [pickupBranches, setPickupBranches] = useState<Branch[]>([]);
+  
   const [couponCode, setCouponCode] = useState('');
-  const [couponMessage, setCouponMessage] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [emailWarning, setEmailWarning] = useState('');
   const [result, setResult] = useState<{ orderId?: string; orderCode?: string; paymentUrl?: string; status?: string; totalAmount?: number; createdAt?: string } | null>(null);
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const { selectedRegion, pickupBranchId, setPickupBranchId } = usePublicSession();
@@ -85,35 +154,37 @@ const CheckoutPage: React.FC = () => {
 
   const applyCoupon = async () => {
     if (!couponCode.trim()) {
-      setCouponMessage(t('publicCheckout.messages.enterCoupon'));
+      message.warning(t('publicCheckout.messages.enterCoupon'));
       return;
     }
     try {
       const res = await couponApi.validate(couponCode.trim());
       setDiscountAmount(Number(res?.discountAmount || 0));
-      setCouponMessage(res?.valid ? t('publicCheckout.messages.couponApplied') : res?.message || t('publicCheckout.messages.invalidCoupon'));
+      message.success(res?.valid ? t('publicCheckout.messages.couponApplied') : res?.message || t('publicCheckout.messages.invalidCoupon'));
     } catch {
       setDiscountAmount(0);
-      setCouponMessage(t('publicCheckout.messages.couponUnsupported'));
+      message.error(t('publicCheckout.messages.couponUnsupported'));
     }
   };
 
   const submitCheckout = async () => {
     const normalizedName = customerName.trim();
     const normalizedPhone = customerPhone.trim();
-    const normalizedAddress = shippingAddress.trim();
+    
+    const addressParts = [shippingAddressDetail.trim(), ward, district, province].filter(Boolean);
+    const normalizedAddress = addressParts.join(', ');
+    
     const normalizedCoupon = couponCode.trim();
 
-    if (!normalizedName) return setError(t('publicCheckout.validation.customerName'));
-    if (!normalizedPhone) return setError(t('publicCheckout.validation.customerPhone'));
-    if (!paymentMethod) return setError(t('publicCheckout.validation.paymentMethod'));
-    if (fulfillmentMethod === 'DELIVERY' && !normalizedAddress) return setError(t('publicCheckout.validation.shippingAddress'));
-    if (fulfillmentMethod === 'PICKUP' && !pickupBranchId) return setError(t('publicCheckout.validation.pickupBranch'));
-    if (missingPrescription) return setError(t('publicCheckout.validation.prescriptionRequired'));
+    if (!normalizedName) return message.error(t('publicCheckout.validation.customerName'));
+    if (!normalizedPhone) return message.error(t('publicCheckout.validation.customerPhone'));
+    if (!paymentMethod) return message.error(t('publicCheckout.validation.paymentMethod'));
+    if (fulfillmentMethod === 'DELIVERY' && !normalizedAddress) return message.error(t('publicCheckout.validation.shippingAddress'));
+    if (fulfillmentMethod === 'PICKUP' && !pickupBranchId) return message.error(t('publicCheckout.validation.pickupBranch'));
+    if (missingPrescription) return message.error(t('publicCheckout.validation.prescriptionRequired'));
 
     try {
       setSubmitting(true);
-      setEmailWarning('');
       const res = await checkoutApi.submit({
         cartId: cart?.id,
         branchId: pickupBranchId,
@@ -143,7 +214,6 @@ const CheckoutPage: React.FC = () => {
           });
         } catch (emailError) {
           console.error('Order success email failed', emailError);
-          setEmailWarning('Email thong bao co the duoc gui cham hoac chua gui duoc.');
         }
         userNotificationService.push({
           title: t('publicCheckout.messages.orderSuccessTitle'),
@@ -168,12 +238,7 @@ const CheckoutPage: React.FC = () => {
       }
       const backendMessage = e?.response?.data?.message;
       const normalizedMessage = Array.isArray(backendMessage) ? backendMessage.join(', ') : backendMessage;
-      setError(normalizedMessage || t('publicCheckout.messages.submitFailed'));
-      userNotificationService.push({
-        title: t('publicCheckout.messages.orderFailedTitle'),
-        message: t('publicCheckout.messages.orderFailedBody'),
-        type: 'SYSTEM',
-      });
+      message.error(normalizedMessage || t('publicCheckout.messages.submitFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -186,135 +251,272 @@ const CheckoutPage: React.FC = () => {
   const items = cart?.items ?? [];
   if (items.length === 0 && !result) {
     return (
-      <div data-testid='public-checkout-page' className='public-checkout-page'>
-        <h1 className='text-2xl font-bold'>{t('publicCheckout.title')}</h1>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px' }}>
+        <Title level={2}>{t('publicCheckout.title')}</Title>
         <EmptyState
           title={t('publicCheckout.empty.cartEmptyTitle')}
           description={t('publicCheckout.empty.cartEmptyDescription')}
-          action={<Link to={ROUTE_PATHS.PRODUCTS}><AppButton className='btn btn--primary'>{t('publicCheckout.actions.goProducts')}</AppButton></Link>}
+          action={<Link to={ROUTE_PATHS.PRODUCTS}><Button type="primary">{t('publicCheckout.actions.goProducts')}</Button></Link>}
         />
       </div>
     );
   }
 
   return (
-    <div data-testid='public-checkout-page' className='public-checkout-page'>
-      <h1 className='text-2xl font-bold'>{t('publicCheckout.title')}</h1>
-      <div className='public-checkout-steps'>
-        <span className='public-checkout-step'>{t('publicCheckout.steps.info')}</span>
-        <span className='public-checkout-step'>{t('publicCheckout.steps.delivery')}</span>
-        <span className='public-checkout-step'>{t('publicCheckout.steps.payment')}</span>
-        <span className='public-checkout-step'>{t('publicCheckout.steps.confirm')}</span>
-      </div>
+    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px' }}>
+      <Title level={2} style={{ marginBottom: 32 }}>{t('publicCheckout.title') || 'Thanh toán'}</Title>
 
-      <div className='public-checkout-layout'>
-        <div className='public-checkout-form'>
-          <div className='public-checkout-section-title'>{t('publicCheckout.sections.customerInfo')}</div>
-          <div className='grid gap-3 sm:grid-cols-2'>
-            <input data-testid='checkout-customer-name-input' className='rounded border px-3 py-2' placeholder={t('publicCheckout.placeholders.customerName')} value={customerName} onChange={(e) => { setCustomerName(e.target.value); if (error) setError(null); }} />
-            <input data-testid='checkout-phone-input' className='rounded border px-3 py-2' placeholder={t('publicCheckout.placeholders.customerPhone')} value={customerPhone} onChange={(e) => { setCustomerPhone(e.target.value); if (error) setError(null); }} />
-          </div>
-
-          <div className='mt-4 public-checkout-section-title'>{t('publicCheckout.sections.fulfillment')}</div>
-          <div className='public-choice-grid'>
-            <button type='button' className={`public-choice-card ${fulfillmentMethod === 'DELIVERY' ? 'public-choice-card--active' : ''}`} onClick={() => setFulfillmentMethod('DELIVERY')}>
-              <strong>{t('publicCheckout.fulfillment.delivery')}</strong>
-              <p className='text-xs'>{t('publicCheckout.fulfillment.deliveryDesc')}</p>
-            </button>
-            <button type='button' className={`public-choice-card ${fulfillmentMethod === 'PICKUP' ? 'public-choice-card--active' : ''}`} onClick={() => setFulfillmentMethod('PICKUP')}>
-              <strong>{t('publicCheckout.fulfillment.pickup')}</strong>
-              <p className='text-xs'>{t('publicCheckout.fulfillment.pickupDesc')}</p>
-            </button>
-          </div>
-
-          <div className='mt-3 public-choice-grid'>
-            <button type='button' className={`public-choice-card ${deliveryMethod === 'STANDARD' ? 'public-choice-card--active' : ''}`} onClick={() => setDeliveryMethod('STANDARD')}><strong>{t('publicCheckout.deliveryMethod.standard')}</strong></button>
-            <button type='button' className={`public-choice-card ${deliveryMethod === 'EXPRESS' ? 'public-choice-card--active' : ''}`} onClick={() => setDeliveryMethod('EXPRESS')}><strong>{t('publicCheckout.deliveryMethod.express')}</strong></button>
-          </div>
-
-          {fulfillmentMethod === 'DELIVERY' ? (
-            <input data-testid='checkout-address-input' className='mt-3 rounded border px-3 py-2' placeholder={t('publicCheckout.placeholders.shippingAddress')} value={shippingAddress} onChange={(e) => { setShippingAddress(e.target.value); if (error) setError(null); }} />
-          ) : (
-            <select data-testid='checkout-pickup-branch-select' className='mt-3 rounded border px-3 py-2' value={pickupBranchId} onChange={(e) => setPickupBranchId(e.target.value)}>
-              <option value='' disabled>
-                {pickupBranches.length ? t('publicCheckout.placeholders.pickupBranch') : t('publicCheckout.states.noPickupBranch')}
-              </option>
-              {pickupBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-            </select>
-          )}
-
-          <div className='mt-4 public-checkout-section-title'>{t('publicCheckout.sections.paymentMethod')}</div>
-          <div className='public-choice-grid'>
-            {[
-              { value: 'COD', label: t('publicCheckout.payment.cod') },
-              { value: 'VNPAY', label: t('publicCheckout.payment.vnpay') },
-              { value: 'MOMO', label: t('publicCheckout.payment.momo') },
-              { value: 'ZALOPAY', label: t('publicCheckout.payment.zalopay') },
-              { value: 'MOCK', label: t('publicCheckout.payment.mock') },
-            ].map((method) => (
-              <button key={method.value} type='button' className={`public-choice-card ${paymentMethod === method.value ? 'public-choice-card--active' : ''}`} onClick={() => setPaymentMethod(method.value)}>
-                <strong>{method.label}</strong>
-              </button>
-            ))}
-          </div>
-
-          <div className='mt-4 flex gap-2 public-checkout-coupon-row'>
-            <input data-testid='coupon-input' className='flex-1 rounded border px-3 py-2' value={couponCode} onChange={(e) => setCouponCode(e.target.value)} placeholder={t('publicCheckout.placeholders.coupon')} />
-            <AppButton data-testid='apply-coupon-button' variant='outline' className='btn btn--outline public-checkout-apply-btn' onClick={applyCoupon}>{t('publicCheckout.actions.applyCoupon')}</AppButton>
-          </div>
-          {couponMessage && <p className='text-xs text-muted-foreground'>{couponMessage}</p>}
-
-          {requiresPrescription && (
-            <div className='alert alert--warning mt-3 space-y-2'>
-              <p className='text-xs'>{t('publicCheckout.prescription.uploadHint')}</p>
-              <input data-testid='checkout-prescription-upload-input' type='file' accept='image/*' multiple onChange={(e) => { if (e.target.files?.length) setPrescriptionDraft(prescriptionService.addDraftFiles(e.target.files)); }} />
-              {prescriptionDraft.length > 0 && (
-                <div className='space-y-1 text-xs'>
-                  {prescriptionDraft.map((item) => (
-                    <div key={item.id} className='flex items-center justify-between'>
-                      <span>{item.name}</span>
-                      <button type='button' className='btn btn--danger public-checkout-remove-file-btn' onClick={() => setPrescriptionDraft(prescriptionService.removeDraftFile(item.id))}>{t('actions.delete')}</button>
-                    </div>
-                  ))}
-                </div>
+      <Row gutter={[24, 24]}>
+        <Col xs={24} lg={16}>
+          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+            
+            {/* Thông tin khách hàng */}
+            <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
+              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <UserOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.customerInfo') || 'Thông tin khách hàng'}
+              </div>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <div style={{ marginBottom: 8 }}><Text type="secondary">{t('publicCheckout.placeholders.customerName') || 'Tên khách hàng'}</Text></div>
+                  <Input size="large" placeholder={t('publicCheckout.placeholders.customerName') || 'Nhập tên khách hàng'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                </Col>
+                <Col span={12}>
+                  <div style={{ marginBottom: 8 }}><Text type="secondary">{t('publicCheckout.placeholders.customerPhone') || 'Số điện thoại'}</Text></div>
+                  <Input size="large" placeholder={t('publicCheckout.placeholders.customerPhone') || 'Nhập số điện thoại'} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+                </Col>
+              </Row>
+            </div>
+            {/* Phương thức giao nhận */}
+            <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
+              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <TruckOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.fulfillment') || 'Phương thức giao nhận'}
+              </div>
+              <Row gutter={[16, 16]}>
+                <Col span={8}>
+                  <SelectableCard 
+                    active={fulfillmentMethod === 'DELIVERY' && deliveryMethod === 'STANDARD'}
+                    icon={<div style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: '#e6f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1677ff', fontSize: 24 }}><TruckOutlined /></div>}
+                    title={t('publicCheckout.fulfillment.delivery') || 'Giao tận nơi'}
+                    subtitle={t('publicCheckout.fulfillment.deliveryDesc') || 'Phù hợp đơn cần giao nhanh'}
+                    onClick={() => { setFulfillmentMethod('DELIVERY'); setDeliveryMethod('STANDARD'); }}
+                  />
+                </Col>
+                <Col span={8}>
+                  <SelectableCard 
+                    active={fulfillmentMethod === 'PICKUP'}
+                    icon={<div style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: '#e6f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1677ff', fontSize: 24 }}><ShopOutlined /></div>}
+                    title={t('publicCheckout.fulfillment.pickup') || 'Nhận tại chi nhánh'}
+                    subtitle={t('publicCheckout.fulfillment.pickupDesc') || 'Tiết kiệm phí và chủ động thời gian'}
+                    onClick={() => setFulfillmentMethod('PICKUP')}
+                  />
+                </Col>
+                <Col span={8}>
+                  <SelectableCard 
+                    active={fulfillmentMethod === 'DELIVERY' && deliveryMethod === 'EXPRESS'}
+                    icon={<div style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: '#e6f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1677ff', fontSize: 24 }}><ThunderboltOutlined /></div>}
+                    title={t('publicCheckout.deliveryMethod.express') || 'Giao nhanh'}
+                    subtitle={'Ưu tiên xử lý và vận chuyển'}
+                    onClick={() => { setFulfillmentMethod('DELIVERY'); setDeliveryMethod('EXPRESS'); }}
+                  />
+                </Col>
+              </Row>
+            </div>
+              
+            {/* Địa chỉ giao hàng */}
+            <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
+              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <EnvironmentOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.shippingAddress') || 'Địa chỉ giao hàng'}
+              </div>
+              
+              {fulfillmentMethod === 'DELIVERY' ? (
+                <>
+                  <Input 
+                    size="large"
+                    placeholder={t('publicCheckout.placeholders.shippingAddress') || 'Nhập địa chỉ giao hàng chi tiết (số nhà, tên đường, phường/xã...)'} 
+                    value={shippingAddressDetail} 
+                    onChange={(e) => setShippingAddressDetail(e.target.value)} 
+                    style={{ marginBottom: 16 }}
+                  />
+                  <Row gutter={16}>
+                    <Col span={8}>
+                      <FormSelectBox
+                        icon={<ShopOutlined />}
+                        label="Tỉnh/Thành phố"
+                        placeholder="Chọn tỉnh/thành phố"
+                        value={province}
+                        onChange={setProvince}
+                        options={[{ label: 'Hà Nội', value: 'Hà Nội' }, { label: 'Hồ Chí Minh', value: 'Hồ Chí Minh' }, { label: 'Đà Nẵng', value: 'Đà Nẵng' }]}
+                      />
+                    </Col>
+                    <Col span={8}>
+                      <FormSelectBox
+                        icon={<EnvironmentOutlined />}
+                        label="Quận/Huyện"
+                        placeholder="Chọn quận/huyện"
+                        value={district}
+                        onChange={setDistrict}
+                        options={[{ label: 'Quận 1', value: 'Quận 1' }, { label: 'Quận 2', value: 'Quận 2' }, { label: 'Quận 3', value: 'Quận 3' }]}
+                      />
+                    </Col>
+                    <Col span={8}>
+                      <FormSelectBox
+                        icon={<EnvironmentOutlined />}
+                        label="Phường/Xã"
+                        placeholder="Chọn phường/xã"
+                        value={ward}
+                        onChange={setWard}
+                        options={[{ label: 'Phường 1', value: 'Phường 1' }, { label: 'Phường 2', value: 'Phường 2' }, { label: 'Phường 3', value: 'Phường 3' }]}
+                      />
+                    </Col>
+                  </Row>
+                  <div style={{ marginTop: 16, backgroundColor: '#f0f5ff', padding: '12px 16px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 8, color: '#595959' }}>
+                    <InfoCircleOutlined style={{ color: '#1677ff', fontSize: 16 }} /> 
+                    <Text style={{ fontSize: 13, color: '#595959' }}>Vui lòng nhập đầy đủ và chính xác địa chỉ để chúng tôi giao hàng nhanh chóng và đúng hẹn.</Text>
+                  </div>
+                </>
+              ) : (
+                <Select style={{ width: '100%' }} placeholder={t('publicCheckout.placeholders.pickupBranch')} value={pickupBranchId} onChange={setPickupBranchId}>
+                  {pickupBranches.map((branch) => <Option key={branch.id} value={branch.id}>{branch.name}</Option>)}
+                </Select>
               )}
             </div>
-          )}
-
-          {error && <div data-testid='checkout-error-message' className='alert alert--danger mt-3'>{error}</div>}
-          <AppButton className='btn btn--primary public-checkout-final-cta mt-4' data-testid='checkout-submit-button' onClick={submitCheckout} loading={submitting} disabled={missingPrescription}>{t('publicCheckout.actions.placeOrder')}</AppButton>
-        </div>
-
-        <aside data-testid='checkout-summary' className='public-checkout-summary space-y-2 text-sm'>
-          {items.map((item) => (
-            <div key={item.id} className='flex justify-between'>
-              <span>{item.productName || item.product?.name || item.productId} x {item.quantity}</span>
-              <span>{formatCurrencyVnd(item.lineTotal ?? item.quantity * item.unitPrice)}</span>
+            {/* Phương thức thanh toán */}
+            <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
+              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <WalletOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.paymentMethod') || 'Phương thức thanh toán'}
+              </div>
+              <Row gutter={[16, 16]}>
+                {[
+                  { value: 'COD', label: t('publicCheckout.payment.cod') || 'COD\nThanh toán khi nhận hàng', icon: <div style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: '#e6f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1677ff', fontSize: 24 }}><WalletOutlined /></div> },
+                  { value: 'VNPAY', label: t('publicCheckout.payment.vnpay') || 'VNPAY\n(sandbox)', icon: <img src="https://vnpay.vn/s1/statics.vnpay.vn/2023/6/0oxhzjmxbksr1686814746087.png" alt="VNPAY" style={{ width: 40, height: 40, objectFit: 'contain' }} /> },
+                  { value: 'MOMO', label: t('publicCheckout.payment.momo') || 'MOMO\n(sandbox)', icon: <img src="https://cdn.haitrieu.com/wp-content/uploads/2022/10/Logo-MoMo-Square.png" alt="MOMO" style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover' }} /> },
+                  { value: 'ZALOPAY', label: t('publicCheckout.payment.zalopay') || 'ZALOPAY\n(sandbox)', icon: <img src="https://cdn.haitrieu.com/wp-content/uploads/2022/10/Logo-ZaloPay-Square.png" alt="ZALOPAY" style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover' }} /> },
+                ].map((method) => (
+                  <Col span={6} key={method.value}>
+                    <SelectableCard 
+                      active={paymentMethod === method.value}
+                      icon={method.icon}
+                      title={method.value}
+                      subtitle={method.label.split('\n')[1] || ''}
+                      onClick={() => setPaymentMethod(method.value)}
+                    />
+                  </Col>
+                ))}
+              </Row>
             </div>
-          ))}
-          <div className='border-t pt-2 font-bold'>{t('publicCheckout.summary.total')}: {formatCurrencyVnd(total)}</div>
-          {discountAmount > 0 && <div className='text-xs text-emerald-700'>{t('publicCheckout.summary.discount')}: -{formatCurrencyVnd(discountAmount)}</div>}
-          <div data-testid='checkout-final-total' className='font-bold text-sky-700'>{t('publicCheckout.summary.pay')}: {formatCurrencyVnd(finalTotal)}</div>
-          <div className='text-xs text-slate-500'>
-            {t('publicCheckout.summary.receive')}: {fulfillmentMethod === 'DELIVERY' ? t('publicCheckout.fulfillment.delivery') : t('publicCheckout.fulfillment.pickup')} | {t('publicCheckout.summary.shipping')}: {deliveryMethod}
-          </div>
-          {requiresPrescription && <div data-testid='checkout-prescription-warning' className='alert alert--warning text-xs'>{t('publicCheckout.prescription.warning')}</div>}
-        </aside>
-      </div>
+            {/* Coupon */}
+            <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
+              <Row gutter={16} align="middle">
+                <Col flex="auto">
+                  <Input size="large" prefix={<TagOutlined />} placeholder={t('publicCheckout.placeholders.coupon') || 'Nhập mã coupon'} value={couponCode} onChange={(e) => setCouponCode(e.target.value)} />
+                </Col>
+                <Col>
+                  <Button type="primary" size="large" onClick={applyCoupon} style={{ backgroundColor: '#1677ff', color: '#fff', borderColor: '#1677ff', fontWeight: 500 }}>{t('publicCheckout.actions.applyCoupon') || 'Áp dụng'}</Button>
+                </Col>
+              </Row>
+            </div>
 
-      {result && (
-        <AppCard>
-          <div data-testid='checkout-success-message' className='font-medium text-green-700'>{t('publicCheckout.messages.createdSuccess')}</div>
-          {emailWarning && <div data-testid='checkout-email-warning' className='mt-2 text-sm text-amber-700'>{emailWarning}</div>}
-          {result.orderId && <div data-testid='checkout-order-code' className='mt-2 text-sm text-slate-700'>{t('publicCheckout.messages.orderCode')}: {result.orderCode || result.orderId}</div>}
-          {result.status && <div data-testid='checkout-order-status' className='mt-1 text-sm text-amber-700'>{t('publicCheckout.messages.status')}: {result.status}</div>}
-          {result.paymentUrl && <a data-testid='checkout-payment-link' href={result.paymentUrl} target='_blank' rel='noreferrer' className='mt-2 inline-block text-sm text-blue-600 underline'>{t('publicCheckout.actions.openPaymentUrl')}</a>}
-          {result.orderId && <Link className='mt-2 inline-block text-sm underline' to={ROUTE_PATHS.MY_ORDER_DETAIL.replace(':id', result.orderId)}>{t('publicCheckout.actions.viewOrderDetail')}</Link>}
-        </AppCard>
+          </Space>
+        </Col>
+
+        <Col xs={24} lg={8}>
+          <Card title={<Space><FileTextOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.summary.title') || 'Tóm tắt đơn hàng'}</Space>} bordered={false} style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)', position: 'sticky', top: 24 }}>
+            <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 16 }}>
+              <Space direction="vertical" style={{ width: '100%' }}>
+                {items.map((item) => (
+                  <Row key={item.id} justify="space-between" align="middle" style={{ marginBottom: 8 }}>
+                    <Col span={16}>
+                      <Space>
+                        <div style={{ width: 40, height: 40, backgroundColor: '#f0f0f0', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <img src={item.product?.thumbnailUrl || 'https://via.placeholder.com/40'} alt={item.productName || item.product?.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'cover' }} />
+                        </div>
+                        <Text style={{ fontSize: 13 }}>{item.productName || item.product?.name || item.productId} x {item.quantity}</Text>
+                      </Space>
+                    </Col>
+                    <Col span={8} style={{ textAlign: 'right' }}>
+                      <Text strong style={{ fontSize: 13 }}>{formatCurrencyVnd(item.lineTotal ?? item.quantity * item.unitPrice)}</Text>
+                    </Col>
+                  </Row>
+                ))}
+              </Space>
+            </div>
+            
+            <Divider style={{ margin: '12px 0' }} />
+            
+            <Row justify="space-between" style={{ marginBottom: 8 }}>
+              <Text>{t('publicCheckout.summary.total') || 'Tạm tính'}</Text>
+              <Text strong>{formatCurrencyVnd(total)}</Text>
+            </Row>
+            <Row justify="space-between" style={{ marginBottom: 8 }}>
+              <Text>{t('publicCheckout.summary.shipping') || 'Phí vận chuyển'}</Text>
+              <Text strong>0 đ</Text>
+            </Row>
+            <Row justify="space-between" style={{ marginBottom: 16 }}>
+              <Text>{t('publicCheckout.summary.discount') || 'Giảm giá'}</Text>
+              <Text strong>{discountAmount > 0 ? `-${formatCurrencyVnd(discountAmount)}` : '0 đ'}</Text>
+            </Row>
+            
+            <Divider style={{ margin: '12px 0' }} />
+            
+            <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
+              <Text strong style={{ color: '#1677ff', fontSize: 16 }}>{t('publicCheckout.summary.pay') || 'Tổng thanh toán'}</Text>
+              <Text strong style={{ color: '#1677ff', fontSize: 20 }}>{formatCurrencyVnd(finalTotal)}</Text>
+            </Row>
+            
+            <div style={{ backgroundColor: '#f5f5f5', padding: 12, borderRadius: 8, marginBottom: 16 }}>
+              <Row style={{ marginBottom: 4 }}>
+                <Col span={8}><Text type="secondary" style={{ fontSize: 13 }}>Nhận hàng:</Text></Col>
+                <Col span={16} style={{ textAlign: 'right' }}><Text strong style={{ fontSize: 13 }}>{fulfillmentMethod === 'DELIVERY' ? 'Giao tận nơi' : 'Nhận tại chi nhánh'}</Text></Col>
+              </Row>
+              <Row>
+                <Col span={8}><Text type="secondary" style={{ fontSize: 13 }}>Thanh toán:</Text></Col>
+                <Col span={16} style={{ textAlign: 'right' }}><Text strong style={{ fontSize: 13 }}>{paymentMethod}</Text></Col>
+              </Row>
+            </div>
+            
+            <Button type="primary" size="large" block onClick={submitCheckout} loading={submitting} disabled={missingPrescription} style={{ backgroundColor: '#1677ff', color: '#fff', fontWeight: 600, height: 48, fontSize: 16, borderRadius: 8 }}>
+              <ShopOutlined /> {t('publicCheckout.actions.placeOrder') || `Đặt hàng - ${formatCurrencyVnd(finalTotal)}`}
+            </Button>
+            
+            <div style={{ marginTop: 12, textAlign: 'center' }}>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                <CheckCircleFilled style={{ marginRight: 4 }} />
+                Bằng cách đặt hàng, bạn đồng ý với <a href="#">chính sách mua hàng</a> của nhà thuốc.
+              </Text>
+            </div>
+
+            {requiresPrescription && (
+              <div style={{ marginTop: 16, backgroundColor: '#fffbe6', border: '1px solid #ffe58f', padding: 12, borderRadius: 8 }}>
+                <Text type="warning" style={{ fontSize: 12 }}>{t('publicCheckout.prescription.warning')}</Text>
+              </div>
+            )}
+          </Card>
+        </Col>
+      </Row>
+
+      {/* Upload Prescription */}
+      {requiresPrescription && (
+        <Card title={<Space><FileTextOutlined /> Toa thuốc của bạn</Space>} style={{ marginTop: 24, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+          <Space direction="vertical" style={{ width: '100%' }}>
+            <Text type="secondary">{t('publicCheckout.prescription.uploadHint')}</Text>
+            <Input type="file" accept="image/*" multiple onChange={(e) => { if (e.target.files?.length) setPrescriptionDraft(prescriptionService.addDraftFiles(e.target.files)); }} />
+            {prescriptionDraft.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                {prescriptionDraft.map((item) => (
+                  <Row key={item.id} justify="space-between" style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
+                    <Col>{item.name}</Col>
+                    <Col><Button type="link" danger onClick={() => setPrescriptionDraft(prescriptionService.removeDraftFile(item.id))}>{t('actions.delete')}</Button></Col>
+                  </Row>
+                ))}
+              </div>
+            )}
+          </Space>
+        </Card>
       )}
     </div>
   );
 };
 
 export default CheckoutPage;
+
 

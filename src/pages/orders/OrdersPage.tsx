@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { Eye, SlidersHorizontal } from 'lucide-react';
+import { useLocation, useSearchParams, Link } from 'react-router-dom';
+import { Eye, SlidersHorizontal, ClipboardCheck, PackageCheck, Star, Truck } from 'lucide-react';
+import { Select, Input, Button } from 'antd';
+import { ShoppingOutlined, ClockCircleOutlined, SettingOutlined, CarOutlined, CheckCircleOutlined, CloseCircleOutlined, SearchOutlined, ReloadOutlined, InboxOutlined } from '@ant-design/icons';
 import {
   AppBadge,
   AppButton,
@@ -135,13 +137,13 @@ const getPosReceiptId = (item: PosOrderListItem) =>
 const getPosAmountValue = (item: PosOrderListItem) =>
   Number(
     item.grandTotal ??
-      item.totalAmount ??
-      item.amount ??
-      item.orderTotal ??
-      item.receipt?.grandTotal ??
-      item.receipt?.totalAmount ??
-      item.receipt?.amount ??
-      0,
+    item.totalAmount ??
+    item.amount ??
+    item.orderTotal ??
+    item.receipt?.grandTotal ??
+    item.receipt?.totalAmount ??
+    item.receipt?.amount ??
+    0,
   );
 
 const getPosPaymentMethodValue = (item: PosOrderListItem) =>
@@ -439,13 +441,13 @@ const OrdersPage: React.FC = () => {
       const normalizedOnline =
         onlineResult.status === 'fulfilled'
           ? onlineResult.value.map((item) =>
-              normalizeOnlineOrder({
-                ...item,
-                prescriptionReviewStatus:
-                  item.prescriptionReviewStatus ||
-                  prescriptionService.getOrderReviewStatus(item.id),
-              }),
-            )
+            normalizeOnlineOrder({
+              ...item,
+              prescriptionReviewStatus:
+                item.prescriptionReviewStatus ||
+                prescriptionService.getOrderReviewStatus(item.id),
+            }),
+          )
           : [];
       const normalizedPos =
         posResult.status === 'fulfilled'
@@ -557,8 +559,8 @@ const OrdersPage: React.FC = () => {
           : value === 'PROCESSING' || value === 'SHIPPING'
             ? 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25'
             : value === 'CANCELED' ||
-                value === 'CANCELLED' ||
-                value === 'FAILED'
+              value === 'CANCELLED' ||
+              value === 'FAILED'
               ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25'
               : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25';
     return <AppBadge className={className}>{formatOrderStatus(value)}</AppBadge>;
@@ -584,11 +586,10 @@ const OrdersPage: React.FC = () => {
     const isRequiredFlow = statusValue !== 'NO_PRESCRIPTION_REQUIRED';
     return (
       <span
-        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
-          isRequiredFlow
-            ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
-            : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'
-        }`}
+        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${isRequiredFlow
+          ? 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
+          : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300'
+          }`}
       >
         {formatPrescriptionReviewStatus(statusValue)}
       </span>
@@ -789,10 +790,10 @@ const OrdersPage: React.FC = () => {
 
   const hasActiveFilter = Boolean(
     status ||
-      paymentStatus ||
-      channel ||
-      prescriptionFilter ||
-      staffKeyword.trim(),
+    paymentStatus ||
+    channel ||
+    prescriptionFilter ||
+    staffKeyword.trim(),
   );
 
   if (isLoading) {
@@ -873,8 +874,7 @@ const OrdersPage: React.FC = () => {
 
             {!isPublicOrders ? (
               <AppInput
-                label='Nhân viên / tài khoản'
-                placeholder='Nhập tên, tài khoản hoặc email nhân viên'
+                placeholder='Nhập tên nhân viên'
                 value={staffKeyword}
                 onChange={(event) => {
                   setStaffKeyword(event.target.value);
@@ -1002,7 +1002,120 @@ const OrdersPage: React.FC = () => {
     return (
       <div data-testid='public-my-orders-page' className='public-account-layout'>
         <AccountNav />
-        <div className='public-account-content'>{content}</div>
+        <div style={{ flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 32, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+            <h1 style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', margin: 0 }}>Đơn mua</h1>
+            <span style={{ color: '#1677ff', fontSize: 14, cursor: 'pointer' }} onClick={() => { setStatus(''); setPaymentStatus(''); setStaffKeyword(''); setPage(1); }}>Xem lịch sử mua hàng</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 32 }}>
+            <div
+              style={{ border: status === 'PENDING' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'PENDING' ? '#f0f5ff' : '#fff' }}
+              onClick={() => { setStatus(status === 'PENDING' ? '' : 'PENDING'); setPage(1); }}
+            >
+              <ClipboardCheck size={24} color={status === 'PENDING' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
+              <div style={{ fontSize: 13, color: status === 'PENDING' ? '#1677ff' : '#334155', fontWeight: 500 }}>Chờ xác nhận</div>
+            </div>
+
+            <div
+              style={{ border: status === 'CONFIRMED' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'CONFIRMED' ? '#f0f5ff' : '#fff' }}
+              onClick={() => { setStatus(status === 'CONFIRMED' ? '' : 'CONFIRMED'); setPage(1); }}
+            >
+              <PackageCheck size={24} color={status === 'CONFIRMED' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
+              <div style={{ fontSize: 13, color: status === 'CONFIRMED' ? '#1677ff' : '#334155', fontWeight: 500 }}>Chờ lấy hàng</div>
+            </div>
+
+            <div
+              style={{ border: status === 'PROCESSING' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'PROCESSING' ? '#f0f5ff' : '#fff' }}
+              onClick={() => { setStatus(status === 'PROCESSING' ? '' : 'PROCESSING'); setPage(1); }}
+            >
+              <Truck size={24} color={status === 'PROCESSING' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
+              <div style={{ fontSize: 13, color: status === 'PROCESSING' ? '#1677ff' : '#334155', fontWeight: 500 }}>Chờ giao hàng</div>
+            </div>
+
+            <div
+              style={{ border: status === 'COMPLETED' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'COMPLETED' ? '#f0f5ff' : '#fff' }}
+              onClick={() => { setStatus(status === 'COMPLETED' ? '' : 'COMPLETED'); setPage(1); }}
+            >
+              <Star size={24} color={status === 'COMPLETED' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
+              <div style={{ fontSize: 13, color: status === 'COMPLETED' ? '#1677ff' : '#334155', fontWeight: 500 }}>Đánh giá</div>
+            </div>
+          </div>
+
+          <div style={{ border: '1px solid #f0f0f0', borderRadius: 12, padding: 24, marginBottom: 24, display: 'flex', gap: 16, alignItems: 'flex-end' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, marginBottom: 8, color: '#595959' }}>Trạng thái đơn</div>
+              <Select size="large" value={status || 'all'} onChange={(val) => { setStatus(val === 'all' ? '' : val); setPage(1); }} style={{ width: '100%' }}>
+                <Select.Option value="all">Tất cả trạng thái</Select.Option>
+                <Select.Option value="PENDING">Chờ xác nhận</Select.Option>
+                <Select.Option value="CONFIRMED">Chờ lấy hàng</Select.Option>
+                <Select.Option value="PROCESSING">Chờ giao hàng</Select.Option>
+                <Select.Option value="SHIPPING">Đang vận chuyển</Select.Option>
+                <Select.Option value="COMPLETED">Hoàn thành / Đánh giá</Select.Option>
+                <Select.Option value="CANCELED">Đã hủy</Select.Option>
+                <Select.Option value="FAILED">Giao thất bại</Select.Option>
+              </Select>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, marginBottom: 8, color: '#595959' }}>Thanh toán</div>
+              <Select size="large" value={paymentStatus || 'all'} onChange={(val) => { setPaymentStatus(val === 'all' ? '' : val); setPage(1); }} style={{ width: '100%' }}>
+                <Select.Option value="all">Tất cả phương thức</Select.Option>
+                <Select.Option value="PENDING">Chưa thanh toán</Select.Option>
+                <Select.Option value="PAID">Đã thanh toán</Select.Option>
+                <Select.Option value="FAILED">Thanh toán lỗi</Select.Option>
+                <Select.Option value="REFUNDED">Đã hoàn tiền</Select.Option>
+              </Select>
+            </div>
+            <div style={{ flex: 2 }}>
+              <div style={{ fontSize: 13, marginBottom: 8, color: '#595959' }}>Mã đơn hàng</div>
+              <Input size="large" placeholder="Nhập mã đơn hàng" value={staffKeyword} onChange={(e) => { setStaffKeyword(e.target.value); setPage(1); }} prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />} />
+            </div>
+            <Button size="large" icon={<ReloadOutlined style={{ color: '#1677ff' }} />} style={{ color: '#1677ff', borderColor: '#91caff' }} onClick={() => { setStatus(''); setPaymentStatus(''); setStaffKeyword(''); setPage(1); }}>Lọc lại</Button>
+          </div>
+
+          {items.length === 0 ? (
+            <div style={{ border: '1px solid #f0f0f0', borderRadius: 12, padding: '64px 24px', textAlign: 'center', backgroundColor: '#fafafa' }}>
+              <div style={{ width: 160, height: 160, margin: '0 auto 24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <InboxOutlined style={{ fontSize: 80, color: '#a6c1ee' }} />
+              </div>
+              <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Chưa có đơn hàng</h2>
+              <p style={{ color: '#595959', marginBottom: 24 }}>Bạn chưa có đơn hàng nào.<br />Hãy khám phá các sản phẩm và đặt đơn đầu tiên của bạn.</p>
+              <Link to={ROUTE_PATHS.PRODUCTS}>
+                <Button type="primary" size="large" icon={<ShoppingOutlined />} style={{ borderRadius: 8, fontWeight: 600, height: 48, padding: '0 32px' }}>
+                  Mua sắm ngay
+                </Button>
+              </Link>
+              <div style={{ marginTop: 24 }}>
+                <Button type="link" style={{ fontWeight: 600, fontSize: 15 }}>
+                  Xem sản phẩm bán chạy &gt;
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className='overflow-hidden rounded-2xl border border-border/80 bg-white/90 shadow-sm dark:bg-card/95'>
+              <div data-testid='public-order-list'>
+                <AppTable<UnifiedOrderItem>
+                  tableTestId='order-table'
+                  columns={cols}
+                  data={items}
+                  rowKey={(o) => `${o.sourceType}-${o.id}`}
+                  rowTestId={() => 'public-order-item'}
+                />
+              </div>
+              {total > 0 && (
+                <div style={{ padding: 16 }}>
+                  <AppPagination
+                    page={page}
+                    limit={limit}
+                    total={total}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     );
   }

@@ -20,37 +20,34 @@ const HeroSection: React.FC<HeroSectionProps> = ({ currentIndex = 0, onSelectSli
 
   return (
     <section className="mx-auto w-full max-w-[1200px] px-4 md:px-6 pt-4">
-      <div className="relative min-h-[320px] w-full overflow-hidden rounded-[24px] shadow-[0_16px_40px_rgba(15,23,42,0.08)] flex items-center">
-        
+      <div className="relative w-full overflow-hidden rounded-[24px] shadow-[0_16px_40px_rgba(15,23,42,0.08)] flex flex-col md:flex-row md:items-center bg-[#f4f8ff] min-h-[680px] sm:min-h-[700px] md:min-h-[360px]">
+
         {/* Full Background Image */}
-        <img 
-          src="/images/hero/hero_banner.png" 
+        <img
+          src="/images/hero/hero_banner_v3.png"
           alt={t('publicHome.hero.title', { defaultValue: 'Chăm sóc sức khỏe cả gia đình' })}
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="absolute inset-0 h-full w-full object-cover object-right-bottom md:object-[85%_100%]"
         />
 
-        {/* Gradient Overlay for Text Readability - removed to keep original colors */}
-        {/* <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 to-transparent md:via-white/70"></div> */}
-
         {/* Content Container */}
-        <div className="relative z-10 w-full max-w-[640px] px-6 py-8 md:px-10 md:py-10 flex flex-col text-left">
-          <h1 className="text-[32px] md:text-[40px] font-extrabold text-[#0F172A] leading-tight mb-4">
+        <div className="relative z-10 w-full max-w-[640px] px-6 py-6 md:py-8 md:px-10 flex flex-col text-left">
+          <h1 className="text-[28px] sm:text-[32px] md:text-[40px] font-extrabold text-[#0F172A] leading-tight mb-2">
             {t('publicHome.hero.title', { defaultValue: 'Chăm sóc sức khỏe cả gia đình' })}
           </h1>
-          <p className="text-base font-medium text-[#0B5FFF] mb-2">
+          <p className="text-sm md:text-base font-medium text-[#64748B] mb-1">
             {t('publicHome.hero.subtitle', { defaultValue: 'Sản phẩm chính hãng • Giá tốt mỗi ngày' })}
           </p>
-          <p className="text-base text-[#64748B] mb-12">
+          <p className="text-sm md:text-base font-medium text-[#64748B] mb-6">
             {t('publicHome.hero.description', { defaultValue: 'Dược sĩ đồng hành • Giao nhanh trong ngày' })}
           </p>
 
           {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-start mb-8 mt-2">
+          <div className="flex flex-col sm:flex-row items-center justify-start mb-8 md:mt-2">
             <Link
               to={ROUTE_PATHS.PRODUCTS}
-              className="rounded-full bg-[#0B5FFF] font-bold shadow-[0_8px_20px_rgba(11,95,255,0.28)] transition hover:bg-[#0847C4] hover:shadow-[0_10px_24px_rgba(11,95,255,0.34)] w-full sm:w-auto"
-              style={{ 
-                color: '#ffffff', 
+              className="rounded-full bg-[#0B5FFF] font-bold shadow-[0_8px_20px_rgba(11,95,255,0.28)] transition hover:bg-[#0847C4] hover:shadow-[0_10px_24px_rgba(11,95,255,0.34)] w-full sm:w-auto text-center"
+              style={{
+                color: '#ffffff',
                 height: '44px',
                 padding: '0 32px',
                 display: 'inline-flex',
@@ -65,22 +62,22 @@ const HeroSection: React.FC<HeroSectionProps> = ({ currentIndex = 0, onSelectSli
           </div>
 
           {/* Trust Badges */}
-          <div className="flex flex-wrap items-center justify-start gap-x-6 gap-y-3">
+          <div className="flex flex-wrap items-center justify-start gap-x-4 md:gap-x-6 gap-y-3">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="text-[#0B5FFF]" size={20} strokeWidth={2} />
-              <span className="text-[13px] font-bold text-[#0F172A] whitespace-nowrap">
+              <ShieldCheck className="text-[#0B5FFF]" size={18} md:size={20} strokeWidth={2} />
+              <span className="text-[12px] md:text-[13px] font-bold text-[#0F172A] whitespace-nowrap">
                 {t('publicHome.hero.badge.genuine', { defaultValue: '100% chính hãng' })}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Stethoscope className="text-[#0B5FFF]" size={20} strokeWidth={2} />
-              <span className="text-[13px] font-bold text-[#0F172A] whitespace-nowrap">
+              <Stethoscope className="text-[#0B5FFF]" size={18} md:size={20} strokeWidth={2} />
+              <span className="text-[12px] md:text-[13px] font-bold text-[#0F172A] whitespace-nowrap">
                 {t('publicHome.hero.badge.pharmacist', { defaultValue: 'Dược sĩ tư vấn' })}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Truck className="text-[#0B5FFF]" size={20} strokeWidth={2} />
-              <span className="text-[13px] font-bold text-[#0F172A] whitespace-nowrap">
+              <Truck className="text-[#0B5FFF]" size={18} md:size={20} strokeWidth={2} />
+              <span className="text-[12px] md:text-[13px] font-bold text-[#0F172A] whitespace-nowrap">
                 {t('publicHome.hero.badge.fastDelivery', { defaultValue: 'Giao nhanh 2h' })}
               </span>
             </div>
@@ -93,9 +90,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({ currentIndex = 0, onSelectSli
             <button
               key={idx}
               onClick={() => onSelectSlide?.(idx)}
-              className={`h-2 rounded-full transition-all ${
-                idx === currentIndex ? 'w-6 bg-[#0B5FFF]' : 'w-2 bg-white/60 hover:bg-white'
-              }`}
+              className={`h-2 rounded-full transition-all ${idx === currentIndex ? 'w-6 bg-[#0B5FFF]' : 'w-2 bg-gray-300 md:bg-white/60 hover:bg-gray-400 md:hover:bg-white'
+                }`}
               aria-label={`Slide ${idx + 1}`}
             />
           ))}

@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { catalogService } from '@services/catalog/catalog.service';
+import { getProductImageUrl } from '@services/catalog/catalog.utils';
 import {
   Category,
   Brand,
@@ -108,6 +109,7 @@ const buildSequenceCode = (length: number) =>
 const isValidHttpUrl = (value: string) => {
   const trimmedValue = value.trim();
   if (!trimmedValue) return true;
+  if (trimmedValue.startsWith('/')) return true;
   try {
     const parsed = new URL(trimmedValue);
     return ['http:', 'https:'].includes(parsed.protocol);
@@ -146,7 +148,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
     basePrice: initialData?.basePrice || 0,
     minStockLevel: initialData ? Number(initialData.minStockLevel || 0) : undefined,
     status: (initialData?.status as ProductStatus) || 'ACTIVE',
-    imageUrl: initialData?.images?.[0]?.url || '',
+    imageUrl: getProductImageUrl(initialData) || '',
     imageAlt: initialData?.images?.[0]?.alt || initialData?.name || '',
     imageFile: undefined,
     createInitialStock: !initialData,
@@ -264,7 +266,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
     }));
   };
 
-  const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -279,19 +281,32 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
     }
 
     setImagePreviewError(false);
-    const reader = new FileReader();
-    reader.onload = () => setLocalImagePreview(String(reader.result || ''));
-    reader.readAsDataURL(file);
-    setFormData((previous) => ({
-      ...previous,
-      imageFile: file,
-      imageAlt: previous.imageAlt || previous.name,
-    }));
-    setErrors((previous) => ({
-      ...previous,
-      imageUrl: undefined,
-      form: undefined,
-    }));
+    
+    try {
+      // Hiển thị ảnh preview ngay lập tức
+      const reader = new FileReader();
+      reader.onload = () => setLocalImagePreview(String(reader.result || ''));
+      reader.readAsDataURL(file);
+      
+      // Đồng thời upload lên server để lấy URL thật
+      const uploadedUrl = await catalogService.uploadProductImage(file);
+      
+      setFormData((previous) => ({
+        ...previous,
+        imageUrl: uploadedUrl,
+        imageFile: undefined, // Đã upload xong nên không cần gửi lại file khi submit form
+        imageAlt: previous.imageAlt || previous.name,
+      }));
+      setErrors((previous) => ({
+        ...previous,
+        imageUrl: undefined,
+        form: undefined,
+      }));
+    } catch (error) {
+      console.error('Lỗi upload ảnh:', error);
+      window.alert('Đã có lỗi xảy ra khi tải ảnh lên. Vui lòng thử lại.');
+      setImagePreviewError(true);
+    }
   };
 
   const handleImageUrlChange = (event: React.ChangeEvent<HTMLInputElement>) => {

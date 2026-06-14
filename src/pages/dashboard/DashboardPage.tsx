@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, MoreVertical, Printer, ShoppingBag, Store, Users, WalletCards } from 'lucide-react';
 import { dashboardApi } from '@services/reporting/reporting.api';
 import { orderApi } from '@services/commerce/commerce.api';
@@ -654,6 +654,15 @@ const DashboardPage: React.FC = () => {
     }),
     [effectiveBranchId],
   );
+  
+  const dashboardOrderTimeQuery = useMemo(
+    () => ({
+      ...dashboardOrderQuery,
+      ...getInclusiveDateRangeParams(filters.timeFilter),
+    }),
+    [dashboardOrderQuery, filters.timeFilter],
+  );
+
   useEffect(() => {
     if (filters.branchId) return;
     const nextBranchId = selectedBranchId || user?.scope?.defaultBranchId || branches.find((branch: any) => branch.isDefault)?.id || '';
@@ -680,17 +689,17 @@ const DashboardPage: React.FC = () => {
     const [overviewRes, yesterdayOverviewRes, posOrdersRes, yesterdayPosOrdersRes, branchPosRevenueTotal, branchOnlineRevenueTotal, onlineOrdersTotal, pendingOrdersTotal, pendingOnlineOrdersTotal, pendingPrescriptionTotal, lowStockTotal, expiringTotal, recentOrdersRes] = await Promise.all([
       dashboardApi.overview(dashboardRevenueQuery),
       dashboardApi.overview({ ...dashboardRevenueQuery, date: formatDateOnly(yesterday) }),
-      posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED' }),
+      posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...getInclusiveDateRangeParams(filters.timeFilter) }),
       posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...yesterdayPosDateRange }),
-      sumPosOrderRevenue({ branchId: effectiveBranchId }),
-      sumOnlineOrderRevenue(dashboardOrderQuery),
-      orderApi.count(dashboardOrderQuery),
-      orderApi.countPending(dashboardOrderQuery),
-      orderApi.countPending(dashboardOrderQuery),
-      orderApi.countPrescriptionApprovalPending(dashboardOrderQuery),
+      sumPosOrderRevenue({ branchId: effectiveBranchId, ...getInclusiveDateRangeParams(filters.timeFilter) }),
+      sumOnlineOrderRevenue(dashboardOrderTimeQuery),
+      orderApi.count(dashboardOrderTimeQuery),
+      orderApi.countPending(dashboardOrderTimeQuery),
+      orderApi.countPending(dashboardOrderTimeQuery),
+      orderApi.countPrescriptionApprovalPending(dashboardOrderTimeQuery),
       safeCount(inventoryApi.lowStock(dashboardOrderQuery)),
       safeCount(inventoryApi.expiring({ branchId: effectiveBranchId })),
-      orderApi.list({ page: 1, limit: 10, ...dashboardOrderQuery }),
+      orderApi.list({ page: 1, limit: 10, ...dashboardOrderTimeQuery }),
     ]);
 
     const normalizedOverview = buildDashboardState(overviewRes, branches);
@@ -1187,30 +1196,39 @@ const DashboardPage: React.FC = () => {
               <input
                 type="date"
                 value={filters.timeFilter.dateFrom}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    timeFilter: {
-                      ...current.timeFilter,
-                      dateFrom: event.target.value,
-                      dateTo: current.timeFilter.dateTo || event.target.value,
-                    },
-                  }))
-                }
+                onChange={(event) => {
+                  const newDateFrom = event.target.value;
+                  setFilters((current) => {
+                    const newDateTo = (!current.timeFilter.dateTo || newDateFrom > current.timeFilter.dateTo) ? newDateFrom : current.timeFilter.dateTo;
+                    return {
+                      ...current,
+                      timeFilter: {
+                        ...current.timeFilter,
+                        dateFrom: newDateFrom,
+                        dateTo: newDateTo,
+                      },
+                    };
+                  });
+                }}
               />
               <span>đến</span>
               <input
                 type="date"
                 value={filters.timeFilter.dateTo}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    timeFilter: {
-                      ...current.timeFilter,
-                      dateTo: event.target.value,
-                    },
-                  }))
-                }
+                onChange={(event) => {
+                  const newDateTo = event.target.value;
+                  setFilters((current) => {
+                    const newDateFrom = (!current.timeFilter.dateFrom || newDateTo < current.timeFilter.dateFrom) ? newDateTo : current.timeFilter.dateFrom;
+                    return {
+                      ...current,
+                      timeFilter: {
+                        ...current.timeFilter,
+                        dateFrom: newDateFrom,
+                        dateTo: newDateTo,
+                      },
+                    };
+                  });
+                }}
               />
             </div>
           </label>

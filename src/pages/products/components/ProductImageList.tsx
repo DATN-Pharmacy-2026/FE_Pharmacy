@@ -1,9 +1,10 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ProductImage } from '@services/catalog/catalog.types';
 import { AppButton } from '@components/common';
 
 interface ProductImageListProps {
   images: ProductImage[];
+  fallbackImageUrl?: string;
 }
 
 const galleryStyles = {
@@ -56,12 +57,27 @@ const galleryStyles = {
   },
 } satisfies Record<string, React.CSSProperties>;
 
-const ProductImageList: React.FC<ProductImageListProps> = ({ images }) => {
+const ProductImageList: React.FC<ProductImageListProps> = ({ images, fallbackImageUrl }) => {
   const sortedImages = useMemo(() => [...images].sort((a, b) => a.sortOrder - b.sortOrder), [images]);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeImage = sortedImages[activeIndex];
 
   if (!sortedImages.length) {
+    if (fallbackImageUrl) {
+      return (
+        <div data-testid="public-product-gallery" className="product-detail-gallery" style={galleryStyles.root}>
+          <img
+            data-testid="public-product-main-image"
+            src={fallbackImageUrl}
+            alt="Ảnh sản phẩm"
+            loading="lazy"
+            decoding="async"
+            className="product-detail-gallery__main"
+            style={galleryStyles.main}
+          />
+        </div>
+      );
+    }
     return (
       <div data-testid="public-product-gallery" className="product-detail-gallery">
         <div className="product-detail-gallery__empty" style={galleryStyles.empty} />

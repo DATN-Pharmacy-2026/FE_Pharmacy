@@ -1,5 +1,6 @@
 import type { AuthUser } from '@services/auth/auth.types';
-import { createSafeId } from '@utils/runtime';
+import apiClient from '@services/api/api-client';
+import { API_ENDPOINTS } from '@services/api/api-endpoints';
 
 export interface UserAddress {
   id: string;
@@ -7,67 +8,67 @@ export interface UserAddress {
   receiverName: string;
   phone: string;
   addressLine: string;
+  provinceCode?: string;
+  provinceName?: string;
+  districtCode?: string;
+  districtName?: string;
+  wardCode?: string;
+  wardName?: string;
+  note?: string;
   isDefault?: boolean;
 }
 
-const PROFILE_KEY = 'pharmacy_user_profile';
-const ADDRESS_KEY = 'pharmacy_user_addresses';
-const ORDER_OVERRIDE_KEY = 'pharmacy_user_order_override';
-
-const readJson = <T>(key: string, fallback: T): T => {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return parsed as T;
-  } catch {
-    return fallback;
-  }
-};
-
-const writeJson = (key: string, value: unknown) => {
-  localStorage.setItem(key, JSON.stringify(value));
-};
-
 export const accountService = {
-  getProfile(user?: AuthUser | null) {
-    const saved = readJson<any>(PROFILE_KEY, null);
-    return saved || {
-      fullName: user?.name || user?.fullName || '',
-      email: user?.email || '',
-      phone: '',
-      birthday: '',
-      gender: '',
-    };
+  async getProfile() {
+    const res = await apiClient.get(`${API_ENDPOINTS.identity.users}/me`);
+    return res.data;
   },
-  saveProfile(profile: Record<string, string>) {
-    writeJson(PROFILE_KEY, profile);
-    return profile;
+
+  async saveProfile(profile: any) {
+    const res = await apiClient.put(`${API_ENDPOINTS.identity.users}/me/profile`, profile);
+    return res.data;
   },
-  getAddresses() {
-    return readJson<UserAddress[]>(ADDRESS_KEY, []);
+
+  async getAddresses() {
+    const res = await apiClient.get<UserAddress[]>(`${API_ENDPOINTS.identity.users}/me/addresses`);
+    return res.data;
   },
-  saveAddresses(addresses: UserAddress[]) {
-    writeJson(ADDRESS_KEY, addresses);
+
+  async createAddress(address: Omit<UserAddress, 'id'>) {
+    const res = await apiClient.post<UserAddress>(`${API_ENDPOINTS.identity.users}/me/addresses`, address);
+    return res.data;
   },
-  addAddress(address: Omit<UserAddress, 'id'>) {
-    const current = this.getAddresses();
-    const next = [...current, { ...address, id: createSafeId('address') }];
-    this.saveAddresses(next);
-    return next;
+
+  async updateAddress(id: string, address: Partial<UserAddress>) {
+    const res = await apiClient.put<UserAddress>(`${API_ENDPOINTS.identity.users}/me/addresses/${id}`, address);
+    return res.data;
   },
-  removeAddress(id: string) {
-    const next = this.getAddresses().filter((item) => item.id !== id);
-    this.saveAddresses(next);
-    return next;
+
+  async removeAddress(id: string) {
+    const res = await apiClient.delete(`${API_ENDPOINTS.identity.users}/me/addresses/${id}`);
+    return res.data;
   },
+
+  async setDefaultAddress(id: string) {
+    const res = await apiClient.patch(`${API_ENDPOINTS.identity.users}/me/addresses/${id}/default`);
+    return res.data;
+  },
+
   getOrderStatusOverride(orderId: string) {
-    const map = readJson<Record<string, string>>(ORDER_OVERRIDE_KEY, {});
-    return map[orderId] || '';
+    // Keep this unchanged to not break current mock logic for orders 
+    try {
+      const map = JSON.parse(localStorage.getItem('pharmacy_user_order_override') || '{}');
+      return map[orderId] || '';
+    } catch {
+      return '';
+    }
   },
+
   setOrderCancelled(orderId: string) {
-    const map = readJson<Record<string, string>>(ORDER_OVERRIDE_KEY, {});
-    map[orderId] = 'CANCELLED';
-    writeJson(ORDER_OVERRIDE_KEY, map);
+    try {
+      const map = JSON.parse(localStorage.getItem('pharmacy_user_order_override') || '{}');
+      map[orderId] = 'CANCELLED';
+      localStorage.setItem('pharmacy_user_order_override', JSON.stringify(map));
+    } catch {}
   },
 };

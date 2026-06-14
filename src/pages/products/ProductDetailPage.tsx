@@ -7,6 +7,7 @@ import { catalogService } from '@services/catalog/catalog.service';
 import type { Product } from '@services/catalog/catalog.types';
 import ProductImageList from './components/ProductImageList';
 import { formatCurrencyVnd } from '@utils/formatters';
+import { getProductImageUrl } from '@services/catalog/catalog.utils';
 import { useCartState } from '@stores/cart.store';
 import { usePublicSession } from '@stores/public-session.store';
 import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE, toAvailabilityLabel } from '@services/public/availability.service';
@@ -354,13 +355,7 @@ const ProductDetailPage: React.FC = () => {
 
   return (
     <div data-testid="public-product-detail-page" className="public-product-detail" style={detailStyles.page}>
-      <div className="public-product-breadcrumb">
-        <Link to={ROUTE_PATHS.HOME}>Trang chủ</Link>
-        <span>/</span>
-        <Link to={ROUTE_PATHS.PRODUCTS}>Sản phẩm</Link>
-        <span>/</span>
-        <span>{product.category?.name || 'Chi tiết'}</span>
-      </div>
+
 
       <section className="public-product-hero" style={detailStyles.hero}>
         <div className="public-product-gallery-panel" style={detailStyles.galleryPanel}>
@@ -368,7 +363,7 @@ const ProductDetailPage: React.FC = () => {
             <ChevronLeft size={18} />
             Quay lại danh sách
           </Link>
-          <ProductImageList images={product.images || []} />
+          <ProductImageList images={product.images || []} fallbackImageUrl={getProductImageUrl(product)} />
           <div className="public-product-benefits" style={detailStyles.benefits}>
             <span><ShieldCheck size={18} /> Đổi trả trong 30 ngày</span>
             <span><Truck size={18} /> Miễn phí vận chuyển</span>

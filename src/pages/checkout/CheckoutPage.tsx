@@ -33,6 +33,9 @@ import { getProductImageUrl } from '@services/catalog/catalog.utils';
 const { Title, Text } = Typography;
 const { Option } = Select;
 
+const DEFAULT_BRANCH_ID = '11111111-1111-1111-1111-111111111111';
+const DEFAULT_WAREHOUSE_ID = '33333333-3333-3333-3333-333333333333';
+
 const FormSelectBox = ({ icon, label, placeholder, value, onChange, options }: any) => (
   <div style={{ display: 'flex', alignItems: 'center', border: '1px solid #e8e8e8', borderRadius: 8, padding: '4px 12px', flex: 1, backgroundColor: '#fff' }}>
     <div style={{ marginRight: 12, display: 'flex', color: '#1677ff', fontSize: 24 }}>
@@ -136,10 +139,17 @@ const CheckoutPage: React.FC = () => {
     const run = async () => {
       try {
         const branches = await availabilityService.listBranches(selectedRegion || 'all');
-        setPickupBranches(branches);
-        if (!pickupBranchId && branches.length > 0) setPickupBranchId(branches[0].id);
+        const activeBranches = branches.filter((b) => b.status === 'ACTIVE');
+        setPickupBranches(activeBranches);
+        
+        const isCurrentActive = activeBranches.some(b => b.id === pickupBranchId);
+        if (!pickupBranchId || !isCurrentActive) {
+          const defaultActive = activeBranches.find(b => b.id === DEFAULT_BRANCH_ID);
+          setPickupBranchId(defaultActive?.id || activeBranches[0]?.id || DEFAULT_BRANCH_ID);
+        }
       } catch {
         setPickupBranches([]);
+        setPickupBranchId(DEFAULT_BRANCH_ID);
       }
     };
     void run();
@@ -187,15 +197,17 @@ const CheckoutPage: React.FC = () => {
 
     try {
       setSubmitting(true);
+      const payloadBranchId = fulfillmentMethod === 'PICKUP' ? (pickupBranchId || DEFAULT_BRANCH_ID) : DEFAULT_BRANCH_ID;
+      
       const res = await checkoutApi.submit({
         cartId: cart?.id,
-        branchId: pickupBranchId,
+        branchId: payloadBranchId,
         paymentMethod,
         couponCode: normalizedCoupon || undefined,
         customerName: normalizedName || undefined,
         customerPhone: normalizedPhone || undefined,
-        shippingAddress: fulfillmentMethod === 'DELIVERY' ? (normalizedAddress || undefined) : `PICKUP:${pickupBranchId}`,
-        note: `fulfillment=${fulfillmentMethod};delivery=${deliveryMethod};pickupBranch=${pickupBranchId || ''};prescriptionCount=${prescriptionDraft.length}`,
+        shippingAddress: fulfillmentMethod === 'DELIVERY' ? (normalizedAddress || undefined) : `PICKUP:${payloadBranchId}`,
+        note: `fulfillment=${fulfillmentMethod};delivery=${deliveryMethod};pickupBranch=${payloadBranchId};prescriptionCount=${prescriptionDraft.length}`,
       });
       if (requiresPrescription && res.orderId) {
         prescriptionService.saveOrderReviewWaiting(res.orderId);
@@ -222,6 +234,7 @@ const CheckoutPage: React.FC = () => {
           message: t('publicCheckout.messages.orderSuccessBody', { orderId: res.orderId }),
           type: 'ORDER',
         });
+        setCart(null); // invalidate cart to prevent double checkout
         navigate(`${ROUTE_PATHS.MY_ORDERS}?status=PENDING`, {
           state: {
             orderPlaced: true,
@@ -231,6 +244,7 @@ const CheckoutPage: React.FC = () => {
           },
           replace: true,
         });
+        return; // Early return to avoid setting submitting to false if successful
       }
     } catch (e: any) {
       if (e?.response?.status === 401 || e?.response?.status === 403) {
@@ -242,7 +256,7 @@ const CheckoutPage: React.FC = () => {
       const normalizedMessage = Array.isArray(backendMessage) ? backendMessage.join(', ') : backendMessage;
       message.error(normalizedMessage || t('publicCheckout.messages.submitFailed'));
     } finally {
-      setSubmitting(false);
+      if (cart) setSubmitting(false);
     }
   };
 

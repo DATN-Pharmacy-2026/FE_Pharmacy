@@ -874,7 +874,7 @@ const OrdersPage: React.FC = () => {
 
             {!isPublicOrders ? (
               <AppInput
-                placeholder='Nhập tên nhân viên'
+                placeholder='Nhập tênnhân viên'
                 value={staffKeyword}
                 onChange={(event) => {
                   setStaffKeyword(event.target.value);

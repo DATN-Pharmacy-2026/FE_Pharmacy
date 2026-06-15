@@ -40,6 +40,12 @@ import { useTranslation } from 'react-i18next';
 type UnifiedChannel = 'ONLINE' | 'POS';
 type UnifiedSourceType = 'ONLINE_ORDER' | 'POS_ORDER';
 
+type OrderPlacedState = {
+  orderPlaced?: boolean;
+  orderCode?: string;
+  orderStatus?: string;
+};
+
 type UnifiedOrderItem = {
   id: string;
   code: string;
@@ -240,8 +246,12 @@ const sortByCreatedAtDesc = (left: UnifiedOrderItem, right: UnifiedOrderItem) =>
 const OrdersPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'public', 'common']);
   const location = useLocation();
+  const orderPlacedState = (location.state || {}) as OrderPlacedState;
   const [searchParams, setSearchParams] = useSearchParams();
   const isPublicOrders = location.pathname.startsWith('/my-orders');
+
+  const allMyOrdersRef = useRef<UnifiedOrderItem[]>([]);
+  const myOrdersLoadedRef = useRef<boolean>(false);
 
   const [items, setItems] = useState<UnifiedOrderItem[]>([]);
   const [page, setPage] = useState(1);
@@ -262,6 +272,9 @@ const OrdersPage: React.FC = () => {
   const inFlightLoadKeyRef = useRef<string | null>(null);
   const [hasHydratedFilters, setHasHydratedFilters] = useState(false);
   const searchParamsString = searchParams.toString();
+  const [counts, setCounts] = useState<Record<string, number>>({});
+
+  // The fetchCounts logic is now integrated into the load function for public orders.
 
   useEffect(() => {
     const statusParam = searchParams.get('status');
@@ -405,25 +418,91 @@ const OrdersPage: React.FC = () => {
       setError(null);
 
       if (isPublicOrders) {
-        const query = {
-          page,
-          limit,
-          status: status || undefined,
-          paymentStatus: paymentStatus || undefined,
-        };
-        const res = await orderApi.listMy(query);
-        const normalized = res.items.map((item) =>
-          normalizeOnlineOrder({
-            ...item,
-            prescriptionReviewStatus:
-              item.prescriptionReviewStatus ||
-              prescriptionService.getOrderReviewStatus(item.id),
-          }),
-        );
+        let fullList = allMyOrdersRef.current;
+        if (options?.force || !myOrdersLoadedRef.current) {
+          const pageSize = 100;
+          const first = await orderApi.listMy({ page: 1, limit: pageSize });
+          const fetchedItems = [...first.items];
+          if (first.meta.totalPages > 1) {
+            const pages = await Promise.all(
+              Array.from({ length: first.meta.totalPages - 1 }, (_, i) =>
+                orderApi.listMy({ page: i + 2, limit: pageSize })
+              )
+            );
+            for (const p of pages) fetchedItems.push(...p.items);
+          }
+          
+          fullList = fetchedItems.map((item) =>
+            normalizeOnlineOrder({
+              ...item,
+              prescriptionReviewStatus: item.prescriptionReviewStatus || prescriptionService.getOrderReviewStatus(item.id),
+            })
+          );
+          allMyOrdersRef.current = fullList;
+          myOrdersLoadedRef.current = true;
+          
+          const newCounts: Record<string, number> = { PENDING: 0, TO_PICKUP: 0, TO_RECEIVE: 0, COMPLETED: 0 };
+          for (const order of fullList) {
+             const st = order.orderStatus;
+             const raw = order.rawData as Order;
+             const note = raw.note || '';
+             const fs = raw.fulfillmentStatus;
+             
+             if (st === 'PENDING') {
+                 newCounts.PENDING++;
+             } else if (['CONFIRMED', 'PROCESSING'].includes(st || '') && note.includes('fulfillment=PICKUP')) {
+                 newCounts.TO_PICKUP++;
+             } else if (
+               ['READY_TO_SHIP', 'SHIPPING', 'IN_TRANSIT'].includes(fs || '') || 
+               (!note.includes('fulfillment=PICKUP') && ['CONFIRMED', 'PROCESSING'].includes(st || ''))
+             ) {
+                 newCounts.TO_RECEIVE++;
+             } else if (st === 'COMPLETED') {
+                 newCounts.COMPLETED++;
+             }
+          }
+          setCounts(newCounts);
+        }
 
-        setItems(normalized);
-        setTotal(res.meta.total);
-        setTotalPages(res.meta.totalPages);
+        let filtered = fullList;
+        if (status === 'PENDING') {
+           filtered = filtered.filter(o => o.orderStatus === 'PENDING');
+        } else if (status === 'TO_PICKUP') {
+           filtered = filtered.filter(o => {
+              const st = o.orderStatus;
+              const note = (o.rawData as Order).note || '';
+              return ['CONFIRMED', 'PROCESSING'].includes(st || '') && note.includes('fulfillment=PICKUP');
+           });
+        } else if (status === 'TO_RECEIVE') {
+           filtered = filtered.filter(o => {
+              const st = o.orderStatus;
+              const note = (o.rawData as Order).note || '';
+              const fs = (o.rawData as Order).fulfillmentStatus;
+              return ['READY_TO_SHIP', 'SHIPPING', 'IN_TRANSIT'].includes(fs || '') || 
+                     (!note.includes('fulfillment=PICKUP') && ['CONFIRMED', 'PROCESSING'].includes(st || ''));
+           });
+        } else if (status === 'COMPLETED') {
+           filtered = filtered.filter(o => o.orderStatus === 'COMPLETED');
+        } else if (status) {
+           filtered = filtered.filter(o => o.orderStatus === status);
+        }
+        
+        if (paymentStatus) {
+           filtered = filtered.filter(o => normalizePaymentStatusForFilter(o.paymentStatus) === normalizePaymentStatusForFilter(paymentStatus));
+        }
+        if (staffKeyword.trim()) {
+           const lower = staffKeyword.trim().toLowerCase();
+           filtered = filtered.filter(o => o.code.toLowerCase().includes(lower) || (o.rawData as Order).customerPhone?.toLowerCase().includes(lower));
+        }
+
+        filtered.sort(sortByCreatedAtDesc);
+
+        const start = (page - 1) * limit;
+        const paginated = filtered.slice(start, start + limit);
+        
+        setItems(paginated);
+        setTotal(filtered.length);
+        setTotalPages(Math.ceil(filtered.length / limit) || 1);
         setSourceWarnings([]);
         setStaffFilterMode(null);
         return;
@@ -1008,29 +1087,40 @@ const OrdersPage: React.FC = () => {
             <span style={{ color: '#1677ff', fontSize: 14, cursor: 'pointer' }} onClick={() => { setStatus(''); setPaymentStatus(''); setStaffKeyword(''); setPage(1); }}>Xem lịch sử mua hàng</span>
           </div>
 
+          {orderPlacedState.orderPlaced ? (
+            <div className="border border-emerald-200 bg-emerald-50 text-emerald-800 rounded-lg p-4 mb-6">
+              <div data-testid="account-order-success-message" className="font-semibold">
+                Đặt hàng thành công
+              </div>
+              <p className="mt-1 text-sm">
+                Mã đơn: {orderPlacedState.orderCode || '-'} · Trạng thái: {orderPlacedState.orderStatus || 'PENDING'}
+              </p>
+            </div>
+          ) : null}
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 32 }}>
             <div
               style={{ border: status === 'PENDING' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'PENDING' ? '#f0f5ff' : '#fff' }}
               onClick={() => { setStatus(status === 'PENDING' ? '' : 'PENDING'); setPage(1); }}
             >
               <ClipboardCheck size={24} color={status === 'PENDING' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
-              <div style={{ fontSize: 13, color: status === 'PENDING' ? '#1677ff' : '#334155', fontWeight: 500 }}>Chờ xác nhận</div>
+              <div style={{ fontSize: 13, color: status === 'PENDING' ? '#1677ff' : '#334155', fontWeight: 'bold' }}>Chờ xác nhận {counts['PENDING'] ? `(${counts['PENDING']})` : '0'}</div>
             </div>
 
             <div
-              style={{ border: status === 'CONFIRMED' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'CONFIRMED' ? '#f0f5ff' : '#fff' }}
-              onClick={() => { setStatus(status === 'CONFIRMED' ? '' : 'CONFIRMED'); setPage(1); }}
+              style={{ border: status === 'TO_PICKUP' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'TO_PICKUP' ? '#f0f5ff' : '#fff' }}
+              onClick={() => { setStatus(status === 'TO_PICKUP' ? '' : 'TO_PICKUP'); setPage(1); }}
             >
-              <PackageCheck size={24} color={status === 'CONFIRMED' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
-              <div style={{ fontSize: 13, color: status === 'CONFIRMED' ? '#1677ff' : '#334155', fontWeight: 500 }}>Chờ lấy hàng</div>
+              <PackageCheck size={24} color={status === 'TO_PICKUP' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
+              <div style={{ fontSize: 13, color: status === 'TO_PICKUP' ? '#1677ff' : '#334155', fontWeight: 'bold' }}>Chờ lấy hàng {counts['TO_PICKUP'] ? `(${counts['TO_PICKUP']})` : '0'}</div>
             </div>
 
             <div
-              style={{ border: status === 'PROCESSING' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'PROCESSING' ? '#f0f5ff' : '#fff' }}
-              onClick={() => { setStatus(status === 'PROCESSING' ? '' : 'PROCESSING'); setPage(1); }}
+              style={{ border: status === 'TO_RECEIVE' ? '1px solid #1677ff' : '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', gap: 8, transition: 'all 0.2s', backgroundColor: status === 'TO_RECEIVE' ? '#f0f5ff' : '#fff' }}
+              onClick={() => { setStatus(status === 'TO_RECEIVE' ? '' : 'TO_RECEIVE'); setPage(1); }}
             >
-              <Truck size={24} color={status === 'PROCESSING' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
-              <div style={{ fontSize: 13, color: status === 'PROCESSING' ? '#1677ff' : '#334155', fontWeight: 500 }}>Chờ giao hàng</div>
+              <Truck size={24} color={status === 'TO_RECEIVE' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
+              <div style={{ fontSize: 13, color: status === 'TO_RECEIVE' ? '#1677ff' : '#334155', fontWeight: 'bold' }}>Chờ giao hàng {counts['TO_RECEIVE'] ? `(${counts['TO_RECEIVE']})` : '0'}</div>
             </div>
 
             <div
@@ -1038,18 +1128,18 @@ const OrdersPage: React.FC = () => {
               onClick={() => { setStatus(status === 'COMPLETED' ? '' : 'COMPLETED'); setPage(1); }}
             >
               <Star size={24} color={status === 'COMPLETED' ? '#1677ff' : '#1e293b'} strokeWidth={1.5} />
-              <div style={{ fontSize: 13, color: status === 'COMPLETED' ? '#1677ff' : '#334155', fontWeight: 500 }}>Đánh giá</div>
+              <div style={{ fontSize: 13, color: status === 'COMPLETED' ? '#1677ff' : '#334155', fontWeight: 'bold' }}>Đánh giá {counts['COMPLETED'] ? `(${counts['COMPLETED']})` : '0'}</div>
             </div>
           </div>
 
           <div style={{ border: '1px solid #f0f0f0', borderRadius: 12, padding: 24, marginBottom: 24, display: 'flex', gap: 16, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 13, marginBottom: 8, color: '#595959' }}>Trạng thái đơn</div>
+              <div style={{ fontSize: 13, marginBottom: 8, color: '#000', fontWeight: 'bold' }}>Trạng thái đơn</div>
               <Select size="large" value={status || 'all'} onChange={(val) => { setStatus(val === 'all' ? '' : val); setPage(1); }} style={{ width: '100%' }}>
                 <Select.Option value="all">Tất cả trạng thái</Select.Option>
                 <Select.Option value="PENDING">Chờ xác nhận</Select.Option>
-                <Select.Option value="CONFIRMED">Chờ lấy hàng</Select.Option>
-                <Select.Option value="PROCESSING">Chờ giao hàng</Select.Option>
+                <Select.Option value="TO_PICKUP">Chờ lấy hàng</Select.Option>
+                <Select.Option value="TO_RECEIVE">Chờ giao hàng</Select.Option>
                 <Select.Option value="SHIPPING">Đang vận chuyển</Select.Option>
                 <Select.Option value="COMPLETED">Hoàn thành / Đánh giá</Select.Option>
                 <Select.Option value="CANCELED">Đã hủy</Select.Option>
@@ -1057,7 +1147,7 @@ const OrdersPage: React.FC = () => {
               </Select>
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 13, marginBottom: 8, color: '#595959' }}>Thanh toán</div>
+              <div style={{ fontSize: 13, marginBottom: 8, color: '#000', fontWeight: 'bold' }}>Thanh toán</div>
               <Select size="large" value={paymentStatus || 'all'} onChange={(val) => { setPaymentStatus(val === 'all' ? '' : val); setPage(1); }} style={{ width: '100%' }}>
                 <Select.Option value="all">Tất cả phương thức</Select.Option>
                 <Select.Option value="PENDING">Chưa thanh toán</Select.Option>
@@ -1067,10 +1157,10 @@ const OrdersPage: React.FC = () => {
               </Select>
             </div>
             <div style={{ flex: 2 }}>
-              <div style={{ fontSize: 13, marginBottom: 8, color: '#595959' }}>Mã đơn hàng</div>
+              <div style={{ fontSize: 13, marginBottom: 8, color: '#000', fontWeight: 'bold' }}>Mã đơn hàng</div>
               <Input size="large" placeholder="Nhập mã đơn hàng" value={staffKeyword} onChange={(e) => { setStaffKeyword(e.target.value); setPage(1); }} prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />} />
             </div>
-            <Button size="large" icon={<ReloadOutlined style={{ color: '#1677ff' }} />} style={{ color: '#1677ff', borderColor: '#91caff' }} onClick={() => { setStatus(''); setPaymentStatus(''); setStaffKeyword(''); setPage(1); }}>Lọc lại</Button>
+            <Button size="large" icon={<ReloadOutlined style={{ color: '#1677ff' }} />} style={{ color: '#1677ff', borderColor: '#91caff' }} onClick={() => { setStatus(''); setPaymentStatus(''); setStaffKeyword(''); setPage(1); load({ force: true }); }}>Lọc lại / Làm mới</Button>
           </div>
 
           {items.length === 0 ? (

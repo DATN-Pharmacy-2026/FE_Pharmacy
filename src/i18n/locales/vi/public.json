@@ -363,6 +363,7 @@
       "prescriptionRequired": "Đơn hàng có thuốc kê đơn. Vui lòng tải lên toa thuốc."
     },
     "summary": {
+      "title": "Tóm tắt đơn hàng",
       "total": "Tổng",
       "discount": "Giảm giá",
       "pay": "Thanh toán",

@@ -27,6 +27,8 @@ import { userNotificationService } from '@services/public/user-notification.serv
 import { sendOrderSuccessEmail } from '@services/email/email.service';
 import { useSeo } from '@hooks/useSeo';
 import { useTranslation } from 'react-i18next';
+import ProductImage from '@components/public/ProductImage';
+import { getProductImageUrl } from '@services/catalog/catalog.utils';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -37,7 +39,7 @@ const FormSelectBox = ({ icon, label, placeholder, value, onChange, options }: a
       {icon}
     </div>
     <div style={{ flex: 1 }}>
-      <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: -4, marginTop: 4 }}>{label}</div>
+      <div style={{ fontSize: 12, color: '#000', fontWeight: 'bold', marginBottom: -4, marginTop: 4 }}>{label}</div>
       <Select 
         bordered={false} 
         style={{ width: '100%', marginLeft: -11 }} 
@@ -72,8 +74,8 @@ const SelectableCard = ({ active, title, subtitle, icon, onClick, disabled = fal
     {active && <CheckCircleFilled style={{ position: 'absolute', top: 12, right: 12, color: '#1677ff', fontSize: 18 }} />}
     <div style={{ display: 'flex', flexShrink: 0 }}>{icon}</div>
     <div>
-      <div style={{ fontWeight: 600, color: '#262626' }}>{title}</div>
-      {subtitle && <div style={{ fontSize: 12, color: '#8c8c8c' }}>{subtitle}</div>}
+      <div style={{ color: '#000', fontWeight: 500 }}>{title}</div>
+      {subtitle && <div style={{ fontSize: 12, color: '#000', fontWeight: 'normal' }}>{subtitle}</div>}
     </div>
   </div>
 );
@@ -220,7 +222,7 @@ const CheckoutPage: React.FC = () => {
           message: t('publicCheckout.messages.orderSuccessBody', { orderId: res.orderId }),
           type: 'ORDER',
         });
-        navigate(ROUTE_PATHS.MY_ACCOUNT, {
+        navigate(`${ROUTE_PATHS.MY_ORDERS}?status=PENDING`, {
           state: {
             orderPlaced: true,
             orderId: res.orderId,
@@ -272,23 +274,23 @@ const CheckoutPage: React.FC = () => {
             
             {/* Thông tin khách hàng */}
             <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 16, fontWeight: 'bold', color: '#000', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <UserOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.customerInfo') || 'Thông tin khách hàng'}
               </div>
               <Row gutter={24}>
                 <Col span={12}>
-                  <div style={{ marginBottom: 8 }}><Text type="secondary">{t('publicCheckout.placeholders.customerName') || 'Tên khách hàng'}</Text></div>
+                  <div style={{ marginBottom: 8 }}><Text style={{ color: '#000', fontWeight: 'bold' }}>{t('publicCheckout.placeholders.customerName') || 'Tên khách hàng'}</Text></div>
                   <Input size="large" placeholder={t('publicCheckout.placeholders.customerName') || 'Nhập tên khách hàng'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
                 </Col>
                 <Col span={12}>
-                  <div style={{ marginBottom: 8 }}><Text type="secondary">{t('publicCheckout.placeholders.customerPhone') || 'Số điện thoại'}</Text></div>
+                  <div style={{ marginBottom: 8 }}><Text style={{ color: '#000', fontWeight: 'bold' }}>{t('publicCheckout.placeholders.customerPhone') || 'Số điện thoại'}</Text></div>
                   <Input size="large" placeholder={t('publicCheckout.placeholders.customerPhone') || 'Nhập số điện thoại'} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
                 </Col>
               </Row>
             </div>
             {/* Phương thức giao nhận */}
             <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 16, fontWeight: 'bold', color: '#000', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <TruckOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.fulfillment') || 'Phương thức giao nhận'}
               </div>
               <Row gutter={[16, 16]}>
@@ -324,7 +326,7 @@ const CheckoutPage: React.FC = () => {
               
             {/* Địa chỉ giao hàng */}
             <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 16, fontWeight: 'bold', color: '#000', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <EnvironmentOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.shippingAddress') || 'Địa chỉ giao hàng'}
               </div>
               
@@ -369,9 +371,9 @@ const CheckoutPage: React.FC = () => {
                       />
                     </Col>
                   </Row>
-                  <div style={{ marginTop: 16, backgroundColor: '#f0f5ff', padding: '12px 16px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 8, color: '#595959' }}>
+                  <div style={{ marginTop: 16, backgroundColor: '#f0f5ff', padding: '12px 16px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 8, color: '#000' }}>
                     <InfoCircleOutlined style={{ color: '#1677ff', fontSize: 16 }} /> 
-                    <Text style={{ fontSize: 13, color: '#595959' }}>Vui lòng nhập đầy đủ và chính xác địa chỉ để chúng tôi giao hàng nhanh chóng và đúng hẹn.</Text>
+                    <Text style={{ fontSize: 13, color: '#000', fontWeight: 'bold' }}>Vui lòng nhập đầy đủ và chính xác địa chỉ để chúng tôi giao hàng nhanh chóng và đúng hẹn.</Text>
                   </div>
                 </>
               ) : (
@@ -382,7 +384,7 @@ const CheckoutPage: React.FC = () => {
             </div>
             {/* Phương thức thanh toán */}
             <div style={{ border: '1px solid #e8e8e8', borderRadius: 12, padding: 24, backgroundColor: '#fff' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 16, fontWeight: 'bold', color: '#000', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <WalletOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.sections.paymentMethod') || 'Phương thức thanh toán'}
               </div>
               <Row gutter={[16, 16]}>
@@ -420,21 +422,21 @@ const CheckoutPage: React.FC = () => {
         </Col>
 
         <Col xs={24} lg={8}>
-          <Card title={<Space><FileTextOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.summary.title') || 'Tóm tắt đơn hàng'}</Space>} bordered={false} style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)', position: 'sticky', top: 24 }}>
+          <Card title={<Space style={{ color: '#000', fontWeight: 'bold' }}><FileTextOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.summary.title') || 'Tóm tắt đơn hàng'}</Space>} bordered={false} style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)', position: 'sticky', top: 24 }}>
             <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 16 }}>
               <Space direction="vertical" style={{ width: '100%' }}>
                 {items.map((item) => (
                   <Row key={item.id} justify="space-between" align="middle" style={{ marginBottom: 8 }}>
                     <Col span={16}>
                       <Space>
-                        <div style={{ width: 40, height: 40, backgroundColor: '#f0f0f0', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <img src={item.product?.thumbnailUrl || 'https://via.placeholder.com/40'} alt={item.productName || item.product?.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'cover' }} />
+                        <div style={{ width: 40, height: 40, borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
+                          <ProductImage src={getProductImageUrl(item.product) || undefined} alt={item.productName || item.product?.name} className="w-full h-full" />
                         </div>
-                        <Text style={{ fontSize: 13 }}>{item.productName || item.product?.name || item.productId} x {item.quantity}</Text>
+                        <Text style={{ fontSize: 13, color: '#000', fontWeight: 'bold' }}>{item.productName || item.product?.name || item.productId} x {item.quantity}</Text>
                       </Space>
                     </Col>
                     <Col span={8} style={{ textAlign: 'right' }}>
-                      <Text strong style={{ fontSize: 13 }}>{formatCurrencyVnd(item.lineTotal ?? item.quantity * item.unitPrice)}</Text>
+                      <Text strong style={{ fontSize: 13, color: '#000' }}>{formatCurrencyVnd(item.lineTotal ?? item.quantity * item.unitPrice)}</Text>
                     </Col>
                   </Row>
                 ))}
@@ -444,16 +446,16 @@ const CheckoutPage: React.FC = () => {
             <Divider style={{ margin: '12px 0' }} />
             
             <Row justify="space-between" style={{ marginBottom: 8 }}>
-              <Text>{t('publicCheckout.summary.total') || 'Tạm tính'}</Text>
-              <Text strong>{formatCurrencyVnd(total)}</Text>
+              <Text style={{ color: '#000', fontWeight: 'bold' }}>{t('publicCheckout.summary.total') || 'Tạm tính'}</Text>
+              <Text strong style={{ color: '#000' }}>{formatCurrencyVnd(total)}</Text>
             </Row>
             <Row justify="space-between" style={{ marginBottom: 8 }}>
-              <Text>{t('publicCheckout.summary.shipping') || 'Phí vận chuyển'}</Text>
-              <Text strong>0 đ</Text>
+              <Text style={{ color: '#000', fontWeight: 'bold' }}>{t('publicCheckout.summary.shipping') || 'Phí vận chuyển'}</Text>
+              <Text strong style={{ color: '#000' }}>0 đ</Text>
             </Row>
             <Row justify="space-between" style={{ marginBottom: 16 }}>
-              <Text>{t('publicCheckout.summary.discount') || 'Giảm giá'}</Text>
-              <Text strong>{discountAmount > 0 ? `-${formatCurrencyVnd(discountAmount)}` : '0 đ'}</Text>
+              <Text style={{ color: '#000', fontWeight: 'bold' }}>{t('publicCheckout.summary.discount') || 'Giảm giá'}</Text>
+              <Text strong style={{ color: '#000' }}>{discountAmount > 0 ? `-${formatCurrencyVnd(discountAmount)}` : '0 đ'}</Text>
             </Row>
             
             <Divider style={{ margin: '12px 0' }} />
@@ -465,12 +467,12 @@ const CheckoutPage: React.FC = () => {
             
             <div style={{ backgroundColor: '#f5f5f5', padding: 12, borderRadius: 8, marginBottom: 16 }}>
               <Row style={{ marginBottom: 4 }}>
-                <Col span={8}><Text type="secondary" style={{ fontSize: 13 }}>Nhận hàng:</Text></Col>
-                <Col span={16} style={{ textAlign: 'right' }}><Text strong style={{ fontSize: 13 }}>{fulfillmentMethod === 'DELIVERY' ? 'Giao tận nơi' : 'Nhận tại chi nhánh'}</Text></Col>
+                <Col span={8}><Text style={{ fontSize: 13, color: '#000', fontWeight: 'bold' }}>Nhận hàng:</Text></Col>
+                <Col span={16} style={{ textAlign: 'right' }}><Text strong style={{ fontSize: 13, color: '#000' }}>{fulfillmentMethod === 'DELIVERY' ? 'Giao tận nơi' : 'Nhận tại chi nhánh'}</Text></Col>
               </Row>
               <Row>
-                <Col span={8}><Text type="secondary" style={{ fontSize: 13 }}>Thanh toán:</Text></Col>
-                <Col span={16} style={{ textAlign: 'right' }}><Text strong style={{ fontSize: 13 }}>{paymentMethod}</Text></Col>
+                <Col span={8}><Text style={{ fontSize: 13, color: '#000', fontWeight: 'bold' }}>Thanh toán:</Text></Col>
+                <Col span={16} style={{ textAlign: 'right' }}><Text strong style={{ fontSize: 13, color: '#000' }}>{paymentMethod}</Text></Col>
               </Row>
             </div>
             

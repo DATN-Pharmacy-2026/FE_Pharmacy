@@ -67,6 +67,7 @@ export const API_ENDPOINTS = {
     ask: '/chat',
     conversationsByUser: '/chat/conversations',
     conversationDetail: '/chat/conversations/detail',
+    internalChat: '/chatbot/internal/chat',
     handoffTickets: '/handoff/tickets',
     ingest: '/chatbot/ingest',
     handoff: '/chatbot/handoff',

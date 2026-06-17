@@ -31,6 +31,7 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   [ROUTE_PATHS.ADMIN_NOTIFICATION_PREFERENCES]: ['admin.access'],
   [ROUTE_PATHS.ADMIN_NOTIFICATION_TEMPLATES]: ['admin.access'],
   [ROUTE_PATHS.ADMIN_CHATBOT_TICKETS]: ['admin.access'],
+  [ROUTE_PATHS.ADMIN_INTERNAL_ASSISTANT]: ['admin.access', 'chatbot.internal.read'],
   [ROUTE_PATHS.ADMIN_SETTINGS]: ['admin.access'],
 
   [ROUTE_PATHS.POS]: ['pos.access'],

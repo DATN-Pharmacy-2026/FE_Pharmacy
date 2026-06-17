@@ -1,29 +1,17 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Bot, X } from 'lucide-react';
 import { chatbotService, type ChatbotAskResponse } from '@services/public/chatbot.service';
-import { sendChatbotTicketEmail } from '@services/email/email.service';
 import ChatMessage, { type ChatMessageItem } from './ChatMessage';
 
 const QUICK_QUESTIONS = [
   'Nhà thuốc có cho đổi trả sản phẩm không?',
-  'Chính sách giao hang nhu the nao?',
-  'Co nhung phuong thuc thanh toan nao?',
-  'Toi dau nguc kho tho uong thuoc gi?',
+  'Chính sách giao hàng như thế nào?',
+  'Panadol Extra dùng để làm gì?',
+  'Tôi đang mang thai có dùng thuốc này được không?',
 ];
 
-const createGuestUserId = (): string => {
-  const key = 'chatbot_guest_user_id';
-  const existing = localStorage.getItem(key);
-  if (existing) return existing;
-  const generated =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `guest-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  localStorage.setItem(key, generated);
-  return generated;
-};
-
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
 
 const ChatbotWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -46,13 +34,19 @@ const ChatbotWidget: React.FC = () => {
     {
       id: 'welcome',
       role: 'assistant',
-      content: 'Chao ban, toi co the ho tro ve doi tra, giao hang, thanh toan va thong tin san pham.',
+      content:
+        'Chào bạn, tôi có thể hỗ trợ thông tin sản phẩm, công dụng, lưu ý và chính sách của nhà thuốc.',
     },
   ]);
 
-  const canSend = useMemo(() => input.trim().length > 0 && !isLoading, [input, isLoading]);
+  const canSend = useMemo(
+    () => input.trim().length > 0 && !isLoading,
+    [input, isLoading],
+  );
 
-  const handleTogglePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const handleTogglePointerDown = (
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) => {
     const rect = event.currentTarget.getBoundingClientRect();
     dragRef.current = {
       active: true,
@@ -68,7 +62,9 @@ const ChatbotWidget: React.FC = () => {
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const handleTogglePointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const handleTogglePointerMove = (
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) => {
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) return;
 
@@ -79,12 +75,22 @@ const ChatbotWidget: React.FC = () => {
     }
 
     setPosition({
-      right: clamp(drag.startRight - deltaX, 8, window.innerWidth - drag.width - 8),
-      bottom: clamp(drag.startBottom - deltaY, 8, window.innerHeight - drag.height - 8),
+      right: clamp(
+        drag.startRight - deltaX,
+        8,
+        window.innerWidth - drag.width - 8,
+      ),
+      bottom: clamp(
+        drag.startBottom - deltaY,
+        8,
+        window.innerHeight - drag.height - 8,
+      ),
     });
   };
 
-  const handleTogglePointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const handleTogglePointerUp = (
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -99,19 +105,18 @@ const ChatbotWidget: React.FC = () => {
     setIsOpen((value) => !value);
   };
 
-  const appendAssistant = (response: ChatbotAskResponse, emailWarning?: string) => {
+  const appendAssistant = (response: ChatbotAskResponse) => {
     setMessages((prev) => [
       ...prev,
       {
         id: `a-${Date.now()}`,
         role: 'assistant',
-        content: response.handoffTicketCode
-          ? `${response.answer} Mã ticket: ${response.handoffTicketCode}.${emailWarning ? ` ${emailWarning}` : ''}`
-          : response.answer,
-        sources: response.sources,
+        content: response.answer,
         handoffRequired: response.handoffRequired,
+        suggestedActions: response.suggestedActions,
       },
     ]);
+
     if (response.conversationId) {
       setConversationId(response.conversationId);
     }
@@ -121,37 +126,24 @@ const ChatbotWidget: React.FC = () => {
     const text = raw.trim();
     if (!text || isLoading) return;
 
-    const userMessage: ChatMessageItem = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      content: text,
-    };
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        content: text,
+      },
+    ]);
     setInput('');
     setIsLoading(true);
 
     try {
       const response = await chatbotService.ask({
-        userId: createGuestUserId(),
         message: text,
         conversationId,
+        context: {},
       });
-      let emailWarning = '';
-      if (response.handoffRequired && response.handoffTicketCode) {
-        try {
-          await sendChatbotTicketEmail({
-            ticket_code: response.handoffTicketCode,
-            customer_name: 'Khách hàng online',
-            customer_email: 'not-provided',
-            question: text,
-            created_at: new Date().toISOString(),
-          });
-        } catch (emailError) {
-          console.error('[chatbot] ticket email failed', emailError);
-          emailWarning = 'Email thong bao co the duoc gui cham hoac chua gui duoc.';
-        }
-      }
-      appendAssistant(response, emailWarning);
+      appendAssistant(response);
     } catch (error) {
       console.error('[chatbot] ask failed', error);
       setMessages((prev) => [
@@ -159,7 +151,10 @@ const ChatbotWidget: React.FC = () => {
         {
           id: `e-${Date.now()}`,
           role: 'assistant',
-          content: 'Hệ thống đang bận hoặc phản hồi chậm. Vui lòng thử lại sau ít phút.',
+          content:
+            'Hệ thống đang bận hoặc phản hồi chậm. Vui lòng thử lại sau ít phút.',
+          handoffRequired: true,
+          suggestedActions: ['Gặp nhân viên tư vấn'],
         },
       ]);
     } finally {
@@ -168,7 +163,10 @@ const ChatbotWidget: React.FC = () => {
   };
 
   return (
-    <div className="online-chatbot" style={position ? { right: position.right, bottom: position.bottom } : undefined}>
+    <div
+      className="online-chatbot"
+      style={position ? { right: position.right, bottom: position.bottom } : undefined}
+    >
       {isOpen ? (
         <div className="online-chatbot-panel">
           <div className="online-chatbot-header">
@@ -182,12 +180,19 @@ const ChatbotWidget: React.FC = () => {
             {messages.map((message) => (
               <ChatMessage key={message.id} message={message} />
             ))}
-            {isLoading ? <div className="online-chatbot-loading">Đang xử lý...</div> : null}
+            {isLoading ? (
+              <div className="online-chatbot-loading">Đang xử lý...</div>
+            ) : null}
           </div>
 
           <div className="online-chatbot-quick">
             {QUICK_QUESTIONS.map((item) => (
-              <button key={item} type="button" onClick={() => void sendMessage(item)} disabled={isLoading}>
+              <button
+                key={item}
+                type="button"
+                onClick={() => void sendMessage(item)}
+                disabled={isLoading}
+              >
                 {item}
               </button>
             ))}
@@ -207,7 +212,7 @@ const ChatbotWidget: React.FC = () => {
               disabled={isLoading}
             />
             <button type="submit" disabled={!canSend}>
-              Gui
+              Gửi
             </button>
           </form>
         </div>

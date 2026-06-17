@@ -10,61 +10,30 @@ export interface ChatbotSource {
   score?: number;
 }
 
-export interface ChatbotProductAvailabilityBranch {
-  id: string;
-  name: string;
-  code?: string;
-  availableQty: number;
-}
-
-export interface ChatbotProduct {
-  id: string;
-  name: string;
-  slug?: string;
-  price: number;
-  category?: string;
-  activeIngredient?: string;
-  description?: string;
-  usage?: string;
-  imageUrl?: string;
-  requiresPrescription: boolean;
-  isAvailable: boolean;
-  availableBranches: ChatbotProductAvailabilityBranch[];
-}
+export type ChatbotMode = 'RAG' | 'HYBRID';
 
 export interface ChatbotAskResponse {
   answer: string;
-  sources: ChatbotSource[];
-  products?: ChatbotProduct[];
+  mode: ChatbotMode;
+  intent: string;
+  warnings: string[];
+  suggestedActions: string[];
   handoffRequired: boolean;
-  handoffReason?: 'MEDICAL_SAFETY' | 'INSUFFICIENT_CONTEXT';
-  handoffTicketId?: string;
-  handoffTicketCode?: string;
   conversationId?: string;
 }
 
 export interface ChatbotAskRequest {
-  userId: string;
   message: string;
   conversationId?: string;
-  branchId?: string;
+  context?: {
+    productId?: string;
+    branchId?: string;
+  };
 }
 
 export interface ChatbotHandoffResponse {
-  ticketCode?: string;
+  handoffRequired: boolean;
 }
-
-const createGuestUserId = (): string => {
-  const key = 'chatbot_guest_user_id';
-  const existing = localStorage.getItem(key);
-  if (existing) return existing;
-  const generated =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `guest-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  localStorage.setItem(key, generated);
-  return generated;
-};
 
 const getPublicBranchId = (): string | undefined => {
   const branchId =
@@ -78,17 +47,25 @@ export const chatbotService = {
   async ask(payload: ChatbotAskRequest | string, _topK?: number): Promise<ChatbotAskResponse> {
     const normalizedPayload =
       typeof payload === 'string'
-        ? { userId: createGuestUserId(), message: payload, branchId: getPublicBranchId() }
-        : { ...payload, branchId: payload.branchId ?? getPublicBranchId() };
+        ? {
+            message: payload,
+            context: { branchId: getPublicBranchId() },
+          }
+        : {
+            ...payload,
+            context: {
+              branchId: payload.context?.branchId ?? getPublicBranchId(),
+              productId: payload.context?.productId,
+            },
+          };
     const { data } = await apiClient.post<ChatbotAskResponse>(API_ENDPOINTS.chatbot.ask, normalizedPayload);
     return unwrapResponse<ChatbotAskResponse>(data);
   },
 
   async handoff(question: string): Promise<ChatbotHandoffResponse> {
     const response = await this.ask({
-      userId: createGuestUserId(),
       message: question,
     });
-    return { ticketCode: response.handoffTicketCode };
+    return { handoffRequired: response.handoffRequired };
   },
 };

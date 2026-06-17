@@ -1,20 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { Bot, X } from 'lucide-react';
-import { chatbotService, type ChatbotSource } from '@services/public/chatbot.service';
+import { chatbotService } from '@services/public/chatbot.service';
 
 type ChatRole = 'bot' | 'user';
-type ChatMessage = { id: string; role: ChatRole; text: string; sources?: ChatbotSource[] };
-const showSources = false;
+type ChatMessage = {
+  id: string;
+  role: ChatRole;
+  text: string;
+  handoffRequired?: boolean;
+};
 
 const BOT_WELCOME =
-  'Xin chào, tôi là trợ lý PharmaPlus. Bạn cần tìm thuốc, kiểm tra đơn hàng hay tư vấn giao hàng?';
+  'Xin chào, tôi là trợ lý PharmaPlus. Tôi có thể hỗ trợ thông tin sản phẩm và chính sách của nhà thuốc.';
 
 const quickReplies = [
-  'Tôi muốn tìm thuốc cảm',
-  'Giờ mở cửa',
-  'Phí giao hàng',
-  'Thanh toán thế nào?',
-  'Tôi cần gặp dược sĩ',
+  'Panadol Extra dùng để làm gì?',
+  'Nhà thuốc có đổi trả sản phẩm không?',
+  'Panadol Extra giá bao nhiêu?',
+  'Tôi cần gặp nhân viên tư vấn',
 ];
 
 const OnlineChatbot: React.FC = () => {
@@ -22,6 +25,7 @@ const OnlineChatbot: React.FC = () => {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isHandoffLoading, setIsHandoffLoading] = useState(false);
+  const [conversationId, setConversationId] = useState<string | undefined>();
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 'm0', role: 'bot', text: BOT_WELCOME },
   ]);
@@ -32,37 +36,49 @@ const OnlineChatbot: React.FC = () => {
     const text = rawText.trim();
     if (!text) return;
 
-    const userMessage: ChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text,
-    };
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, role: 'user', text },
+    ]);
     setInput('');
     setIsLoading(true);
     try {
-      const response = await chatbotService.ask(text, 3);
-      const botMessage: ChatMessage = {
-        id: `b-${Date.now() + 1}`,
-        role: 'bot',
-        text: response.answer,
-        sources: response.sources ?? [],
-      };
-      setMessages((prev) => [...prev, botMessage]);
+      const response = await chatbotService.ask({
+        message: text,
+        conversationId,
+        context: {},
+      });
+      if (response.conversationId) {
+        setConversationId(response.conversationId);
+      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now() + 1}`,
+          role: 'bot',
+          text: response.answer,
+          handoffRequired: response.handoffRequired,
+        },
+      ]);
     } catch {
-      const fallback: ChatMessage = {
-        id: `b-${Date.now() + 1}`,
-        role: 'bot',
-        text: 'Hệ thống đang bận. Bạn vui lòng thử lại sau hoặc chọn chuyển dược sĩ.',
-      };
-      setMessages((prev) => [...prev, fallback]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now() + 1}`,
+          role: 'bot',
+          text: 'Hệ thống đang bận. Bạn vui lòng thử lại sau hoặc chọn gặp nhân viên tư vấn.',
+          handoffRequired: true,
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
   };
 
   const requestHandoff = async () => {
-    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.text ?? 'Cần tư vấn dược sĩ';
+    const lastUserMessage =
+      [...messages].reverse().find((m) => m.role === 'user')?.text ??
+      'Cần tư vấn thêm';
     setIsHandoffLoading(true);
     try {
       const response = await chatbotService.handoff(lastUserMessage);
@@ -71,7 +87,10 @@ const OnlineChatbot: React.FC = () => {
         {
           id: `h-${Date.now()}`,
           role: 'bot',
-          text: `Đã tạo yêu cầu chuyển dược sĩ. Mã phiếu: ${response.ticketCode ?? 'N/A'}. Dự kiến liên hệ trong 15 phút.`,
+          text: response.handoffRequired
+            ? 'Yêu cầu của bạn cần nhân viên tư vấn hỗ trợ thêm.'
+            : 'Hiện câu hỏi này chưa cần chuyển nhân viên.',
+          handoffRequired: response.handoffRequired,
         },
       ]);
     } catch {
@@ -80,7 +99,8 @@ const OnlineChatbot: React.FC = () => {
         {
           id: `h-${Date.now()}`,
           role: 'bot',
-          text: 'Chưa tạo được yêu cầu chuyển dược sĩ. Bạn vui lòng thử lại sau.',
+          text: 'Chưa thể xử lý yêu cầu lúc này. Bạn vui lòng thử lại sau.',
+          handoffRequired: true,
         },
       ]);
     } finally {
@@ -102,25 +122,32 @@ const OnlineChatbot: React.FC = () => {
           <div className="online-chatbot-messages">
             {messages.map((message) => (
               <div key={message.id} className="online-chatbot-message">
-                <div className={`online-chatbot-bubble ${message.role === 'user' ? 'is-user' : 'is-bot'}`}>{message.text}</div>
-                {message.role === 'bot' && showSources && message.sources?.length ? (
-                  <div className="online-chatbot-sources">
-                    {message.sources.map((source) => (
-                      <div key={source.id} className="online-chatbot-source-item">
-                        <strong>{source.title}</strong>
-                        <span>{source.category} | score {source.score}</span>
-                      </div>
-                    ))}
+                <div
+                  className={`online-chatbot-bubble ${
+                    message.role === 'user' ? 'is-user' : 'is-bot'
+                  }`}
+                >
+                  {message.text}
+                </div>
+                {message.role === 'bot' && message.handoffRequired ? (
+                  <div className="online-chatbot-handoff">
+                    <button type="button">Gặp nhân viên tư vấn</button>
                   </div>
                 ) : null}
               </div>
             ))}
-            {isLoading ? <div className="online-chatbot-loading">Đang trả lời...</div> : null}
+            {isLoading ? (
+              <div className="online-chatbot-loading">Đang trả lời...</div>
+            ) : null}
           </div>
 
           <div className="online-chatbot-quick">
             {quickReplies.map((item) => (
-              <button key={item} type="button" onClick={() => void sendMessage(item)}>
+              <button
+                key={item}
+                type="button"
+                onClick={() => void sendMessage(item)}
+              >
                 {item}
               </button>
             ))}
@@ -139,12 +166,16 @@ const OnlineChatbot: React.FC = () => {
               placeholder="Nhập câu hỏi..."
             />
             <button type="submit" disabled={!canSend}>
-              Gui
+              Gửi
             </button>
           </form>
           <div className="online-chatbot-handoff">
-            <button type="button" disabled={isHandoffLoading} onClick={() => void requestHandoff()}>
-              {isHandoffLoading ? 'Đang chuyển...' : 'Chuyển dược sĩ'}
+            <button
+              type="button"
+              disabled={isHandoffLoading}
+              onClick={() => void requestHandoff()}
+            >
+              {isHandoffLoading ? 'Đang xử lý...' : 'Gặp nhân viên tư vấn'}
             </button>
           </div>
         </div>

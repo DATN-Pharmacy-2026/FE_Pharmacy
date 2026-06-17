@@ -180,6 +180,8 @@ const CheckoutPage: React.FC = () => {
   };
 
   const submitCheckout = async () => {
+    if (submitting || !cart) return;
+
     const normalizedName = customerName.trim();
     const normalizedPhone = customerPhone.trim();
     
@@ -195,6 +197,8 @@ const CheckoutPage: React.FC = () => {
     if (fulfillmentMethod === 'PICKUP' && !pickupBranchId) return message.error(t('publicCheckout.validation.pickupBranch'));
     if (missingPrescription) return message.error(t('publicCheckout.validation.prescriptionRequired'));
 
+    let checkoutSucceeded = false;
+
     try {
       setSubmitting(true);
       const payloadBranchId = fulfillmentMethod === 'PICKUP' ? (pickupBranchId || DEFAULT_BRANCH_ID) : DEFAULT_BRANCH_ID;
@@ -209,19 +213,24 @@ const CheckoutPage: React.FC = () => {
         shippingAddress: fulfillmentMethod === 'DELIVERY' ? (normalizedAddress || undefined) : `PICKUP:${payloadBranchId}`,
         note: `fulfillment=${fulfillmentMethod};delivery=${deliveryMethod};pickupBranch=${payloadBranchId};prescriptionCount=${prescriptionDraft.length}`,
       });
-      if (requiresPrescription && res.orderId) {
-        prescriptionService.saveOrderReviewWaiting(res.orderId);
-        prescriptionService.clearDraft();
-        setPrescriptionDraft([]);
-        res.status = 'WAITING_PRESCRIPTION_REVIEW';
-      }
-      setResult(res);
-      setError(null);
-      if (res.orderId) {
+      
+      const createdOrder = res?.order ?? (res as any)?.data?.order;
+      const actualOrderId = res.orderId ?? createdOrder?.id;
+
+      if (actualOrderId) {
+        checkoutSucceeded = true;
+        if (requiresPrescription) {
+          prescriptionService.saveOrderReviewWaiting(actualOrderId);
+          prescriptionService.clearDraft();
+          setPrescriptionDraft([]);
+          res.status = 'WAITING_PRESCRIPTION_REVIEW';
+        }
+        setResult(res);
+        setError(null);
         try {
           await sendOrderSuccessEmail({
             full_name: normalizedName,
-            order_code: res.orderCode || res.orderId,
+            order_code: res.orderCode || createdOrder?.orderNo || actualOrderId,
             total_amount: formatCurrencyVnd(res.totalAmount ?? finalTotal),
             created_at: res.createdAt || new Date().toISOString(),
             order_status: res.status || 'PENDING',
@@ -231,15 +240,18 @@ const CheckoutPage: React.FC = () => {
         }
         userNotificationService.push({
           title: t('publicCheckout.messages.orderSuccessTitle'),
-          message: t('publicCheckout.messages.orderSuccessBody', { orderId: res.orderId }),
+          message: t('publicCheckout.messages.orderSuccessBody', { orderId: actualOrderId }),
           type: 'ORDER',
         });
+        message.success(`Đặt hàng thành công: ${createdOrder?.orderNo || res.orderCode || actualOrderId}`);
+        
         setCart(null); // invalidate cart to prevent double checkout
         navigate(`${ROUTE_PATHS.MY_ORDERS}?status=PENDING`, {
           state: {
             orderPlaced: true,
-            orderId: res.orderId,
-            orderCode: res.orderCode || res.orderId,
+            orderId: actualOrderId,
+            createdOrderId: actualOrderId,
+            orderCode: res.orderCode || createdOrder?.orderNo || actualOrderId,
             orderStatus: res.status || 'PENDING',
           },
           replace: true,
@@ -247,6 +259,7 @@ const CheckoutPage: React.FC = () => {
         return; // Early return to avoid setting submitting to false if successful
       }
     } catch (e: any) {
+      if (checkoutSucceeded) return;
       if (e?.response?.status === 401 || e?.response?.status === 403) {
         const redirect = `${location.pathname}${location.search}`;
         navigate(`${ROUTE_PATHS.LOGIN}?redirect=${encodeURIComponent(redirect)}`, { replace: true });
@@ -256,7 +269,9 @@ const CheckoutPage: React.FC = () => {
       const normalizedMessage = Array.isArray(backendMessage) ? backendMessage.join(', ') : backendMessage;
       message.error(normalizedMessage || t('publicCheckout.messages.submitFailed'));
     } finally {
-      if (cart) setSubmitting(false);
+      if (!checkoutSucceeded) {
+        setSubmitting(false);
+      }
     }
   };
 

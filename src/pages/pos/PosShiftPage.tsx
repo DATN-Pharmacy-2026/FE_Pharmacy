@@ -658,11 +658,6 @@ const PosShiftPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className='flex gap-2 rounded-xl border border-border/50 bg-muted/15 px-4 py-3 text-sm text-muted-foreground'>
-                    <Info size={18} className='shrink-0 text-blue-500' />
-                    <span>Đối chiếu cuối ca chỉ áp dụng cho tiền mặt trong két. Các khoản MoMo/VNPay/ZaloPay/chuyển khoản được tổng hợp riêng.</span>
-                  </div>
-
                   {stats.unknownMethods.length > 0 && (
                     <div className='rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-3 text-xs text-amber-700 dark:text-amber-400'>
                       Method chưa map: {stats.unknownMethods.join(', ')}. Các khoản này đang được tính vào nhóm không tiền mặt khác.
@@ -754,12 +749,11 @@ const PosShiftPage: React.FC = () => {
                           </div>
                           <span className='text-muted-foreground'>Trạng thái</span>
                         </div>
-                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${
-                          difference === null ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
-                          difference === 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400' :
-                          difference > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400' :
-                          'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400'
-                        }`}>
+                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${difference === null ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+                            difference === 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400' :
+                              difference > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400' :
+                                'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400'
+                          }`}>
                           {difference === null ? 'Chưa đối chiếu' : diffStatus}
                         </span>
                       </div>

@@ -21,16 +21,9 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 
-type OrderPlacedState = {
-  orderPlaced?: boolean;
-  orderCode?: string;
-  orderStatus?: string;
-};
-
 const AccountPage: React.FC = () => {
   const { t } = useTranslation('public');
   const location = useLocation();
-  const orderPlacedState = (location.state || {}) as OrderPlacedState;
   useSeo(t('publicAccount.seoTitle'), t('publicAccount.seoDescription'));
 
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -163,17 +156,6 @@ const AccountPage: React.FC = () => {
             <h1 style={{ fontSize: 24, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>Tài khoản của tôi</h1>
             <p style={{ color: '#64748b', fontSize: 14 }}>Quản lý thông tin cá nhân, địa chỉ và theo dõi đơn hàng của bạn.</p>
           </div>
-
-          {orderPlacedState.orderPlaced ? (
-            <AppCard className="border-emerald-200 bg-emerald-50 text-emerald-800 shadow-none mb-6">
-              <div data-testid="account-order-success-message" className="font-semibold">
-                Đặt hàng thành công
-              </div>
-              <p className="mt-1 text-sm">
-                Mã đơn: {orderPlacedState.orderCode || '-'} · Trạng thái: {orderPlacedState.orderStatus || 'PENDING'}
-              </p>
-            </AppCard>
-          ) : null}
 
           {/* Profile Section */}
           <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 24, marginBottom: 24 }}>

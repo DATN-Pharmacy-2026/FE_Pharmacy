@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
+import { availabilityService } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { useSeo } from '@hooks/useSeo';
 import { AppButton, EmptyState, LoadingState } from '@components/common';
@@ -105,7 +105,6 @@ const StoresPage: React.FC = () => {
           </div>
 
           {/* Error & Alerts */}
-          {productId && <div data-testid="public-nearest-branch-stock" className="rounded-lg bg-blue-50 p-4 text-sm text-blue-800">{PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}</div>}
           {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-800">{error}</div>}
 
           {/* Store List */}
@@ -147,11 +146,6 @@ const StoresPage: React.FC = () => {
                             <Clock className="h-3 w-3" />
                             Mở cửa: 07:00 - 22:00
                           </span>
-                          {productId && (
-                            <span className='inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600'>
-                              {PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE}
-                            </span>
-                          )}
                         </div>
                       </div>
                       
@@ -200,8 +194,6 @@ const StoresPage: React.FC = () => {
               <Store className="h-5 w-5 text-[#0B5FFF]" />
               <h2 className="text-base font-bold">Chọn chi nhánh nhận hàng</h2>
             </div>
-            <p className="mb-4 text-xs text-slate-500">Chọn chi nhánh để kiểm tra tồn kho thực tế.</p>
-            
             <div className="relative mb-4">
               <select
                 data-testid="public-pickup-branch-selector"

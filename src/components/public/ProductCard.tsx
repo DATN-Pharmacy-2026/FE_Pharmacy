@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShoppingCart } from 'lucide-react';
@@ -6,6 +6,9 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 import type { Product } from '@services/catalog/catalog.types';
 import { formatCurrencyVnd } from '@utils/formatters';
 import { getProductImageUrl } from '@services/catalog/catalog.utils';
+import { availabilityService } from '@services/public/availability.service';
+import { getStockStatusDisplay } from '@services/public/inventory-ux.service';
+import { usePublicSession } from '@stores/public-session.store';
 import ProductImage from './ProductImage';
 
 interface ProductCardProps {
@@ -24,6 +27,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
   badge
 }) => {
   const { t } = useTranslation(['public', 'common']);
+  const { selectedBranchId } = usePublicSession();
+  const [availableQty, setAvailableQty] = useState<number | null>(null);
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
 
   // Extract prices safely
   // @ts-expect-error - Assuming salePrice might exist in product API
@@ -36,6 +42,39 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const unit = product.unit || '';
   
   const isCompact = variant === 'compact';
+  const stockDisplay = availableQty === null ? null : getStockStatusDisplay(availableQty);
+  const isOutOfStock = availableQty !== null && availableQty <= 0;
+
+  useEffect(() => {
+    if (!selectedBranchId) {
+      setAvailableQty(null);
+      return;
+    }
+
+    let active = true;
+    const run = async () => {
+      try {
+        setIsCheckingAvailability(true);
+        const result = await availabilityService.availabilityFor(product.id, selectedBranchId, 1);
+        if (active) {
+          setAvailableQty(Number(result.availableQty ?? 0));
+        }
+      } catch {
+        if (active) {
+          setAvailableQty(null);
+        }
+      } finally {
+        if (active) {
+          setIsCheckingAvailability(false);
+        }
+      }
+    };
+
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [product.id, selectedBranchId]);
 
   return (
     <article 
@@ -88,6 +127,24 @@ const ProductCard: React.FC<ProductCardProps> = ({
         </Link>
 
         <div className="mt-3 flex flex-col justify-end">
+          <div className="mb-2 min-h-[1.25rem]">
+            <span
+              className={`text-xs font-semibold ${
+                stockDisplay?.tone === 'danger'
+                  ? 'text-[#DC2626]'
+                  : stockDisplay?.tone === 'warning'
+                    ? 'text-[#D97706]'
+                    : 'text-[#15803D]'
+              }`}
+            >
+              {selectedBranchId
+                ? isCheckingAvailability
+                  ? 'Đang kiểm tra tồn kho...'
+                  : stockDisplay?.text || 'Không thể tải tồn kho'
+                : ''}
+            </span>
+          </div>
+
           <div className="mb-3 flex items-end gap-2 flex-wrap min-h-[2rem]">
             {priceToDisplay ? (
               <>
@@ -110,9 +167,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <button
             data-testid={`add-to-cart-${product.id}`}
             onClick={() => onAddToCart(product)}
-            disabled={adding || !priceToDisplay}
+            disabled={adding || !priceToDisplay || isOutOfStock}
             className={`flex w-full h-9 items-center justify-center gap-2 rounded-full text-sm font-bold transition-all ${
-              adding || !priceToDisplay
+              adding || !priceToDisplay || isOutOfStock
                 ? 'cursor-not-allowed !bg-slate-100 !text-slate-400'
                 : '!bg-[#0B5FFF] !text-white shadow-sm hover:!bg-[#0847C4] hover:shadow-md'
             }`}

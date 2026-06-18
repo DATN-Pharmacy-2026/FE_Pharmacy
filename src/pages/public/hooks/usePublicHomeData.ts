@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 import { catalogService } from '@services/catalog/catalog.service';
-import type { Brand, Category, Product } from '@services/catalog/catalog.types';
+import type { Brand, Product } from '@services/catalog/catalog.types';
+import {
+  buildFallbackPublicCategories,
+  normalizePublicCategories,
+  type PublicCategory,
+} from '@utils/public-category';
 
 export function usePublicHomeData() {
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<PublicCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState(false);
 
@@ -20,12 +25,22 @@ export function usePublicHomeData() {
   const [bestSellerProductsError, setBestSellerProductsError] = useState(false);
 
   useEffect(() => {
+    const fallbackCategories = buildFallbackPublicCategories();
+
     // Fetch categories
-    catalogService.getCategories()
+    catalogService.getCategories({
+      isActive: true,
+      limit: 100,
+    })
       .then((res) => {
-        setCategories(res.filter(c => c.isActive !== false).slice(0, 6));
+        const normalized = normalizePublicCategories(res).slice(0, 6);
+        setCategories(normalized.length > 0 ? normalized : fallbackCategories);
+        setCategoriesError(false);
       })
-      .catch(() => setCategoriesError(true))
+      .catch(() => {
+        setCategories(fallbackCategories);
+        setCategoriesError(false);
+      })
       .finally(() => setCategoriesLoading(false));
 
     // Fetch brands

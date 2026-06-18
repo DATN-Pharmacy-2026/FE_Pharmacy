@@ -3,9 +3,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Activity,
-  Baby,
   ArrowRight,
-  ChevronRight,
+  Baby,
   HeartPulse,
   Leaf,
   Pill,
@@ -15,92 +14,92 @@ import {
 } from 'lucide-react';
 
 import { ROUTE_PATHS } from '@routes/route-paths';
-import type { Category } from '@services/catalog/catalog.types';
+import type { PublicCategory } from '@utils/public-category';
 
 interface CategorySectionProps {
-  categories: Category[];
+  categories: PublicCategory[];
   loading: boolean;
   error: boolean;
 }
 
 const CATEGORY_LIMIT = 6;
 
-type CategoryWithOptionalFields = Category & {
+type CategoryWithOptionalFields = PublicCategory & {
   image?: string | null;
   imageUrl?: string | null;
   icon?: string | null;
-  productCount?: number | null;
 };
 
-const getFallbackIcon = (name: string) => {
-  const normalized = name.toLowerCase();
+const normalizeName = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
 
-  if (normalized.includes('thuốc') || normalized.includes('dược')) {
+const getFallbackIcon = (name: string) => {
+  const normalized = normalizeName(name);
+
+  if (normalized.includes('thuoc') || normalized.includes('duoc')) {
     return <Pill className="h-5 w-5" strokeWidth={1.8} />;
   }
 
-  if (normalized.includes('tim') || normalized.includes('huyết')) {
+  if (normalized.includes('tim') || normalized.includes('huyet')) {
     return <HeartPulse className="h-5 w-5" strokeWidth={1.8} />;
   }
 
-  if (normalized.includes('mẹ') || normalized.includes('bé') || normalized.includes('trẻ')) {
+  if (normalized.includes('me') || normalized.includes('be') || normalized.includes('tre')) {
     return <Baby className="h-5 w-5" strokeWidth={1.8} />;
   }
 
   if (
     normalized.includes('vitamin') ||
-    normalized.includes('dinh dưỡng') ||
-    normalized.includes('thực phẩm')
+    normalized.includes('dinh duong') ||
+    normalized.includes('thuc pham')
   ) {
     return <Tablets className="h-5 w-5" strokeWidth={1.8} />;
   }
 
   if (
-    normalized.includes('thiết bị') ||
-    normalized.includes('dụng cụ') ||
-    normalized.includes('medical') ||
-    normalized.includes('equipment')
+    normalized.includes('thiet bi') ||
+    normalized.includes('dung cu') ||
+    normalized.includes('medical equipment')
   ) {
     return <Stethoscope className="h-5 w-5" strokeWidth={1.8} />;
   }
 
   if (
-    normalized.includes('chăm sóc') ||
-    normalized.includes('cá nhân') ||
-    normalized.includes('cosmetic') ||
+    normalized.includes('cham soc') ||
+    normalized.includes('ca nhan') ||
+    normalized.includes('duoc my pham') ||
     normalized.includes('cosmetics')
   ) {
     return <Sparkles className="h-5 w-5" strokeWidth={1.8} />;
   }
 
-  if (normalized.includes('sức khỏe') || normalized.includes('health')) {
+  if (normalized.includes('suc khoe') || normalized.includes('health')) {
     return <Leaf className="h-5 w-5" strokeWidth={1.8} />;
   }
 
   return <Activity className="h-5 w-5" strokeWidth={1.8} />;
 };
 
-const getCategoryImage = (item: Category) => {
+const getCategoryImage = (item: PublicCategory) => {
   const category = item as CategoryWithOptionalFields;
-
   return category.image || category.imageUrl || category.icon || null;
 };
 
-const getProductCount = (item: Category) => {
-  const category = item as CategoryWithOptionalFields;
+const getProductCount = (item: PublicCategory) =>
+  typeof item.productCount === 'number' ? item.productCount : null;
 
-  return typeof category.productCount === 'number' ? category.productCount : null;
-};
-
-const CategorySection: React.FC<CategorySectionProps> = ({ categories, loading, error }) => {
+const CategorySection: React.FC<CategorySectionProps> = ({ categories, loading, error: _error }) => {
   const { t } = useTranslation(['public']);
 
-  if (!loading && !error && categories.length === 0) {
+  if (!loading && categories.length === 0) {
     return null;
   }
 
   const displayCategories = categories.slice(0, CATEGORY_LIMIT);
-
   const desktopGridClass =
     displayCategories.length <= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-6';
 
@@ -109,7 +108,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ categories, loading, 
       <div className="mb-3 flex items-center justify-between gap-4">
         <h2 className="text-2xl font-bold text-[#0F172A]">
           {t('publicHome.categories.title', {
-            defaultValue: 'Danh mục nhanh',
+            defaultValue: 'Danh muc nhanh',
           })}
         </h2>
 
@@ -118,7 +117,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ categories, loading, 
           className="group flex items-center gap-1 text-sm font-semibold text-[#0B5FFF] hover:text-[#0847C4]"
         >
           {t('publicHome.categories.viewAll', {
-            defaultValue: 'Xem tất cả',
+            defaultValue: 'Xem tat ca',
           })}
           <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
         </Link>
@@ -146,7 +145,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ categories, loading, 
               <Link
                 key={item.id}
                 data-testid="home-featured-categories"
-                to={`${ROUTE_PATHS.PRODUCTS}?categoryId=${encodeURIComponent(item.id)}`}
+                to={item.linkTo || `${ROUTE_PATHS.PRODUCTS}?categoryId=${encodeURIComponent(item.id)}`}
                 className="group flex h-[92px] flex-col items-center justify-center rounded-[12px] border border-[#D6E6FF] bg-white px-3 py-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B5FFF] hover:shadow-md"
               >
                 <span className="mb-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F8FF] text-[#0B5FFF] transition-all duration-200 group-hover:bg-[#EAF3FF]">
@@ -170,28 +169,13 @@ const CategorySection: React.FC<CategorySectionProps> = ({ categories, loading, 
                   <span className="mt-0.5 text-[10px] font-medium leading-none text-[#64748B]">
                     {t('publicHome.categories.productCount', {
                       count: productCount,
-                      defaultValue: '{{count}} sản phẩm',
+                      defaultValue: '{{count}} san pham',
                     })}
                   </span>
                 )}
               </Link>
             );
           })}
-
-        {!loading && error && displayCategories.length === 0 && (
-          <div className="col-span-full rounded-[14px] border border-red-100 bg-red-50 p-5 text-center">
-            <h3 className="text-sm font-bold text-red-600">
-              {t('publicHome.categories.loadError', {
-                defaultValue: 'Không tải được danh mục',
-              })}
-            </h3>
-            <p className="mt-1 text-xs text-red-500">
-              {t('publicHome.states.tryLater', {
-                defaultValue: 'Vui lòng thử lại sau.',
-              })}
-            </p>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -10,7 +10,8 @@ import { formatCurrencyVnd } from '@utils/formatters';
 import { getProductImageUrl } from '@services/catalog/catalog.utils';
 import { useCartState } from '@stores/cart.store';
 import { usePublicSession } from '@stores/public-session.store';
-import { availabilityService, PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE, toAvailabilityLabel } from '@services/public/availability.service';
+import { availabilityService } from '@services/public/availability.service';
+import { getStockExceededMessage, getStockStatusDisplay } from '@services/public/inventory-ux.service';
 import type { Branch } from '@services/operation/operation.types';
 import { wishlistService } from '@services/public/wishlist.service';
 import { reviewService, type PublicReview } from '@services/public/review.service';
@@ -136,6 +137,7 @@ const ProductDetailPage: React.FC = () => {
     available: boolean;
   } | null>(null);
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
+  const [stockError, setStockError] = useState<string | null>(null);
   const [inWishlist, setInWishlist] = useState(false);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [rating, setRating] = useState(5);
@@ -222,6 +224,7 @@ const ProductDetailPage: React.FC = () => {
   useEffect(() => {
     if (!product || !selectedBranchId) {
       setAvailability(null);
+      setStockError(null);
       return;
     }
     let active = true;
@@ -245,6 +248,20 @@ const ProductDetailPage: React.FC = () => {
       active = false;
     };
   }, [product, selectedBranchId, quantity]);
+
+  useEffect(() => {
+    if (!availability) {
+      setStockError(null);
+      return;
+    }
+
+    if (quantity > availability.availableQty) {
+      setStockError(getStockExceededMessage(availability.availableQty));
+      return;
+    }
+
+    setStockError(null);
+  }, [availability, quantity]);
 
   const ratingSummary = useMemo(() => (product ? reviewService.summary(product.id) : { avg: 0, count: 0 }), [product, reviews]);
 
@@ -274,6 +291,8 @@ const ProductDetailPage: React.FC = () => {
 
   const oldPrice = Math.round(Number(product.basePrice || 0) * 1.17);
   const shortDescription = getShortDescription(product);
+  const stockDisplay = availability ? getStockStatusDisplay(availability.availableQty) : null;
+  const disableIncrease = isCheckingAvailability || !availability || quantity >= availability.availableQty;
 
   const handleAddToCart = async () => {
     if (!selectedBranchId) {
@@ -281,7 +300,7 @@ const ProductDetailPage: React.FC = () => {
       return;
     }
     if (!availability?.available) {
-      toast.push('Sản phẩm không đủ tồn kho tại chi nhánh đã chọn.', 'error');
+      toast.push(stockError || 'Sản phẩm không đủ tồn kho tại chi nhánh đã chọn.', 'error');
       return;
     }
     try {
@@ -306,7 +325,7 @@ const ProductDetailPage: React.FC = () => {
       return;
     }
     if (!availability?.available) {
-      toast.push('Sản phẩm không đủ tồn kho tại chi nhánh đã chọn.', 'error');
+      toast.push(stockError || 'Sản phẩm không đủ tồn kho tại chi nhánh đã chọn.', 'error');
       return;
     }
     try {
@@ -406,9 +425,11 @@ const ProductDetailPage: React.FC = () => {
                 type="number"
                 min={1}
               />
-              <AppButton type="button" variant="ghost" size="icon" onClick={() => setQuantity((prev) => prev + 1)}><Plus size={14} /></AppButton>
+              <AppButton type="button" variant="ghost" size="icon" disabled={disableIncrease} onClick={() => setQuantity((prev) => prev + 1)}><Plus size={14} /></AppButton>
             </div>
           </div>
+
+          {stockError && <p className="text-sm font-semibold text-[#DC2626]">{stockError}</p>}
 
           <div className="public-product-actions" style={detailStyles.actionGrid}>
             <AppButton type="button" data-testid="public-add-to-cart-button" size="lg" className="flex w-full items-center justify-center gap-2 rounded-full font-bold !bg-[#0B5FFF] !text-white shadow-sm hover:!bg-[#0847C4] hover:shadow-md" onClick={handleAddToCart} loading={isCartBusy} disabled={isCartBusy || isCheckingAvailability || !availability?.available}>
@@ -571,16 +592,20 @@ const ProductDetailPage: React.FC = () => {
         </select>
         <p data-testid="public-store-availability">
           {!selectedBranchId
-            ? PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE
+            ? ''
             : isCheckingAvailability
               ? 'Đang kiểm tra tồn kho...'
               : availability
-                ? `${toAvailabilityLabel(availability.status)} - khả dụng ${availability.availableQty}`
-                : 'Không thể tải thông tin tồn kho.'}
+                ? stockDisplay?.text || 'Không thể tải tồn kho.'
+                : 'Không thể tải tồn kho.'}
         </p>
         {selectedBranchId && (
           <p data-testid="public-branch-availability">
-            {availability?.available ? 'Có thể đặt mua tại chi nhánh này.' : 'Không đủ hàng để đặt mua.'}
+            {stockError
+              ? stockError
+              : availability?.available
+                ? `Có thể đặt mua tối đa ${availability.availableQty} sản phẩm tại chi nhánh này.`
+                : 'Không đủ hàng để đặt mua.'}
           </p>
         )}
       </div>

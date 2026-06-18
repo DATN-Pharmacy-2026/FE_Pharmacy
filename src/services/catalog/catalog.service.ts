@@ -14,6 +14,7 @@ import {
   UpdateCategoryPayload,
   CreateBrandPayload,
   UpdateBrandPayload,
+  QueryCategoriesParams,
 } from './catalog.types';
 
 const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000')
@@ -64,8 +65,8 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
   });
 
 export const catalogService = {
-  getCategories: async (): Promise<Category[]> => {
-    const response = await apiClient.get<PaginatedResponse<Category>>('/categories');
+  getCategories: async (params?: QueryCategoriesParams): Promise<Category[]> => {
+    const response = await apiClient.get<PaginatedResponse<Category>>('/categories', { params });
     const payload = unwrapResponse<Category[] | PaginatedResponse<Category>>(response.data);
     return Array.isArray(payload) ? payload : payload.items;
   },

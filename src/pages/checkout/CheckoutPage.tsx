@@ -21,6 +21,7 @@ import { formatCurrencyVnd } from '@utils/formatters';
 import { usePublicSession } from '@stores/public-session.store';
 import { useCartState } from '@stores/cart.store';
 import { availabilityService } from '@services/public/availability.service';
+import { verifyCartStock, type StockIssue } from '@services/public/inventory-ux.service';
 import type { Branch } from '@services/operation/operation.types';
 import { prescriptionService } from '@services/public/prescription.service';
 import { userNotificationService } from '@services/public/user-notification.service';
@@ -203,8 +204,10 @@ const CheckoutPage: React.FC = () => {
   const [savePhoneToAccount, setSavePhoneToAccount] = useState(false);
   const [result, setResult] = useState<{ orderId?: string; orderCode?: string; paymentUrl?: string; status?: string; totalAmount?: number; createdAt?: string } | null>(null);
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
+  const [stockIssues, setStockIssues] = useState<StockIssue[]>([]);
+  const [isCheckingStock, setIsCheckingStock] = useState(false);
 
-  const { selectedRegion, pickupBranchId, setPickupBranchId } = usePublicSession();
+  const { selectedRegion, selectedBranchId, pickupBranchId, setPickupBranchId } = usePublicSession();
   const { clearCartState, refreshCart } = useCartState();
   const { user: currentUser, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -421,6 +424,42 @@ const CheckoutPage: React.FC = () => {
 
   const requiresPrescription = (cart?.items ?? []).some((item) => Boolean(item.product?.requiresPrescription));
   const missingPrescription = requiresPrescription && prescriptionDraft.length === 0;
+  const stockValidationBranchId = fulfillmentMethod === 'PICKUP'
+    ? (pickupBranchId || DEFAULT_BRANCH_ID)
+    : (selectedBranchId || DEFAULT_BRANCH_ID);
+
+  useEffect(() => {
+    const items = cart?.items ?? [];
+    if (items.length === 0) {
+      setStockIssues([]);
+      setIsCheckingStock(false);
+      return;
+    }
+
+    let active = true;
+    const run = async () => {
+      try {
+        setIsCheckingStock(true);
+        const issues = await verifyCartStock(stockValidationBranchId, items);
+        if (active) {
+          setStockIssues(issues);
+        }
+      } catch {
+        if (active) {
+          setStockIssues([]);
+        }
+      } finally {
+        if (active) {
+          setIsCheckingStock(false);
+        }
+      }
+    };
+
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [cart, stockValidationBranchId]);
 
   const applyCoupon = async () => {
     if (!couponCode.trim()) {
@@ -632,7 +671,14 @@ const CheckoutPage: React.FC = () => {
 
     try {
       setSubmitting(true);
-      const payloadBranchId = fulfillmentMethod === 'PICKUP' ? (pickupBranchId || DEFAULT_BRANCH_ID) : DEFAULT_BRANCH_ID;
+      const latestStockIssues = await verifyCartStock(stockValidationBranchId, cart.items ?? []);
+      setStockIssues(latestStockIssues);
+      if (latestStockIssues.length > 0) {
+        message.error('Một số sản phẩm không đủ tồn kho. Vui lòng kiểm tra lại số lượng trước khi đặt hàng.');
+        return;
+      }
+
+      const payloadBranchId = stockValidationBranchId;
 
       const res = await checkoutApi.submit({
         cartId: cart?.id,
@@ -931,6 +977,26 @@ const CheckoutPage: React.FC = () => {
 
         <Col xs={24} lg={8}>
           <Card title={<Space style={{ color: '#000', fontWeight: 'bold' }}><FileTextOutlined style={{ color: '#1677ff', fontSize: 18 }} /> {t('publicCheckout.summary.title') || 'Tom tat don hang'}</Space>} bordered={false} style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)', position: 'sticky', top: 24 }}>
+            {stockIssues.length > 0 && (
+              <div style={{ marginBottom: 16, border: '1px solid #fecaca', backgroundColor: '#fef2f2', borderRadius: 12, padding: 12 }}>
+                <Text strong style={{ color: '#b91c1c', display: 'block', marginBottom: 8 }}>
+                  Một số sản phẩm đang thiếu tồn kho
+                </Text>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {stockIssues.map((issue) => (
+                    <Text key={`${issue.productId}-${issue.itemId || 'checkout'}`} style={{ color: '#b91c1c', fontSize: 13 }}>
+                      {issue.productName}: yêu cầu {issue.requestedQty}, còn {issue.availableQty}
+                    </Text>
+                  ))}
+                </div>
+              </div>
+            )}
+            {isCheckingStock && (
+              <div style={{ marginBottom: 16, border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', borderRadius: 12, padding: 12 }}>
+                <Text style={{ color: '#1d4ed8', fontSize: 13 }}>Đang kiểm tra tồn kho trước khi đặt hàng...</Text>
+              </div>
+            )}
+
             <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 16 }}>
               <Space direction="vertical" style={{ width: '100%' }}>
                 {items.map((item) => (
@@ -984,7 +1050,7 @@ const CheckoutPage: React.FC = () => {
               </Row>
             </div>
 
-            <Button htmlType="button" type="primary" size="large" block onClick={submitCheckout} loading={submitting} disabled={missingPrescription || submitting || !normalizedCustomerPhone} style={{ backgroundColor: '#1677ff', color: '#fff', fontWeight: 600, height: 48, fontSize: 16, borderRadius: 8 }}>
+            <Button htmlType="button" type="primary" size="large" block onClick={submitCheckout} loading={submitting} disabled={missingPrescription || submitting || !normalizedCustomerPhone || stockIssues.length > 0 || isCheckingStock} style={{ backgroundColor: '#1677ff', color: '#fff', fontWeight: 600, height: 48, fontSize: 16, borderRadius: 8 }}>
               <ShopOutlined /> {submitting ? 'Dang xu ly don hang...' : (t('publicCheckout.actions.placeOrder') || `Dat hang - ${formatCurrencyVnd(finalTotal)}`)}
             </Button>
 

@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/sheet"
 import { AppButton } from '@components/common';
 import BranchWarehouseSelector from '@components/context/BranchWarehouseSelector';
+import InternalAssistantFloatingWidget from '@components/internal-assistant/InternalAssistantFloatingWidget';
 import { useTranslation } from 'react-i18next';
 import { ThemeToggle } from '@components/common/ThemeToggle';
 import { getRoleCodes } from '@utils/access-control';
@@ -112,6 +113,7 @@ const MainLayout: React.FC = () => {
 
   const roleCodes = getRoleCodes(user);
   const accountRoleLabel = user?.isSystemAdmin ? 'System Admin' : roleCodes[0] ?? 'Admin';
+  const canUseInternalAssistant = hasAllPermissions(['chatbot.internal.read']);
   const filteredGroups = ADMIN_NAVIGATION_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
@@ -324,6 +326,7 @@ const MainLayout: React.FC = () => {
           </div>
         </main>
       </div>
+      {canUseInternalAssistant ? <InternalAssistantFloatingWidget /> : null}
     </div>
   );
 };

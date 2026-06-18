@@ -7,8 +7,9 @@ import { ROUTE_PATHS } from '@routes/route-paths';
 import { useToast } from '@stores/toast.store';
 import { formatCurrencyVnd, getErrorMessage } from '@utils/formatters';
 import { useCartState } from '@stores/cart.store';
-import { PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE } from '@services/public/availability.service';
+import { getStockStatusDisplay, verifyCartStock, type StockIssue } from '@services/public/inventory-ux.service';
 import { prescriptionService } from '@services/public/prescription.service';
+import { usePublicSession } from '@stores/public-session.store';
 import { useSeo } from '@hooks/useSeo';
 import { ShoppingCart, ChevronLeft, Trash2, Info, Ticket, Lock, Package, Home } from 'lucide-react';
 
@@ -16,6 +17,7 @@ const CartPage: React.FC = () => {
   useSeo('Giỏ hàng | PharmPlus', 'Quản lý giỏ hàng và kiểm tra điều kiện đặt hàng.');
   const { push } = useToast();
   const { refreshCart, setCartFromResponse } = useCartState();
+  const { selectedBranchId } = usePublicSession();
   const [cart, setCart] = useState<Cart | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +26,8 @@ const CartPage: React.FC = () => {
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const [voucherCode, setVoucherCode] = useState('');
   const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
+  const [stockIssues, setStockIssues] = useState<StockIssue[]>([]);
+  const [isCheckingStock, setIsCheckingStock] = useState(false);
 
   const loadCart = useCallback(async () => {
     try {
@@ -47,6 +51,39 @@ const CartPage: React.FC = () => {
   }, [setCartFromResponse]);
 
   useEffect(() => { void loadCart(); }, [loadCart]);
+
+  useEffect(() => {
+    const items = cart?.items ?? [];
+    if (!selectedBranchId || items.length === 0) {
+      setStockIssues([]);
+      setIsCheckingStock(false);
+      return;
+    }
+
+    let active = true;
+    const run = async () => {
+      try {
+        setIsCheckingStock(true);
+        const issues = await verifyCartStock(selectedBranchId, items);
+        if (active) {
+          setStockIssues(issues);
+        }
+      } catch {
+        if (active) {
+          setStockIssues([]);
+        }
+      } finally {
+        if (active) {
+          setIsCheckingStock(false);
+        }
+      }
+    };
+
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [cart, selectedBranchId]);
 
   const updateQty = async (itemId: string, value: number) => {
     try {
@@ -91,6 +128,37 @@ const CartPage: React.FC = () => {
   const items = cart?.items ?? [];
   const requiresPrescription = items.some((item) => Boolean(item.product?.requiresPrescription));
   const missingPrescription = requiresPrescription && prescriptionDraft.length === 0;
+  const stockIssueMap = useMemo(
+    () => new Map(stockIssues.map((issue) => [issue.itemId || issue.productId, issue])),
+    [stockIssues],
+  );
+  const hasStockIssues = stockIssues.length > 0;
+
+  const syncInvalidItemsToMax = async () => {
+    if (!cart || stockIssues.length === 0) return;
+
+    try {
+      for (const issue of stockIssues) {
+        if (!issue.itemId) continue;
+        if (issue.availableQty <= 0) {
+          const updatedCart = await cartApi.removeItem(issue.itemId);
+          setCart(updatedCart);
+          setQuantityDrafts(Object.fromEntries(updatedCart.items.map((item) => [item.id, String(item.quantity)])));
+          setCartFromResponse(updatedCart);
+          continue;
+        }
+
+        const updatedCart = await cartApi.updateItem(issue.itemId, issue.availableQty);
+        setCart(updatedCart);
+        setQuantityDrafts(Object.fromEntries(updatedCart.items.map((item) => [item.id, String(item.quantity)])));
+        setCartFromResponse(updatedCart);
+      }
+
+      push('Đã cập nhật giỏ hàng về số lượng tối đa theo tồn kho.', 'success');
+    } catch (e) {
+      push(getErrorMessage(e), 'error');
+    }
+  };
 
   if (isLoading) return <LoadingState message='Đang tải dữ liệu...' />;
 
@@ -121,9 +189,20 @@ const CartPage: React.FC = () => {
                   {items.map((item) => {
                     const line = item.lineTotal ?? item.unitPrice * item.quantity;
                     const imageUrl = (item.product as any)?.imageUrl || (item as any)?.imageUrl;
+                    const stockIssue = stockIssueMap.get(item.id) || stockIssueMap.get(item.productId);
+                    const maxAvailableQty = stockIssue ? stockIssue.availableQty : Number.POSITIVE_INFINITY;
+                    const stockDisplay = Number.isFinite(maxAvailableQty)
+                      ? getStockStatusDisplay(maxAvailableQty)
+                      : null;
                     
                     return (
-                      <div key={item.id} data-testid='cart-item' className='p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 hover:bg-slate-50 transition-colors'>
+                      <div
+                        key={item.id}
+                        data-testid='cart-item'
+                        className={`p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 transition-colors ${
+                          stockIssue ? 'bg-red-50/70 ring-1 ring-red-200' : 'hover:bg-slate-50'
+                        }`}
+                      >
                         {/* Image */}
                         <div className='flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-[#F8FBFF] p-2'>
                           {imageUrl ? (
@@ -137,8 +216,36 @@ const CartPage: React.FC = () => {
                         <div className='flex-1 min-w-0 pr-4'>
                           <h3 className='font-bold text-slate-900 leading-tight mb-1 line-clamp-2'>{item.productName || item.product?.name || 'Sản phẩm'}</h3>
                           <p className='text-xs text-slate-500 mb-2'>{item.sku || item.product?.sku || 'SKU-UNKNOWN'}</p>
-                          
+                          {stockDisplay && (
+                            <p className={`mb-2 text-xs font-semibold ${
+                              stockDisplay.tone === 'danger'
+                                ? 'text-red-600'
+                                : stockDisplay.tone === 'warning'
+                                  ? 'text-amber-600'
+                                  : 'text-emerald-600'
+                            }`}>
+                              {stockDisplay.text}
+                            </p>
+                          )}
                           <p className='font-bold text-slate-900'>{formatCurrencyVnd(item.unitPrice)}</p>
+                          {stockIssue && (
+                            <div className='mt-3 rounded-xl border border-red-200 bg-white px-3 py-2 text-sm text-red-600'>
+                              <p className='font-semibold'>{stockIssue.message}</p>
+                              <button
+                                type='button'
+                                className='mt-2 text-sm font-semibold text-[#0B5FFF] transition-colors hover:text-[#0847C4]'
+                                onClick={() => {
+                                  if (stockIssue.availableQty <= 0) {
+                                    void removeItem(item.id);
+                                    return;
+                                  }
+                                  void updateQty(item.id, stockIssue.availableQty);
+                                }}
+                              >
+                                Cập nhật về số lượng tối đa
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         {/* Controls Area */}
@@ -171,7 +278,13 @@ const CartPage: React.FC = () => {
                                 if (event.key === 'Enter') event.currentTarget.blur();
                               }}
                             />
-                            <button className='flex h-full w-10 shrink-0 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-[#0B5FFF] transition-colors rounded-r-lg' onClick={() => void updateQty(item.id, item.quantity + 1)}>+</button>
+                            <button
+                              className='flex h-full w-10 shrink-0 items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-[#0B5FFF] transition-colors rounded-r-lg disabled:cursor-not-allowed disabled:text-slate-300'
+                              onClick={() => void updateQty(item.id, item.quantity + 1)}
+                              disabled={item.quantity >= maxAvailableQty}
+                            >
+                              +
+                            </button>
                           </div>
 
                           {/* Total Price & Delete */}
@@ -245,6 +358,23 @@ const CartPage: React.FC = () => {
             <div className='w-full lg:w-[380px] shrink-0'>
               <div className='sticky top-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm'>
                 <h2 className='mb-5 text-lg font-bold text-slate-900'>Tóm tắt đơn hàng</h2>
+                {hasStockIssues && (
+                  <div className='mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600'>
+                    <p className='font-semibold'>Có sản phẩm đang vượt quá tồn kho.</p>
+                    <button
+                      type='button'
+                      className='mt-2 font-semibold text-[#0B5FFF] transition-colors hover:text-[#0847C4]'
+                      onClick={() => void syncInvalidItemsToMax()}
+                    >
+                      Cập nhật về số lượng tối đa
+                    </button>
+                  </div>
+                )}
+                {isCheckingStock && (
+                  <div className='mb-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700'>
+                    Đang kiểm tra tồn kho trong giỏ hàng...
+                  </div>
+                )}
                 
                 <div className='mb-5 space-y-4 text-sm text-slate-600'>
                   <div className='flex justify-between'>
@@ -292,10 +422,10 @@ const CartPage: React.FC = () => {
                 <Link
                   to={ROUTE_PATHS.CHECKOUT}
                   className={`flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#0B5FFF] font-bold !text-white transition-colors hover:bg-[#0847C4] ${
-                    items.length === 0 || missingPrescription ? 'pointer-events-none opacity-50' : 'shadow-md shadow-blue-500/20'
+                    items.length === 0 || missingPrescription || hasStockIssues || isCheckingStock ? 'pointer-events-none opacity-50' : 'shadow-md shadow-blue-500/20'
                   }`}
                   onClick={(e) => {
-                    if (items.length === 0 || missingPrescription) e.preventDefault();
+                    if (items.length === 0 || missingPrescription || hasStockIssues || isCheckingStock) e.preventDefault();
                   }}
                 >
                   <Lock size={18} /> Thanh toán

@@ -12,6 +12,7 @@ export interface Category {
   slug: string;
   description?: string | null;
   isActive: boolean;
+  productCount?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -125,6 +126,16 @@ export interface QueryProductsParams {
   sortBy?: 'name' | 'price' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
   availability?: 'in_stock' | 'out_of_stock' | 'consult';
+}
+
+export interface QueryCategoriesParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  parentId?: string;
+  isActive?: boolean;
+  sortBy?: 'createdAt' | 'productCount';
+  sortOrder?: 'asc' | 'desc';
 }
 
 // ── Payload types (for create/edit — Phase 2B Task 2+) ──────────────────────

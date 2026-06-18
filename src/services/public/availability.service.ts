@@ -1,7 +1,5 @@
 import { branchApi, publicInventoryApi } from '@services/operation/operation.api';
 import type { Branch } from '@services/operation/operation.types';
-export const PUBLIC_AVAILABILITY_UNAVAILABLE_MESSAGE =
-  'Chọn chi nhánh để kiểm tra tồn kho thực tế.';
 export type BranchAvailabilityStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
 const normalizeText = (value?: string) =>

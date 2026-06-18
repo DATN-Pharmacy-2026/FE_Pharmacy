@@ -95,6 +95,8 @@ const ProductsPage: React.FC = () => {
   useEffect(() => {
     const q = searchParams.get('q');
     const useCase = searchParams.get('useCase');
+    const categoryId = searchParams.get('categoryId');
+    const brandId = searchParams.get('brandId');
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
     const availability = searchParams.get('availability');
@@ -106,8 +108,8 @@ const ProductsPage: React.FC = () => {
         ...prev,
         page: 1,
         status: PUBLIC_DEFAULT_STATUS,
-        categoryId: undefined,
-        brandId: undefined,
+        categoryId: categoryId || undefined,
+        brandId: brandId || undefined,
         search: q || useCase || undefined,
         useCase: useCase || undefined,
         minPrice: minPrice ? Number(minPrice) : undefined,

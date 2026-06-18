@@ -20,10 +20,12 @@ export interface InternalChatResponse {
   dataSources: unknown[];
   warnings: string[];
   requiresHuman: boolean;
+  conversationId?: string;
 }
 
 export interface InternalChatRequest {
   message: string;
+  conversationId?: string;
   context?: {
     branchId?: string;
     warehouseId?: string;

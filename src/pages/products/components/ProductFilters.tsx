@@ -10,6 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  buildFallbackPublicCategories,
+  normalizePublicCategories,
+} from '@utils/public-category';
 
 interface ProductFiltersProps {
   onFilter: (params: QueryProductsParams) => void;
@@ -57,21 +61,45 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({ onFilter, isLoading }) 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [cats, brs] = await Promise.all([catalogService.getCategories(), catalogService.getBrands()]);
-        setCategories(cats);
+        const [cats, brs] = await Promise.all([
+          isAdminPage
+            ? catalogService.getCategories({ limit: 100 })
+            : catalogService.getCategories({
+                isActive: true,
+                limit: 100,
+              }),
+          catalogService.getBrands(),
+        ]);
+        const publicCategories = normalizePublicCategories(cats);
+        setCategories(
+          isAdminPage
+            ? cats
+            : publicCategories.length > 0
+              ? publicCategories
+              : buildFallbackPublicCategories(),
+        );
         setBrands(brs);
       } catch (err) {
         console.error('Failed to fetch filter data', err);
+        if (!isAdminPage) {
+          setCategories(buildFallbackPublicCategories());
+        }
       }
     };
     void fetchData();
-  }, []);
+  }, [isAdminPage]);
 
   useEffect(() => {
     if (isAdminPage) return;
     setSearch(searchParams.get('q') || searchParams.get('useCase') || '');
-    setCategoryId('');
-    setBrandId('');
+    setCategoryId(searchParams.get('categoryId') || '');
+    setBrandId(searchParams.get('brandId') || '');
+    setMinPrice(formatPriceDisplay(searchParams.get('minPrice') || ''));
+    setMaxPrice(formatPriceDisplay(searchParams.get('maxPrice') || ''));
+    setAvailability(searchParams.get('availability') || '');
+    setSortBy((searchParams.get('sortBy') as 'name' | 'price' | 'createdAt') || 'createdAt');
+    setSortOrder((searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc');
+    setRequiresPrescription(searchParams.get('requiresPrescription') === 'true');
   }, [isAdminPage, searchParams]);
 
   const buildParams = useCallback((): QueryProductsParams => {

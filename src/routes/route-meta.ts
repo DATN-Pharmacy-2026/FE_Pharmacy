@@ -82,7 +82,6 @@ export const ADMIN_NAVIGATION_GROUPS: NavigationGroup[] = [
     key: 'communications',
     labelKey: 'navGroupComms',
     items: [
-      ROUTE_METADATA.internalAssistant,
       ROUTE_METADATA.chatbotTickets,
       ROUTE_METADATA.notifications,
       ROUTE_METADATA.notificationPreferences,

@@ -16,38 +16,11 @@ import {
   UpdateBrandPayload,
   QueryCategoriesParams,
 } from './catalog.types';
-
-const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000')
-  .replace(/\/api\/?$/, '')
-  .replace(/\/+$/, '');
-
-const normalizeCatalogImageUrl = (url?: string): string | undefined => {
-  if (!url) return url;
-  
-  let normalizedUrl = url;
-  
-  // Fix cases where the backend returns URL without /api prefix
-  if (normalizedUrl.startsWith('/uploads/')) {
-    normalizedUrl = `/api${normalizedUrl}`;
-  } else if (normalizedUrl.includes('/uploads/') && !normalizedUrl.includes('/api/uploads/')) {
-    normalizedUrl = normalizedUrl.replace('/uploads/', '/api/uploads/');
-  }
-
-  // Prepend domain if it's a relative path
-  if (normalizedUrl.startsWith('/api/uploads/')) {
-    return `${API_ORIGIN}${normalizedUrl}`;
-  }
-  
-  return normalizedUrl;
-};
-
-const normalizeProductImages = <T extends Product>(product: T): T => ({
-  ...product,
-  images: product.images?.map((image) => ({
-    ...image,
-    url: normalizeCatalogImageUrl(image.url) || image.url,
-  })),
-});
+import {
+  normalizeProductImage,
+  normalizeProductImages,
+  toRelativeUploadUrl,
+} from './catalog.utils';
 
 const normalizePaginatedProducts = (
   payload: PaginatedResponse<Product>,
@@ -142,7 +115,7 @@ export const catalogService = {
 
   createProduct: async (payload: CreateProductPayload): Promise<Product> => {
     const response = await apiClient.post<Product>('/products', payload);
-    return unwrapResponse<Product>(response.data);
+    return normalizeProductImages(unwrapResponse<Product>(response.data));
   },
 
   uploadProductImage: async (file: File): Promise<string> => {
@@ -153,16 +126,15 @@ export const catalogService = {
       data,
     });
     const uploaded = unwrapResponse<{ url: string }>(response.data);
-    return normalizeCatalogImageUrl(uploaded.url) || uploaded.url;
+    return toRelativeUploadUrl(uploaded.url) || uploaded.url;
   },
 
   addProductImage: async (productId: string, payload: CreateProductImagePayload): Promise<ProductImage> => {
-    const response = await apiClient.post<ProductImage>(`/products/${productId}/images`, payload);
-    const image = unwrapResponse<ProductImage>(response.data);
-    return {
-      ...image,
-      url: normalizeCatalogImageUrl(image.url) || image.url,
-    };
+    const response = await apiClient.post<ProductImage>(`/products/${productId}/images`, {
+      ...payload,
+      url: toRelativeUploadUrl(payload.url) || payload.url,
+    });
+    return normalizeProductImage(unwrapResponse<ProductImage>(response.data));
   },
 
   updateProduct: async (id: string, payload: UpdateProductPayload): Promise<Product> => {

@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { catalogService } from '@services/catalog/catalog.service';
-import { getProductImageUrl } from '@services/catalog/catalog.utils';
+import {
+  getProductImageUrl,
+  normalizeCatalogImageUrl,
+  toRelativeUploadUrl,
+} from '@services/catalog/catalog.utils';
 import {
   Category,
   Brand,
@@ -110,6 +114,7 @@ const isValidHttpUrl = (value: string) => {
   const trimmedValue = value.trim();
   if (!trimmedValue) return true;
   if (trimmedValue.startsWith('/')) return true;
+  if (trimmedValue.startsWith('api/uploads/') || trimmedValue.startsWith('uploads/')) return true;
   try {
     const parsed = new URL(trimmedValue);
     return ['http:', 'https:'].includes(parsed.protocol);
@@ -148,7 +153,10 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
     basePrice: initialData?.basePrice || 0,
     minStockLevel: initialData ? Number(initialData.minStockLevel || 0) : undefined,
     status: (initialData?.status as ProductStatus) || 'ACTIVE',
-    imageUrl: getProductImageUrl(initialData) || '',
+    imageUrl:
+      toRelativeUploadUrl(getProductImageUrl(initialData)) ||
+      getProductImageUrl(initialData) ||
+      '',
     imageAlt: initialData?.images?.[0]?.alt || initialData?.name || '',
     imageFile: undefined,
     createInitialStock: !initialData,
@@ -330,6 +338,15 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
       setErrors((previous) => ({
         ...previous,
         imageUrl: 'URL ảnh không hợp lệ. Vui lòng nhập URL http hoặc https.',
+      }));
+      return;
+    }
+
+    const normalizedInput = toRelativeUploadUrl(nextUrl) || nextUrl;
+    if (normalizedInput !== formData.imageUrl) {
+      setFormData((previous) => ({
+        ...previous,
+        imageUrl: normalizedInput,
       }));
     }
   };
@@ -574,7 +591,13 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
       return;
     }
     setErrors({});
-    await onSubmit(formData);
+    await onSubmit({
+      ...formData,
+      imageUrl:
+        toRelativeUploadUrl(formData.imageUrl?.trim()) ||
+        formData.imageUrl?.trim() ||
+        '',
+    });
   };
 
   const availableWarehouses = formData.branchId
@@ -978,7 +1001,11 @@ const ProductForm: React.FC<ProductFormProps> = ({ initialData, onSubmit, onCanc
                       </div>
                     ) : (
                       <img
-                        src={localImagePreview || formData.imageUrl}
+                        src={
+                          localImagePreview ||
+                          normalizeCatalogImageUrl(formData.imageUrl) ||
+                          formData.imageUrl
+                        }
                         alt={formData.imageAlt || formData.name || 'Ảnh sản phẩm'}
                         className="h-full w-full object-cover"
                         loading="lazy"

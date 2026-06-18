@@ -1,7 +1,7 @@
 import { inventoryApi, goodsReceiptApi } from '@services/operation/operation.api';
 import { catalogService } from './catalog.service';
 import type { Product, ProductStatus } from './catalog.types';
-import { getProductImageUrl } from './catalog.utils';
+import { getProductImageUrl, toRelativeUploadUrl } from './catalog.utils';
 
 export interface ManagedProductFormData {
   categoryId: string;
@@ -93,11 +93,13 @@ const saveImage = async (
 ) => {
   const resolvedImageUrl = imageFile
     ? await catalogService.uploadProductImage(imageFile)
-    : imageUrl?.trim();
+    : toRelativeUploadUrl(imageUrl?.trim()) || imageUrl?.trim();
   if (!resolvedImageUrl) return;
 
   // Don't add if it's already the primary image
-  if (resolvedImageUrl === getProductImageUrl(product)) return;
+  if (resolvedImageUrl === (toRelativeUploadUrl(getProductImageUrl(product)) || getProductImageUrl(product))) {
+    return;
+  }
 
   await catalogService.addProductImage(product.id, {
     url: resolvedImageUrl,

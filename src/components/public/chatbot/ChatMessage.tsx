@@ -12,16 +12,29 @@ export interface ChatMessageItem {
 
 interface Props {
   message: ChatMessageItem;
+  onHandoffClick?: () => void;
+  handoffDisabled?: boolean;
+  handoffLabel?: string;
 }
 
-const ChatMessage: React.FC<Props> = ({ message }) => {
+const ChatMessage: React.FC<Props> = ({
+  message,
+  onHandoffClick,
+  handoffDisabled = false,
+  handoffLabel = 'Gap nhan vien tu van',
+}) => {
   const isUser = message.role === 'user';
+
   return (
     <div className="online-chatbot-message">
-      <div className={`online-chatbot-bubble ${isUser ? 'is-user' : 'is-bot'}`}>{message.content}</div>
+      <div className={`online-chatbot-bubble ${isUser ? 'is-user' : 'is-bot'}`}>
+        {message.content}
+      </div>
       {!isUser && message.handoffRequired ? (
         <div className="online-chatbot-handoff">
-          <button type="button">Gặp nhân viên tư vấn</button>
+          <button type="button" onClick={onHandoffClick} disabled={handoffDisabled}>
+            {handoffLabel}
+          </button>
         </div>
       ) : null}
     </div>

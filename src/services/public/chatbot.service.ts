@@ -20,6 +20,15 @@ export interface ChatbotAskResponse {
   suggestedActions: string[];
   handoffRequired: boolean;
   conversationId?: string;
+  metadata?: {
+    answerContext?: {
+      intent: string;
+      facts: Record<string, unknown>;
+      rules: string[];
+    };
+    facts?: Record<string, unknown>;
+    resolvedEntities?: Record<string, unknown>;
+  };
 }
 
 export interface ChatbotAskRequest {
@@ -32,7 +41,33 @@ export interface ChatbotAskRequest {
 }
 
 export interface ChatbotHandoffResponse {
-  handoffRequired: boolean;
+  handoffRequired?: boolean;
+}
+
+export interface ChatbotConversationMessage {
+  role: string;
+  content: string;
+}
+
+export interface CreatePublicHandoffRequest {
+  source?: 'PUBLIC_CHATBOT';
+  reason: 'MEDICAL_SAFETY' | 'CHATBOT_UNSURE' | 'PRODUCT_ADVICE';
+  message: string;
+  conversationId?: string;
+  conversation?: ChatbotConversationMessage[];
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  userId?: string;
+  branchId?: string;
+  latestChatbotReply?: string;
+}
+
+export interface CreatePublicHandoffResponse {
+  ticketId: string;
+  ticketCode?: string;
+  status: string;
+  message: string;
 }
 
 const getPublicBranchId = (): string | undefined => {
@@ -67,5 +102,20 @@ export const chatbotService = {
       message: question,
     });
     return { handoffRequired: response.handoffRequired };
+  },
+
+  async createHandoffTicket(
+    payload: CreatePublicHandoffRequest,
+  ): Promise<CreatePublicHandoffResponse> {
+    const normalizedPayload = {
+      source: payload.source ?? 'PUBLIC_CHATBOT',
+      ...payload,
+      context: undefined,
+    };
+    const { data } = await apiClient.post<CreatePublicHandoffResponse>(
+      API_ENDPOINTS.chatbot.handoff,
+      normalizedPayload,
+    );
+    return unwrapResponse<CreatePublicHandoffResponse>(data);
   },
 };

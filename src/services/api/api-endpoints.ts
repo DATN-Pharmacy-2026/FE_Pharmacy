@@ -70,7 +70,7 @@ export const API_ENDPOINTS = {
     internalChat: '/chatbot/internal/chat',
     handoffTickets: '/handoff/tickets',
     ingest: '/chatbot/ingest',
-    handoff: '/chatbot/handoff',
+    handoff: '/handoff/public',
     health: '/chatbot/health',
   },
 };

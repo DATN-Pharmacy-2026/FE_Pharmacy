@@ -15,11 +15,12 @@ import {
   WalletOutlined
 } from '@ant-design/icons';
 import { EmptyState, ErrorState, LoadingState } from '@components/common';
-import { cartApi, checkoutApi, couponApi } from '@services/commerce/commerce.api';
-import type { Cart } from '@services/commerce/commerce.types';
+import { cartApi, checkoutApi, couponApi, normalizeCheckoutResponse, orderApi } from '@services/commerce/commerce.api';
+import type { Cart, NormalizedCheckoutSuccess } from '@services/commerce/commerce.types';
 import { ROUTE_PATHS } from '@routes/route-paths';
 import { formatCurrencyVnd } from '@utils/formatters';
 import { usePublicSession } from '@stores/public-session.store';
+import { useCartState } from '@stores/cart.store';
 import { availabilityService } from '@services/public/availability.service';
 import type { Branch } from '@services/operation/operation.types';
 import { prescriptionService } from '@services/public/prescription.service';
@@ -35,6 +36,14 @@ const { Option } = Select;
 
 const DEFAULT_BRANCH_ID = '11111111-1111-1111-1111-111111111111';
 const DEFAULT_WAREHOUSE_ID = '33333333-3333-3333-3333-333333333333';
+const CHECKOUT_SUCCESS_REDIRECT_DELAY_MS = 400;
+
+const createCheckoutRequestId = () => {
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function') {
+    return `checkout-${globalThis.crypto.randomUUID()}`;
+  }
+  return `checkout-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+};
 
 const FormSelectBox = ({ icon, label, placeholder, value, onChange, options }: any) => (
   <div style={{ display: 'flex', alignItems: 'center', border: '1px solid #e8e8e8', borderRadius: 8, padding: '4px 12px', flex: 1, backgroundColor: '#fff' }}>
@@ -110,6 +119,7 @@ const CheckoutPage: React.FC = () => {
   const [result, setResult] = useState<{ orderId?: string; orderCode?: string; paymentUrl?: string; status?: string; totalAmount?: number; createdAt?: string } | null>(null);
   const [prescriptionDraft, setPrescriptionDraft] = useState(prescriptionService.getDraft());
   const { selectedRegion, pickupBranchId, setPickupBranchId } = usePublicSession();
+  const { clearCartState, refreshCart } = useCartState();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -179,7 +189,8 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
-  const submitCheckout = async () => {
+  const submitCheckout = async (event?: React.MouseEvent<HTMLElement>) => {
+    event?.preventDefault();
     if (submitting || !cart) return;
 
     const normalizedName = customerName.trim();
@@ -198,6 +209,114 @@ const CheckoutPage: React.FC = () => {
     if (missingPrescription) return message.error(t('publicCheckout.validation.prescriptionRequired'));
 
     let checkoutSucceeded = false;
+    const clientRequestId = createCheckoutRequestId();
+
+    const resolveOrderPayload = (payload: any): NormalizedCheckoutSuccess | null => {
+      const resolved = normalizeCheckoutResponse(payload);
+      if (!resolved) return null;
+      return {
+        ...resolved,
+        totalAmount: resolved.totalAmount || finalTotal,
+      };
+    };
+
+    const runPostCheckoutSideEffects = (resolved: NormalizedCheckoutSuccess, orderStatus: string, orderCode: string, actualOrderId?: string) => {
+      void Promise.resolve()
+        .then(async () => {
+          userNotificationService.push({
+            title: t('publicCheckout.messages.orderSuccessTitle'),
+            message: t('publicCheckout.messages.orderSuccessBody', { orderId: actualOrderId || orderCode }),
+            type: 'ORDER',
+          });
+
+          await sendOrderSuccessEmail({
+            full_name: normalizedName,
+            order_code: orderCode || actualOrderId,
+            total_amount: formatCurrencyVnd(resolved.totalAmount ?? finalTotal),
+            created_at: resolved.createdAt || new Date().toISOString(),
+            order_status: orderStatus,
+          });
+        })
+        .catch((sideEffectError) => {
+          console.warn('Checkout success side effect failed', sideEffectError);
+        });
+
+      void refreshCart().catch((refreshError) => {
+        console.warn('Checkout refresh cart failed', refreshError);
+      });
+    };
+
+    const completeSuccessfulCheckout = (resolved: NormalizedCheckoutSuccess | null) => {
+      if (!resolved) return false;
+
+      checkoutSucceeded = true;
+      const actualOrderId = resolved.orderId;
+      const orderCode = resolved.orderNo || actualOrderId;
+      const orderStatus = resolved.status || 'PENDING';
+
+      if (actualOrderId && requiresPrescription) {
+        prescriptionService.saveOrderReviewWaiting(actualOrderId);
+        prescriptionService.clearDraft();
+      }
+      setPrescriptionDraft([]);
+      clearCartState();
+      setCart(null);
+
+      setResult({
+        orderId: actualOrderId,
+        orderCode,
+        status: orderStatus,
+        totalAmount: resolved.totalAmount,
+        createdAt: resolved.createdAt,
+      });
+      setError(null);
+
+      message.success(resolved.message || t('publicCheckout.messages.orderSuccessTitle'));
+      const successDestination = orderCode
+        ? ROUTE_PATHS.CHECKOUT_SUCCESS.replace(':orderNo', encodeURIComponent(orderCode))
+        : ROUTE_PATHS.MY_ORDER_DETAIL.replace(':id', encodeURIComponent(actualOrderId || ''));
+
+      window.setTimeout(() => {
+        navigate(successDestination, {
+          state: {
+            orderPlaced: true,
+            orderId: actualOrderId,
+            createdOrderId: actualOrderId,
+            orderCode,
+            orderStatus,
+          },
+          replace: true,
+        });
+      }, CHECKOUT_SUCCESS_REDIRECT_DELAY_MS);
+
+      runPostCheckoutSideEffects(resolved, orderStatus, orderCode || actualOrderId || '', actualOrderId);
+      return true;
+    };
+
+    const recoverTimedOutOrder = async () => {
+      try {
+        const recentOrders = await orderApi.listMy({ page: 1, limit: 20 });
+        const recoveredOrder = recentOrders.items.find((item) => {
+          const orderNote = String(item.note ?? '');
+          const createdAt = item.createdAt ? new Date(item.createdAt).getTime() : 0;
+          const withinRecoveryWindow = createdAt > Date.now() - 10 * 60 * 1000;
+          return orderNote.includes(`clientRequestId=${clientRequestId}`) && withinRecoveryWindow;
+        });
+        return recoveredOrder
+          ? resolveOrderPayload({
+              order: recoveredOrder,
+              orderId: recoveredOrder.id,
+              orderNo: recoveredOrder.orderNo ?? recoveredOrder.code,
+              status: recoveredOrder.status,
+              totalAmount: recoveredOrder.totalAmount,
+              createdAt: recoveredOrder.createdAt,
+              message: t('publicCheckout.messages.orderSuccessTitle'),
+            })
+          : null;
+      } catch {
+        return null;
+      }
+    };
 
     try {
       setSubmitting(true);
@@ -212,54 +331,20 @@ const CheckoutPage: React.FC = () => {
         customerPhone: normalizedPhone || undefined,
         shippingAddress: fulfillmentMethod === 'DELIVERY' ? (normalizedAddress || undefined) : `PICKUP:${payloadBranchId}`,
         note: `fulfillment=${fulfillmentMethod};delivery=${deliveryMethod};pickupBranch=${payloadBranchId};prescriptionCount=${prescriptionDraft.length}`,
+        clientRequestId,
       });
-      
-      const createdOrder = res?.order ?? (res as any)?.data?.order;
-      const actualOrderId = res.orderId ?? createdOrder?.id;
-
-      if (actualOrderId) {
-        checkoutSucceeded = true;
-        if (requiresPrescription) {
-          prescriptionService.saveOrderReviewWaiting(actualOrderId);
-          prescriptionService.clearDraft();
-          setPrescriptionDraft([]);
-          res.status = 'WAITING_PRESCRIPTION_REVIEW';
-        }
-        setResult(res);
-        setError(null);
-        try {
-          await sendOrderSuccessEmail({
-            full_name: normalizedName,
-            order_code: res.orderCode || createdOrder?.orderNo || actualOrderId,
-            total_amount: formatCurrencyVnd(res.totalAmount ?? finalTotal),
-            created_at: res.createdAt || new Date().toISOString(),
-            order_status: res.status || 'PENDING',
-          });
-        } catch (emailError) {
-          console.error('Order success email failed', emailError);
-        }
-        userNotificationService.push({
-          title: t('publicCheckout.messages.orderSuccessTitle'),
-          message: t('publicCheckout.messages.orderSuccessBody', { orderId: actualOrderId }),
-          type: 'ORDER',
-        });
-        message.success(`Đặt hàng thành công: ${createdOrder?.orderNo || res.orderCode || actualOrderId}`);
-        
-        setCart(null); // invalidate cart to prevent double checkout
-        navigate(`${ROUTE_PATHS.MY_ORDERS}?status=PENDING`, {
-          state: {
-            orderPlaced: true,
-            orderId: actualOrderId,
-            createdOrderId: actualOrderId,
-            orderCode: res.orderCode || createdOrder?.orderNo || actualOrderId,
-            orderStatus: res.status || 'PENDING',
-          },
-          replace: true,
-        });
-        return; // Early return to avoid setting submitting to false if successful
-      }
+      const resolved = resolveOrderPayload(res);
+      if (completeSuccessfulCheckout(resolved)) return;
     } catch (e: any) {
       if (checkoutSucceeded) return;
+      const resolved = resolveOrderPayload(e);
+      if (completeSuccessfulCheckout(resolved)) return;
+
+      if (e?.code === 'ECONNABORTED' || /timeout/i.test(String(e?.message || ''))) {
+        const recovered = await recoverTimedOutOrder();
+        if (completeSuccessfulCheckout(recovered)) return;
+      }
+
       if (e?.response?.status === 401 || e?.response?.status === 403) {
         const redirect = `${location.pathname}${location.search}`;
         navigate(`${ROUTE_PATHS.LOGIN}?redirect=${encodeURIComponent(redirect)}`, { replace: true });
@@ -505,8 +590,8 @@ const CheckoutPage: React.FC = () => {
               </Row>
             </div>
             
-            <Button type="primary" size="large" block onClick={submitCheckout} loading={submitting} disabled={missingPrescription} style={{ backgroundColor: '#1677ff', color: '#fff', fontWeight: 600, height: 48, fontSize: 16, borderRadius: 8 }}>
-              <ShopOutlined /> {t('publicCheckout.actions.placeOrder') || `Đặt hàng - ${formatCurrencyVnd(finalTotal)}`}
+            <Button htmlType="button" type="primary" size="large" block onClick={submitCheckout} loading={submitting} disabled={missingPrescription || submitting} style={{ backgroundColor: '#1677ff', color: '#fff', fontWeight: 600, height: 48, fontSize: 16, borderRadius: 8 }}>
+              <ShopOutlined /> {submitting ? 'Đang xử lý đơn hàng...' : (t('publicCheckout.actions.placeOrder') || `Đặt hàng - ${formatCurrencyVnd(finalTotal)}`)}
             </Button>
             
             <div style={{ marginTop: 12, textAlign: 'center' }}>

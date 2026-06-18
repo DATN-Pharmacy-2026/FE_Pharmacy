@@ -28,12 +28,48 @@ export interface CheckoutPayload {
   customerPhone?: string;
   shippingAddress?: string;
   note?: string;
+  clientRequestId?: string;
+}
+
+export interface CheckoutOrderSummary {
+  id?: string;
+  orderNo?: string;
+  status?: string;
+  paymentStatus?: string;
+  fulfillmentStatus?: string;
+  grandTotal?: number | string;
+  paymentMethod?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  shippingAddress?: string | null;
+  note?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  items?: OrderItem[];
 }
 
 export interface CheckoutResult {
+  id?: string;
   orderId?: string;
+  orderNo?: string;
   orderCode?: string;
   paymentUrl?: string;
+  status?: string;
+  totalAmount?: number;
+  createdAt?: string;
+  message?: string;
+  order?: CheckoutOrderSummary;
+  payment?: Payment | null;
+  cart?: {
+    id?: string;
+  } | null;
+}
+
+export interface NormalizedCheckoutSuccess {
+  order?: CheckoutOrderSummary | null;
+  orderId?: string;
+  orderNo?: string;
+  message?: string;
   status?: string;
   totalAmount?: number;
   createdAt?: string;
@@ -52,15 +88,18 @@ export interface OrderItem {
 export interface Order {
   id: string;
   code?: string;
+  orderNo?: string;
   status: string;
   channel?: string;
   prescriptionReviewStatus?: string;
   paymentStatus?: string;
+  fulfillmentStatus?: string;
   paymentMethod?: string;
   customerName?: string;
   customerEmail?: string;
   customerPhone?: string;
   shippingAddress?: string;
+  note?: string | null;
   totalAmount?: number;
   createdAt?: string;
   updatedAt?: string;

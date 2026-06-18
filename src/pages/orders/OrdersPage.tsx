@@ -189,7 +189,10 @@ const matchesStaffKeyword = (item: UnifiedOrderItem, keyword: string) => {
   );
 };
 
-const normalizeOnlineOrder = (item: Order): UnifiedOrderItem => {
+const normalizeOnlineOrder = (
+  item: Order,
+  options?: { isPublicOrders?: boolean },
+): UnifiedOrderItem => {
   const prescriptionStatus =
     item.prescriptionReviewStatus ||
     prescriptionService.getOrderReviewStatus(item.id) ||
@@ -209,7 +212,10 @@ const normalizeOnlineOrder = (item: Order): UnifiedOrderItem => {
     totalAmount: Number(item.totalAmount || 0),
     createdAt: item.createdAt,
     sourceType: 'ONLINE_ORDER',
-    detailPath: ROUTE_PATHS.ADMIN_ORDER_DETAIL.replace(':id', item.id),
+    detailPath: (options?.isPublicOrders
+      ? ROUTE_PATHS.MY_ORDER_DETAIL
+      : ROUTE_PATHS.ADMIN_ORDER_DETAIL
+    ).replace(':id', item.id),
     rawData: item,
   };
 };
@@ -436,7 +442,7 @@ const OrdersPage: React.FC = () => {
             normalizeOnlineOrder({
               ...item,
               prescriptionReviewStatus: item.prescriptionReviewStatus || prescriptionService.getOrderReviewStatus(item.id),
-            })
+            }, { isPublicOrders: true })
           );
           allMyOrdersRef.current = fullList;
           myOrdersLoadedRef.current = true;

@@ -11,6 +11,7 @@ export const ROUTE_PATHS = {
   PRODUCT_DETAIL: '/products/:id',
   CART: '/cart',
   CHECKOUT: '/checkout',
+  CHECKOUT_SUCCESS: '/checkout/success/:orderNo',
   PAYMENT_SUCCESS: '/payment/success',
   PAYMENT_FAILED: '/payment/failed',
   PROMOTIONS: '/promotions',

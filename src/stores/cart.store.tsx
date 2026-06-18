@@ -7,6 +7,7 @@ interface CartContextValue {
   cart: Cart | null;
   refreshCart: () => Promise<void>;
   setCartFromResponse: (cart: Cart) => void;
+  clearCartState: () => void;
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -47,9 +48,14 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return task;
   }, [applyCart]);
 
+  const clearCartState = useCallback(() => {
+    setItemCount(0);
+    setCart(null);
+  }, []);
+
   const value = useMemo(
-    () => ({ itemCount, cart, refreshCart, setCartFromResponse: applyCart }),
-    [applyCart, cart, itemCount, refreshCart],
+    () => ({ itemCount, cart, refreshCart, setCartFromResponse: applyCart, clearCartState }),
+    [applyCart, cart, clearCartState, itemCount, refreshCart],
   );
 
   useEffect(() => {

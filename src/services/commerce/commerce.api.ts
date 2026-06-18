@@ -9,6 +9,7 @@ import type {
   CartItem,
   CheckoutPayload,
   CheckoutResult,
+  NormalizedCheckoutSuccess,
   Coupon,
   Order,
   OrderQuery,
@@ -73,11 +74,17 @@ const normalizeCart = (cart: Cart): Cart => ({
 
 const normalizeOrder = (order: any): Order => ({
   ...order,
+  orderNo: order.orderNo ?? order.code,
   code: order.code ?? order.orderNo,
   channel: order.channel ?? order.orderType ?? order.source,
   prescriptionReviewStatus: order.prescriptionReviewStatus ?? order.prescriptionStatus,
   totalAmount: Number(order.totalAmount ?? order.grandTotal ?? 0),
-  paymentMethod: order.paymentMethod ?? order.paymentSummary?.method ?? order.payments?.[0]?.method,
+  paymentMethod:
+    order.paymentMethod ??
+    order.paymentSummary?.provider ??
+    order.paymentSummary?.method ??
+    order.payments?.[0]?.provider ??
+    order.payments?.[0]?.method,
   items: (order.items ?? []).map((item: any) => ({
     ...item,
     productName: item.productName ?? item.productNameSnapshot,
@@ -108,6 +115,82 @@ const requiresPrescriptionApproval = (value?: string | null) => {
   if (status === 'NO_PRESCRIPTION_REQUIRED') return false;
   if (status === 'APPROVED' || status === 'REJECTED') return false;
   return PENDING_PRESCRIPTION_REVIEW_STATUSES.has(status) || status.includes('PENDING');
+};
+
+export const normalizeCheckoutResponse = (payload: any): NormalizedCheckoutSuccess | null => {
+  const responsePayload = payload?.response?.data;
+  const nestedData = payload?.data;
+  const responseNestedData = responsePayload?.data;
+  const order =
+    payload?.order ??
+    nestedData?.order ??
+    responsePayload?.order ??
+    responseNestedData?.order ??
+    null;
+
+  const orderId =
+    payload?.orderId ??
+    payload?.id ??
+    nestedData?.orderId ??
+    nestedData?.id ??
+    responsePayload?.orderId ??
+    responsePayload?.id ??
+    responseNestedData?.orderId ??
+    responseNestedData?.id ??
+    order?.id;
+
+  const orderNo =
+    payload?.orderNo ??
+    payload?.orderCode ??
+    payload?.code ??
+    nestedData?.orderNo ??
+    nestedData?.orderCode ??
+    nestedData?.code ??
+    responsePayload?.orderNo ??
+    responsePayload?.orderCode ??
+    responsePayload?.code ??
+    responseNestedData?.orderNo ??
+    responseNestedData?.orderCode ??
+    responseNestedData?.code ??
+    order?.orderNo ??
+    order?.code;
+
+  if (!orderId && !orderNo) {
+    return null;
+  }
+
+  return {
+    order,
+    orderId,
+    orderNo,
+    message:
+      payload?.message ??
+      nestedData?.message ??
+      responsePayload?.message ??
+      responseNestedData?.message,
+    status:
+      payload?.status ??
+      nestedData?.status ??
+      responsePayload?.status ??
+      responseNestedData?.status ??
+      order?.status,
+    totalAmount:
+      Number(
+        payload?.totalAmount ??
+          nestedData?.totalAmount ??
+          responsePayload?.totalAmount ??
+          responseNestedData?.totalAmount ??
+          order?.grandTotal ??
+          order?.totalAmount ??
+          0,
+      ) || 0,
+    createdAt:
+      payload?.createdAt ??
+      nestedData?.createdAt ??
+      responsePayload?.createdAt ??
+      responseNestedData?.createdAt ??
+      order?.createdAt,
+  };
 };
 
 export const productApi = {
@@ -176,19 +259,33 @@ export const checkoutApi = {
         shippingAddress: payload.shippingAddress ?? 'Demo shipping address',
         couponCode: payload.couponCode,
         note: payload.note,
+        clientRequestId: payload.clientRequestId,
         paymentMethod: payload.paymentMethod,
       },
       { headers: { 'x-session-id': getCartSessionId() } },
     );
     const result = unwrapResponse<any>(res.data);
-    const order = result.order ?? {};
+    const normalized = normalizeCheckoutResponse(result);
+    const order = normalized?.order ?? result.order ?? {};
     return {
       ...result,
-      orderId: result.orderId ?? order.id,
-      orderCode: result.orderCode ?? result.code ?? order.orderNo ?? order.code,
-      status: result.status ?? order.status,
-      totalAmount: Number(result.totalAmount ?? order.grandTotal ?? order.totalAmount ?? 0),
-      createdAt: result.createdAt ?? order.createdAt,
+      id: normalized?.orderId ?? result.id ?? order.id,
+      orderId: normalized?.orderId ?? result.orderId ?? order.id,
+      orderNo: normalized?.orderNo ?? result.orderNo ?? order.orderNo ?? order.code,
+      orderCode:
+        normalized?.orderNo ??
+        result.orderCode ??
+        result.orderNo ??
+        result.code ??
+        order.orderNo ??
+        order.code,
+      status: normalized?.status ?? result.status ?? order.status,
+      totalAmount:
+        normalized?.totalAmount ??
+        Number(result.totalAmount ?? order.grandTotal ?? order.totalAmount ?? 0),
+      createdAt: normalized?.createdAt ?? result.createdAt ?? order.createdAt,
+      message: normalized?.message ?? result.message,
+      order,
     };
   },
 };
@@ -241,6 +338,10 @@ export const orderApi = {
   },
   async detail(id: string): Promise<Order> {
     const res = await apiClient.get(`${API_ENDPOINTS.commerce.orders}/${id}`);
+    return normalizeOrder(unwrapResponse<any>(res.data));
+  },
+  async detailByOrderNo(orderNo: string): Promise<Order> {
+    const res = await apiClient.get(`${API_ENDPOINTS.commerce.orders}/order-no/${encodeURIComponent(orderNo)}`);
     return normalizeOrder(unwrapResponse<any>(res.data));
   },
   async cancel(id: string, payload?: CancelOrderPayload): Promise<Order> {

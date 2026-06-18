@@ -26,6 +26,7 @@ const PublicCategoriesPage = lazy(() => import('@pages/categories/PublicCategori
 const PublicPromotionsPage = lazy(() => import('@pages/promotions/PublicPromotionsPage'));
 const CartPage = lazy(() => import('@pages/cart/CartPage'));
 const CheckoutPage = lazy(() => import('@pages/checkout/CheckoutPage'));
+const CheckoutSuccessPage = lazy(() => import('@pages/checkout/CheckoutSuccessPage'));
 const OrdersPage = lazy(() => import('@pages/orders/OrdersPage'));
 const OrderDetailPage = lazy(() => import('@pages/orders/OrderDetailPage'));
 const AccountPage = lazy(() => import('@pages/account/AccountPage'));
@@ -137,6 +138,7 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.STORES} element={<StoresPage />} />
           <Route path={ROUTE_PATHS.CART} element={<CartPage />} />
           <Route path={ROUTE_PATHS.CHECKOUT} element={<ProtectedRoute>{withPermissions(ROUTE_PATHS.CHECKOUT, <CheckoutPage />)}</ProtectedRoute>} />
+          <Route path={ROUTE_PATHS.CHECKOUT_SUCCESS} element={<ProtectedRoute>{withPermissions(ROUTE_PATHS.MY_ORDERS, <CheckoutSuccessPage />)}</ProtectedRoute>} />
           <Route path={ROUTE_PATHS.PAYMENT_SUCCESS} element={<PaymentSuccessPage />} />
           <Route path={ROUTE_PATHS.PAYMENT_FAILED} element={<PaymentFailedPage />} />
           <Route path={ROUTE_PATHS.MY_ORDERS} element={<ProtectedRoute>{withPermissions(ROUTE_PATHS.MY_ORDERS, <OrdersPage />)}</ProtectedRoute>} />

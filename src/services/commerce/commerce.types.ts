@@ -146,9 +146,14 @@ export interface CancelOrderPayload {
 export interface Coupon {
   id: string;
   code: string;
+  name?: string;
   isActive?: boolean;
+  status?: string;
   discountType?: string;
   discountValue?: number;
+  minOrderAmount?: number;
+  maxDiscountAmount?: number | null;
+  usageLimit?: number | null;
   startsAt?: string;
   endsAt?: string;
 }

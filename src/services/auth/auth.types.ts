@@ -39,8 +39,13 @@ export interface AuthUser {
   username: string;
   email: string;
   name?: string;
+  displayName?: string;
   status?: string;
   fullName?: string;
+  phone?: string;
+  phoneNumber?: string;
+  mobile?: string;
+  avatarUrl?: string;
   isSystemAdmin: boolean;
   roles: UserRole[];
   permissions: string[];

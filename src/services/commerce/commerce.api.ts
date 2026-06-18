@@ -118,6 +118,11 @@ const requiresPrescriptionApproval = (value?: string | null) => {
 };
 
 export const normalizeCheckoutResponse = (payload: any): NormalizedCheckoutSuccess | null => {
+  const responseStatus = Number(payload?.response?.status ?? 0);
+  if (responseStatus >= 400) {
+    return null;
+  }
+
   const responsePayload = payload?.response?.data;
   const nestedData = payload?.data;
   const responseNestedData = responsePayload?.data;
@@ -142,16 +147,12 @@ export const normalizeCheckoutResponse = (payload: any): NormalizedCheckoutSucce
   const orderNo =
     payload?.orderNo ??
     payload?.orderCode ??
-    payload?.code ??
     nestedData?.orderNo ??
     nestedData?.orderCode ??
-    nestedData?.code ??
     responsePayload?.orderNo ??
     responsePayload?.orderCode ??
-    responsePayload?.code ??
     responseNestedData?.orderNo ??
     responseNestedData?.orderCode ??
-    responseNestedData?.code ??
     order?.orderNo ??
     order?.code;
 
@@ -387,8 +388,8 @@ export const couponApi = {
     const res = await apiClient.get(API_ENDPOINTS.commerce.coupons, { params });
     return unwrapPaginatedResponse<Coupon>(res.data);
   },
-  async validate(code: string): Promise<{ valid: boolean; message?: string; discountAmount?: number }> {
-    const res = await apiClient.post(`${API_ENDPOINTS.commerce.coupons}/validate`, { code });
+  async validate(code: string, orderAmount: number): Promise<{ valid: boolean; message?: string; discountAmount?: number }> {
+    const res = await apiClient.post(`${API_ENDPOINTS.commerce.coupons}/validate`, { code, orderAmount });
     return unwrapResponse(res.data);
   },
 };

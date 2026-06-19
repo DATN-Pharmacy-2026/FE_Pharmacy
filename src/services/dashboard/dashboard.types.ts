@@ -38,9 +38,38 @@ export interface DashboardOverview {
   recentActivity: DashboardRecentActivityItem[];
 }
 
+export interface DashboardRevenueSummary {
+  totalRevenue: number;
+  posRevenue: number;
+  onlineRevenue: number;
+  otherRevenue: number;
+}
+
+export interface DashboardDailyRevenueItem {
+  date: string;
+  label: string;
+  posRevenue: number;
+  onlineRevenue: number;
+  otherRevenue: number;
+  totalRevenue: number;
+  orderCount: number;
+}
+
+export interface DashboardRevenueOverview {
+  summary: DashboardRevenueSummary;
+  dailyRevenue: DashboardDailyRevenueItem[];
+  revenueTarget?: number;
+}
+
 export interface DashboardOverviewParams {
   branchId?: string | null;
   warehouseId?: string | null;
   startDate?: string;
   endDate?: string;
+}
+
+export interface DashboardRevenueOverviewParams {
+  branchId?: string | null;
+  dateFrom: string;
+  dateTo: string;
 }

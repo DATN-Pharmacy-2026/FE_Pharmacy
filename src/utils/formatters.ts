@@ -1,12 +1,19 @@
-export const formatCurrencyVnd = (value: number | null | undefined) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
+export const formatCurrencyVnd = (value: number | null | undefined) =>
+  `${Number(value || 0).toLocaleString('vi-VN')} đ`;
+
+export const formatNumberVnd = (value: number | null | undefined) =>
+  Number(value || 0).toLocaleString('vi-VN');
+
 export const formatVndInput = (value: number | null | undefined) =>
   value === null || value === undefined || Number.isNaN(Number(value))
     ? ''
     : Number(value).toLocaleString('vi-VN');
+
 export const parseVndInput = (value: string) => {
   const digits = value.replace(/\D/g, '');
   return digits ? Number(digits) : 0;
 };
+
 export const formatDateTime = (value?: string | Date | null) => {
   if (!value) return '-';
   const date = new Date(value);
@@ -18,10 +25,21 @@ export const formatDateTime = (value?: string | Date | null) => {
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${day}/${month}/${year} ${hours}:${minutes}`;
 };
-export const formatDate = (value?: string | Date | null) => (value ? new Date(value).toLocaleDateString('vi-VN') : '-');
-export const formatQuantity = (value: number | string | null | undefined) => Number(value || 0).toLocaleString('vi-VN');
-export const formatPercent = (value: number | null | undefined) => `${Number(value || 0).toLocaleString('vi-VN')}%`;
-export const maskSensitiveValue = (key: string, value: unknown) => (/secret|token|password|smtp|database|jwt|cookie|authorization/i.test(key) ? '••••••' : value);
+
+export const formatDate = (value?: string | Date | null) =>
+  value ? new Date(value).toLocaleDateString('vi-VN') : '-';
+
+export const formatQuantity = (value: number | string | null | undefined) =>
+  Number(value || 0).toLocaleString('vi-VN');
+
+export const formatPercent = (value: number | null | undefined) =>
+  `${Number(value || 0).toLocaleString('vi-VN')}%`;
+
+export const maskSensitiveValue = (key: string, value: unknown) =>
+  /secret|token|password|smtp|database|jwt|cookie|authorization/i.test(key)
+    ? '******'
+    : value;
+
 export const getErrorMessage = (error: any) => {
   const status = error?.response?.status;
   const serverMessage = error?.response?.data?.message;

@@ -1,21 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlertCircle,
-  Bot,
-  Building2,
-  ChevronDown,
-  Send,
-  Sparkles,
-  TriangleAlert,
-  Warehouse,
-} from 'lucide-react';
+import { AlertCircle, Bot, Send, Sparkles, TriangleAlert } from 'lucide-react';
 import { AppBadge, AppButton } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
-import {
-  internalChatService,
-  type InternalChatResponse,
-  type InternalChatToolResult,
-} from '@services/chatbot/internal-chat.service';
+import { internalChatService } from '@services/chatbot/internal-chat.service';
 import { cn } from '@/lib/utils';
 
 type ChatRole = 'user' | 'assistant';
@@ -26,7 +13,6 @@ type ChatMessage = {
   content: string;
   intent?: string;
   warnings?: string[];
-  technicalDetails?: InternalChatResponse | null;
   requiresHuman?: boolean;
   createdAt: number;
   error?: boolean;
@@ -64,12 +50,6 @@ const getIntentBadgeLabel = (intent?: string) => {
   return intent.replaceAll('_', ' ').replaceAll('.', ' ').toUpperCase();
 };
 
-const renderToolSummary = (tool: InternalChatToolResult) => {
-  if (!tool?.type) return 'Không có loại tool';
-  const warnings = Array.isArray(tool.warnings) ? tool.warnings.length : 0;
-  return warnings > 0 ? `${tool.type} • ${warnings} cảnh báo` : tool.type;
-};
-
 export interface InternalAssistantChatPanelProps {
   className?: string;
 }
@@ -99,17 +79,6 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
   useEffect(() => {
     endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, loading]);
-
-  const contextSummary = useMemo(() => {
-    const branchText = selectedBranchId
-      ? selectedBranchName || selectedBranchId
-      : 'Chưa chọn chi nhánh';
-    const warehouseText = selectedWarehouseId
-      ? selectedWarehouseName || selectedWarehouseId
-      : 'Chưa chọn kho';
-
-    return { branchText, warehouseText };
-  }, [selectedBranchId, selectedBranchName, selectedWarehouseId, selectedWarehouseName]);
 
   const submitMessage = async (rawMessage?: string) => {
     const message = (rawMessage ?? draft).trim();
@@ -147,7 +116,6 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
         content: response.answer,
         intent: response.intent,
         warnings: response.warnings,
-        technicalDetails: response,
         requiresHuman: response.requiresHuman,
         createdAt: Date.now(),
       };
@@ -179,32 +147,21 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
       )}
       data-testid="internal-assistant-chat-panel"
     >
-      <div className="border-b border-sky-100 px-5 py-4">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-500 text-white shadow-sm">
-            <Bot size={20} />
+      <div className="border-b border-sky-100 px-4 py-3">
+        <div className="flex items-start gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-500 text-white shadow-sm">
+            <Bot size={18} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-slate-900">Trợ lý nội bộ</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <h2 className="text-base font-semibold text-slate-900">Trợ lý nội bộ</h2>
+            <p className="mt-0.5 text-xs leading-5 text-slate-600">
               Tra cứu tồn kho, đơn hàng, lô hàng và ca bán hàng.
             </p>
           </div>
         </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <AppBadge className="border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-50">
-            <Building2 className="mr-1 h-3.5 w-3.5" />
-            {contextSummary.branchText}
-          </AppBadge>
-          <AppBadge className="border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-50">
-            <Warehouse className="mr-1 h-3.5 w-3.5" />
-            {contextSummary.warehouseText}
-          </AppBadge>
-        </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {messages.map((message) => {
           const isUser = message.role === 'user';
           const intentLabel = getIntentBadgeLabel(message.intent);
@@ -213,7 +170,7 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
             <div key={message.id} className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
               <div
                 className={cn(
-                  'max-w-[90%] rounded-2xl px-4 py-3 shadow-sm',
+                  'max-w-[92%] rounded-2xl px-3.5 py-3 shadow-sm',
                   isUser
                     ? 'bg-sky-600 text-white'
                     : message.error
@@ -222,12 +179,12 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
                 )}
               >
                 {!isUser ? (
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
                       Trợ lý
                     </span>
                     {intentLabel ? (
-                      <AppBadge className="border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-50">
+                      <AppBadge className="border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50">
                         {intentLabel}
                       </AppBadge>
                     ) : null}
@@ -237,7 +194,7 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
                 <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
 
                 {!isUser && message.requiresHuman ? (
-                  <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
+                  <div className="mt-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
                     <div className="flex items-center gap-2 font-medium">
                       <TriangleAlert size={15} />
                       Cần hỗ trợ thêm từ người phụ trách
@@ -246,7 +203,7 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
                 ) : null}
 
                 {!isUser && message.warnings && message.warnings.length > 0 ? (
-                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                     <div className="mb-1 flex items-center gap-2 font-medium">
                       <AlertCircle size={15} />
                       Cảnh báo
@@ -258,46 +215,6 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
                     </ul>
                   </div>
                 ) : null}
-
-                {!isUser && message.technicalDetails ? (
-                  <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80">
-                    <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium text-slate-700">
-                      <span>Chi tiết kỹ thuật</span>
-                      <ChevronDown size={16} />
-                    </summary>
-                    <div className="space-y-3 border-t border-slate-200 px-3 py-3 text-sm text-slate-700">
-                      <div className="flex flex-wrap gap-2">
-                        <AppBadge className="border-slate-200 bg-white text-slate-700 hover:bg-white">
-                          mode: {message.technicalDetails.mode}
-                        </AppBadge>
-                        <AppBadge className="border-slate-200 bg-white text-slate-700 hover:bg-white">
-                          requiresHuman: {message.technicalDetails.requiresHuman ? 'true' : 'false'}
-                        </AppBadge>
-                        <AppBadge className="border-slate-200 bg-white text-slate-700 hover:bg-white">
-                          tools: {message.technicalDetails.toolResults?.length ?? 0}
-                        </AppBadge>
-                      </div>
-
-                      {message.technicalDetails.toolResults?.length ? (
-                        <div className="space-y-2">
-                          {message.technicalDetails.toolResults.map((tool, index) => (
-                            <div
-                              key={`${message.id}-tool-${index}`}
-                              className="rounded-xl border border-slate-200 bg-white px-3 py-2"
-                            >
-                              <p className="font-medium text-slate-900">{renderToolSummary(tool)}</p>
-                              {tool.data ? (
-                                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950 px-3 py-2 text-xs text-slate-100">
-                                  {JSON.stringify(tool.data, null, 2)}
-                                </pre>
-                              ) : null}
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  </details>
-                ) : null}
               </div>
             </div>
           );
@@ -305,7 +222,7 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
 
         {loading ? (
           <div className="flex justify-start">
-            <div className="max-w-[90%] rounded-2xl border border-teal-100 bg-teal-50 px-4 py-3 text-sm text-teal-800 shadow-sm">
+            <div className="max-w-[92%] rounded-2xl border border-teal-100 bg-teal-50 px-3.5 py-3 text-sm text-teal-800 shadow-sm">
               <div className="mb-2 flex items-center gap-2 font-medium">
                 <Sparkles size={16} className="animate-pulse" />
                 Trợ lý đang xử lý câu hỏi...
@@ -322,59 +239,60 @@ const InternalAssistantChatPanel: React.FC<InternalAssistantChatPanelProps> = ({
         <div ref={endOfMessagesRef} />
       </div>
 
-      <div className="border-t border-sky-100 bg-white px-5 py-4">
+      <div className="border-t border-sky-100 bg-white px-4 py-3">
         {requestError ? (
-          <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
             {requestError}
           </div>
         ) : null}
 
-        <div className="mb-3 flex flex-wrap gap-2">
-          {SUGGESTED_QUESTIONS.map((question) => (
-            <button
-              key={question}
-              type="button"
-              disabled={loading}
-              onClick={() => {
-                setDraft(question);
-                void submitMessage(question);
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-inner">
+          <div className="flex items-end gap-2">
+            <textarea
+              data-testid="internal-assistant-input"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  void submitMessage();
+                }
               }}
-              className="rounded-full border border-sky-100 bg-sky-50 px-3 py-2 text-left text-xs font-medium text-sky-900 transition hover:border-sky-200 hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {question}
-            </button>
-          ))}
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-inner">
-          <textarea
-            data-testid="internal-assistant-input"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                void submitMessage();
-              }
-            }}
-            disabled={loading}
-            rows={4}
-            placeholder="Nhập câu hỏi nội bộ, ví dụ: Sản phẩm nào sắp hết hàng?"
-            className="min-h-[112px] w-full resize-none rounded-xl border-0 bg-white px-4 py-3 text-sm leading-6 text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-sky-400 disabled:cursor-not-allowed disabled:bg-slate-100"
-          />
-
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-slate-500">Enter để gửi, Shift + Enter để xuống dòng.</p>
+              disabled={loading}
+              rows={1}
+              placeholder="Nhập câu hỏi nội bộ..."
+              className="min-h-[44px] flex-1 resize-none rounded-xl border-0 bg-white px-3 py-2 text-sm leading-5 text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-sky-400 disabled:cursor-not-allowed disabled:bg-slate-100"
+            />
             <AppButton
               data-testid="internal-assistant-send"
               loading={loading}
               disabled={!draft.trim()}
               onClick={() => void submitMessage()}
-              className="bg-sky-600 text-white hover:bg-sky-700"
-              rightIcon={!loading ? <Send size={16} /> : undefined}
+              className="h-11 shrink-0 bg-sky-600 px-3.5 text-white hover:bg-sky-700"
+              rightIcon={!loading ? <Send size={15} /> : undefined}
             >
-              Gửi câu hỏi
+              Gửi
             </AppButton>
+          </div>
+
+        </div>
+
+        <div className="mt-2.5">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {SUGGESTED_QUESTIONS.map((question) => (
+              <button
+                key={question}
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setDraft(question);
+                  void submitMessage(question);
+                }}
+                className="shrink-0 whitespace-nowrap rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-left text-[11px] font-medium text-sky-900 transition hover:border-sky-200 hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {question}
+              </button>
+            ))}
           </div>
         </div>
       </div>

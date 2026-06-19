@@ -9,10 +9,10 @@ import {
 import ChatMessage, { type ChatMessageItem } from './ChatMessage';
 
 const QUICK_QUESTIONS = [
-  'Nha thuoc co cho doi tra san pham khong?',
-  'Chinh sach giao hang nhu the nao?',
-  'Panadol Extra dung de lam gi?',
-  'Toi dang mang thai co dung thuoc nay duoc khong?',
+  'Nhà thuốc có cho đổi trả sản phẩm không?',
+  'Chính sách giao hàng như thế nào?',
+  'Panadol Extra dùng để làm gì?',
+  'Tôi đang mang thai có dùng thuốc này được không?',
 ];
 
 const clamp = (value: number, min: number, max: number) =>
@@ -67,7 +67,7 @@ const ChatbotWidget: React.FC = () => {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Chao ban, toi co the ho tro thong tin san pham, cong dung, luu y va chinh sach cua nha thuoc.',
+        'Chào bạn, tôi có thể hỗ trợ thông tin sản phẩm, công dụng, lưu ý và chính sách của nhà thuốc.',
     },
   ]);
 

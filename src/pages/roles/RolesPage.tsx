@@ -224,7 +224,7 @@ const FEATURE_GROUPS: FeatureGroupDefinition[] = [
         key: 'brands',
         label: 'Thương hiệu',
         description: 'Quản lý thương hiệu sản phẩm.',
-        candidateCodes: ['brand.view', 'brand.create', 'brand.update', 'brand.delete'],
+        candidateCodes: ['product.view', 'product.create', 'product.update', 'product.delete'],
       },
     ],
   },
@@ -290,7 +290,7 @@ const FEATURE_GROUPS: FeatureGroupDefinition[] = [
         key: 'stock_transfers',
         label: 'Chuyển kho',
         description: 'Xử lý nghiệp vụ chuyển kho giữa các điểm lưu trữ.',
-        candidateCodes: ['stock_transfer.view', 'stock_transfer.create', 'stock_transfer.update', 'stock_transfer.approve', 'stock_transfer.receive', 'stock_transfer.cancel'],
+        candidateCodes: ['inventory.view', 'inventory.lookup', 'inventory.update'],
       },
     ],
   },
@@ -302,7 +302,7 @@ const FEATURE_GROUPS: FeatureGroupDefinition[] = [
         key: 'chatbot_tickets',
         label: 'Ticket Chatbot',
         description: 'Theo dõi và xử lý ticket hỗ trợ từ chatbot.',
-        candidateCodes: ['chatbot_ticket.view', 'chatbot_ticket.manage', 'chatbot_ticket.update'],
+        candidateCodes: ['admin.access', 'chatbot.internal.read'],
       },
       {
         key: 'notifications',
@@ -385,10 +385,120 @@ const roleTemplateOptions = (): Array<{ value: RoleTemplateKey; label: string }>
   { value: 'REPORT_VIEWER', label: 'Nhân viên báo cáo' },
 ];
 
+const PERMISSION_GROUP_LABELS: Record<string, string> = {
+  chatbot: 'Chatbot',
+};
+
+const PERMISSION_LABELS: Record<string, string> = {
+  'chatbot.internal.read': 'Tra cứu chatbot nội bộ',
+  'pos.dashboard.view': 'Xem tổng quan POS',
+  'pos.shift.view': 'Xem ca POS',
+  'pos.shift.close': 'Đóng ca POS',
+  'pos.shift.open': 'Mở ca POS',
+  'pos.access': 'Truy cập khu vực POS',
+  'pos.refund': 'Hoàn tiền POS',
+  'pos.sell': 'Bán hàng POS',
+  'goods_receipt.receive': 'Nhập hàng vào kho',
+  'goods_receipt.cancel': 'Hủy phiếu nhập kho',
+  'goods_receipt.update': 'Cập nhật phiếu nhập kho',
+  'goods_receipt.create': 'Tạo phiếu nhập kho',
+  'goods_receipt.view': 'Xem phiếu nhập kho',
+  'customer.profile.update_self': 'Khách tự cập nhật hồ sơ',
+  'customer.profile.view_self': 'Khách tự xem hồ sơ',
+  'customer.order.cancel_self': 'Khách tự hủy đơn',
+  'customer.payment.view_self': 'Khách tự xem thanh toán',
+  'customer.payment.create': 'Khách tạo thanh toán',
+  'customer.create': 'Tạo khách hàng',
+  'customer.view': 'Xem khách hàng',
+  'customer.order.view_self': 'Khách tự xem đơn hàng',
+  'customer.order.create': 'Khách tạo đơn hàng',
+  'report.shift_revenue': 'Xem doanh thu theo ca',
+  'report.revenue': 'Xem báo cáo doanh thu',
+  'report.export': 'Xuất báo cáo',
+  'report.view': 'Xem báo cáo',
+  'pos_payment.update': 'Cập nhật thanh toán POS',
+  'pos_payment.create': 'Tạo thanh toán POS',
+  'pos_payment.view': 'Xem thanh toán POS',
+  'pos_order.update': 'Cập nhật đơn POS',
+  'pos_order.create': 'Tạo đơn POS',
+  'pos_order.view': 'Xem đơn POS',
+  'inventory.update': 'Cập nhật tồn kho',
+  'inventory.lookup': 'Tra cứu tồn kho',
+  'inventory.transfer': 'Chuyển kho',
+  'inventory.adjust': 'Điều chỉnh tồn kho',
+  'inventory.view': 'Xem tồn kho',
+  'payment.refund': 'Hoàn tiền',
+  'payment.update': 'Cập nhật thanh toán',
+  'payment.manage': 'Quản lý thanh toán',
+  'payment.view': 'Xem thanh toán',
+  'product.delete': 'Xóa sản phẩm',
+  'product.update': 'Cập nhật sản phẩm',
+  'product.create': 'Tạo sản phẩm',
+  'product.search': 'Tìm kiếm sản phẩm',
+  'product.view': 'Xem sản phẩm',
+  'branch.delete': 'Xóa chi nhánh',
+  'branch.update': 'Cập nhật chi nhánh',
+  'branch.create': 'Tạo chi nhánh',
+  'branch.manage': 'Quản lý chi nhánh',
+  'branch.view': 'Xem chi nhánh',
+  'user.delete': 'Xóa người dùng',
+  'user.reset_password': 'Đặt lại mật khẩu người dùng',
+  'user.assign_scope': 'Gán phạm vi truy cập',
+  'user.assign_role': 'Gán vai trò',
+  'user.disable': 'Vô hiệu hóa người dùng',
+  'user.view': 'Xem người dùng',
+  'user.update': 'Cập nhật người dùng',
+  'user.create': 'Tạo người dùng',
+  'permission.manage': 'Quản lý phân quyền',
+  'notification.manage': 'Quản lý thông báo',
+  'notification.view': 'Xem thông báo',
+  'settings.view': 'Xem cài đặt',
+  'settings.manage': 'Quản lý cài đặt',
+  'audit.view': 'Xem nhật ký hoạt động',
+  'purchase_request.approve': 'Duyệt phiếu đề xuất mua',
+  'purchase_request.create': 'Tạo phiếu đề xuất mua',
+  'purchase_request.view': 'Xem phiếu đề xuất mua',
+  'batch.manage': 'Quản lý lô hàng',
+  'batch.view': 'Xem lô hàng',
+  'order.cancel': 'Hủy đơn hàng',
+  'order.update': 'Cập nhật đơn hàng',
+  'order.view': 'Xem đơn hàng',
+  'catalog.delete': 'Xóa danh mục',
+  'catalog.update': 'Cập nhật danh mục',
+  'catalog.create': 'Tạo danh mục',
+  'catalog.view': 'Xem danh mục',
+  'warehouse.manage': 'Quản lý kho',
+  'warehouse.view': 'Xem kho',
+  'role.view': 'Xem vai trò',
+  'role.manage': 'Quản lý vai trò',
+  'admin.access': 'Truy cập khu vực quản trị',
+};
+
 const formatPermissionGroupLabel = (group: string, t: (key: string, options?: any) => string) => {
   const key = group.toLowerCase();
-  const translated = t(`admin:roles.permissionGroups.${key}`, { defaultValue: '' });
-  return translated || key.toUpperCase();
+  const translationKey = `admin:roles.permissionGroups.${key}`;
+  const translated = t(translationKey, { defaultValue: '' });
+  if (translated && translated !== translationKey && translated !== `roles.permissionGroups.${key}`) {
+    return translated;
+  }
+  return PERMISSION_GROUP_LABELS[key] || key.toUpperCase();
+};
+
+const humanizePermissionCode = (code: string): string =>
+  code
+    .split('.')
+    .map((part) =>
+      part
+        .split('_')
+        .map((token) => token.charAt(0).toUpperCase() + token.slice(1).toLowerCase())
+        .join(' '),
+    )
+    .join(' - ');
+
+const formatPermissionLabel = (permission: AdminPermission): string => {
+  const code = permission.code?.trim();
+  if (!code) return permission.name?.trim() || '-';
+  return PERMISSION_LABELS[code] || permission.name?.trim() || humanizePermissionCode(code);
 };
 
 const toRoleCode = (value: string): string =>
@@ -860,9 +970,6 @@ const RolesPage: React.FC = () => {
                               <div className='space-y-1'>
                                 <div className='font-medium text-foreground'>{feature.label}</div>
                                 <p className='text-xs text-muted-foreground'>{feature.description}</p>
-                                <p className='text-[11px] text-muted-foreground'>
-                                  {feature.permissionCodes.length > 0 ? `Permission: ${feature.permissionCodes.join(', ')}` : 'Chưa map được permission hiện có trong hệ thống.'}
-                                </p>
                               </div>
                             </label>
                           );
@@ -910,7 +1017,7 @@ const RolesPage: React.FC = () => {
                             setAssignPermissionIds(next);
                           }}
                         />
-                        <span>{permission.code}</span>
+                        <span>{formatPermissionLabel(permission)}</span>
                       </label>
                     );
                   })}

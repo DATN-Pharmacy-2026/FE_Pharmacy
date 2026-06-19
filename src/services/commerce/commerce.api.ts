@@ -99,6 +99,7 @@ const normalizePayment = (payment: any): Payment => ({
   orderCode: payment.orderCode ?? null,
   paymentCode: payment.paymentCode ?? payment.transactionNo ?? payment.orderCode ?? null,
   amount: Number(payment.amount ?? 0),
+  paidAt: payment.paidAt,
 });
 
 const PENDING_PRESCRIPTION_REVIEW_STATUSES = new Set([
@@ -359,7 +360,7 @@ export const orderApi = {
 };
 
 export const paymentApi = {
-  async list(params: { page?: number; limit?: number; status?: string; method?: string; provider?: string; q?: string }): Promise<PaginatedPayments> {
+  async list(params: { page?: number; limit?: number; status?: string; method?: string; provider?: string; q?: string; branchId?: string; dateFrom?: string; dateTo?: string }): Promise<PaginatedPayments> {
     const res = await apiClient.get(API_ENDPOINTS.commerce.payments, { params });
     const payload = unwrapPaginatedResponse<any>(res.data);
     return { ...payload, items: payload.items.map(normalizePayment) };

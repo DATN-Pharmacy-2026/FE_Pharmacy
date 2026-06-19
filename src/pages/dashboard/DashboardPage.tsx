@@ -1,13 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, MoreVertical, Printer, ShoppingBag, Store, Users, WalletCards } from 'lucide-react';
 import { dashboardApi } from '@services/reporting/reporting.api';
+import { dashboardService } from '@services/dashboard/dashboard.service';
+import type { DashboardDailyRevenueItem } from '@services/dashboard/dashboard.types';
 import { orderApi } from '@services/commerce/commerce.api';
 import { inventoryApi, posApi, posSessionApi, receiptApi } from '@services/operation/operation.api';
 import type { Receipt } from '@services/operation/operation.types';
 import { AppButton, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useAuth } from '@hooks/useAuth';
-import { formatCurrencyVnd, formatDateTime, getErrorMessage } from '@utils/formatters';
+import { formatCurrencyVnd, formatDateTime, formatNumberVnd, getErrorMessage } from '@utils/formatters';
 import { normalizeRoles } from '@utils/permission';
 import { getStatusBadgeClassName } from '@utils/statusLabels';
 import { useTranslation } from 'react-i18next';
@@ -49,8 +51,9 @@ type DashboardOverviewState = {
   kpis: DashboardKpi[];
   revenueTotal: number;
   previousRevenueTotal: number;
-  revenueTarget: number;
+  revenueTarget: number | null;
   revenueSeries: DashboardRevenuePoint[];
+  dailyRevenue: DashboardDailyRevenueItem[];
   revenueSegments: DashboardRevenueSegment[];
   operationStatus: Array<{ key: string; label: string; status: 'ready' | 'pending' | 'no_data' | 'error'; message: string }>;
   activeBranches: number;
@@ -98,8 +101,9 @@ const EMPTY_DASHBOARD_STATE: DashboardOverviewState = {
   kpis: [],
   revenueTotal: 0,
   previousRevenueTotal: 0,
-  revenueTarget: 0,
+  revenueTarget: null,
   revenueSeries: [],
+  dailyRevenue: [],
   revenueSegments: [],
   operationStatus: [],
   activeBranches: 0,
@@ -135,6 +139,19 @@ const formatDisplayDate = (value?: string) => {
   const year = date.getFullYear();
   return `${day}/${month}/${year}`;
 };
+
+const formatDayMonthLabel = (value?: string) => {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return formatShortDate(date);
+};
+
+const formatPercentDisplay = (value: number) =>
+  new Intl.NumberFormat('vi-VN', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
 
 const getTimeRangeParams = (filter: DashboardTimeFilter) => {
   const now = new Date();
@@ -181,6 +198,20 @@ const compactNumber = (value: unknown) => {
   if (Math.abs(amount) >= 1_000_000) return `${(amount / 1_000_000).toFixed(1)}M`;
   if (Math.abs(amount) >= 1_000) return `${(amount / 1_000).toFixed(1)}K`;
   return String(amount || 0);
+};
+
+const buildRevenueAxisTicks = (maxValue: number) => {
+  const safeMax = Math.max(0, maxValue);
+  if (safeMax === 0) return [0, 100000, 200000, 300000];
+
+  const roughStep = safeMax / 4;
+  const magnitude = 10 ** Math.max(String(Math.floor(roughStep)).length - 1, 0);
+  const normalized = roughStep / magnitude;
+  const stepBase = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  const step = stepBase * magnitude;
+  const top = Math.ceil(safeMax / step) * step;
+
+  return Array.from({ length: Math.max(2, top / step) + 1 }, (_, index) => index * step);
 };
 
 const normalizeDashboardKey = (key: unknown) => {
@@ -467,8 +498,9 @@ const buildDashboardState = (raw: any, branches: Array<{ status?: string; isActi
     kpis: Array.from(kpiMap.values()),
     revenueTotal,
     previousRevenueTotal,
-    revenueTarget,
+    revenueTarget: revenueTarget > 0 ? revenueTarget : null,
     revenueSeries: revenueSeries.length > 0 ? revenueSeries : revenueTotal > 0 ? [{ label: 'Tổng', value: revenueTotal }] : [],
+    dailyRevenue: [],
     revenueSegments,
     operationStatus: normalizedOperationStatus,
     activeBranches,
@@ -625,6 +657,7 @@ const DashboardPage: React.FC = () => {
   const [staffReceipts, setStaffReceipts] = useState<Receipt[]>([]);
   const [adminOrders, setAdminOrders] = useState<any[]>([]);
   const [isStaffShiftView, setIsStaffShiftView] = useState(false);
+  const [activeRevenueDate, setActiveRevenueDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -686,8 +719,13 @@ const DashboardPage: React.FC = () => {
       dateTo: `${yesterdayValue}T23:59:59.999`,
     };
 
-    const [overviewRes, yesterdayOverviewRes, posOrdersRes, yesterdayPosOrdersRes, branchPosRevenueTotal, branchOnlineRevenueTotal, onlineOrdersTotal, pendingOrdersTotal, pendingOnlineOrdersTotal, pendingPrescriptionTotal, lowStockTotal, expiringTotal, recentOrdersRes] = await Promise.all([
+    const [overviewRes, revenueOverview, yesterdayOverviewRes, posOrdersRes, yesterdayPosOrdersRes, branchPosRevenueTotal, branchOnlineRevenueTotal, onlineOrdersTotal, pendingOrdersTotal, pendingOnlineOrdersTotal, pendingPrescriptionTotal, lowStockTotal, expiringTotal, recentOrdersRes] = await Promise.all([
       dashboardApi.overview(dashboardRevenueQuery),
+      dashboardService.getRevenueOverview({
+        branchId: effectiveBranchId,
+        dateFrom: timeRangeParams.dateFrom,
+        dateTo: timeRangeParams.dateTo,
+      }),
       dashboardApi.overview({ ...dashboardRevenueQuery, date: formatDateOnly(yesterday) }),
       posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...getInclusiveDateRangeParams(filters.timeFilter) }),
       posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...yesterdayPosDateRange }),
@@ -734,21 +772,23 @@ const DashboardPage: React.FC = () => {
       ...normalizedOverview,
       revenueTotal,
       previousRevenueTotal,
+      revenueTarget: revenueOverview.revenueTarget ?? normalizedOverview.revenueTarget,
       revenueSeries:
         revenueTotal > 0 && normalizedOverview.revenueSeries.length === 0
           ? [{ label: isOnlineOnly ? 'Online' : isPosOnly ? 'POS' : 'Tổng', value: revenueTotal }]
           : normalizedOverview.revenueSeries,
-      revenueSegments:
-        normalizedOverview.revenueSegments.length === 0 && branchRevenueTotal > 0
-          ? [
-              ...(isPosOnly || (!isPosOnly && !isOnlineOnly && posRevenue > 0)
-                ? [{ key: 'pos', label: 'POS', value: posRevenue, color: 'purple' as const }]
-                : []),
-              ...(isOnlineOnly || (!isPosOnly && !isOnlineOnly && onlineRevenue > 0)
-                ? [{ key: 'online', label: 'Online', value: onlineRevenue, color: 'teal' as const }]
-                : []),
-            ]
-          : normalizedOverview.revenueSegments,
+      dailyRevenue: revenueOverview.dailyRevenue.map((item) => ({
+        ...item,
+        posRevenue: isOnlineOnly ? 0 : item.posRevenue,
+        onlineRevenue: isPosOnly ? 0 : item.onlineRevenue,
+        otherRevenue: 0,
+        totalRevenue: (isOnlineOnly ? 0 : item.posRevenue) + (isPosOnly ? 0 : item.onlineRevenue),
+      })),
+      revenueSegments: [
+        { key: 'pos', label: 'POS', value: isOnlineOnly ? 0 : posRevenue, color: 'purple' as const },
+        { key: 'online', label: 'Online', value: isPosOnly ? 0 : onlineRevenue, color: 'teal' as const },
+        { key: 'other', label: 'Khác', value: 0, color: 'amber' as const },
+      ],
       kpis: [
         { key: 'todayRevenue', label: 'Doanh thu', value: branchRevenueTotal },
         { key: 'posOrders', label: 'Đơn POS', value: posOrdersTotal },
@@ -765,8 +805,9 @@ const DashboardPage: React.FC = () => {
     setStaffSession(null);
     setStaffReceipts([]);
     setIsStaffShiftView(false);
+    setActiveRevenueDate(null);
     setError(null);
-  }, [branches, dashboardOrderQuery, dashboardRevenueQuery, effectiveBranchId, filters.orderType]);
+  }, [branches, dashboardOrderQuery, dashboardRevenueQuery, effectiveBranchId, filters.orderType, filters.timeFilter, timeRangeParams]);
 
   const loadStaffShiftDashboard = useCallback(async () => {
     if (!user?.id) {
@@ -831,6 +872,7 @@ const DashboardPage: React.FC = () => {
     setStaffSession(activeOrLatestSession);
     setStaffReceipts(receipts);
     setIsStaffShiftView(true);
+    setActiveRevenueDate(null);
     setError(null);
   }, [effectiveBranchId, user?.id]);
 
@@ -998,9 +1040,27 @@ const DashboardPage: React.FC = () => {
     ? dashboardOverview.revenueSeries
     : buildRevenueFallbackSeries(filters.timeFilter);
   const hasRealRevenueSeries = dashboardOverview.revenueSeries.length > 0;
+  const dailyRevenuePoints = dashboardOverview.dailyRevenue.length > 0
+    ? dashboardOverview.dailyRevenue
+    : buildRevenueFallbackSeries(filters.timeFilter).map((point) => ({
+        date: point.date ? formatDateOnly(new Date(point.date)) : filters.timeFilter.dateFrom,
+        label: point.label,
+        posRevenue: 0,
+        onlineRevenue: 0,
+        otherRevenue: 0,
+        totalRevenue: 0,
+        orderCount: 0,
+      }));
   const revenueTarget = dashboardOverview.revenueTarget;
-  const maxTrendValue = Math.max(...revenuePoints.map((point) => point.value), revenueTarget, 1);
-  const revenueProgress = revenueTarget > 0 ? (dashboardOverview.revenueTotal / revenueTarget) * 100 : null;
+  const maxTrendValue = Math.max(...revenuePoints.map((point) => point.value), revenueTarget ?? 0, 1);
+  const dailyMaxRevenue = Math.max(...dailyRevenuePoints.flatMap((point) => [point.posRevenue, point.onlineRevenue]), 0);
+  const yAxisTicks = buildRevenueAxisTicks(dailyMaxRevenue);
+  const yAxisTickLabels = [...yAxisTicks].sort((left, right) => right - left);
+  const chartMaxValue = Math.max(yAxisTicks[yAxisTicks.length - 1] ?? 0, 1);
+  const xAxisRotateLabels = dailyRevenuePoints.length > 15;
+  const isDenseDailyChart = dailyRevenuePoints.length >= 25;
+  const activeRevenuePoint = dailyRevenuePoints.find((point) => point.date === activeRevenueDate) ?? null;
+  const revenueProgress = revenueTarget && revenueTarget > 0 ? (dashboardOverview.revenueTotal / revenueTarget) * 100 : null;
   const revenueBreakdown = useMemo(() => {
     const total = dashboardOverview.revenueSegments.reduce((sum, segment) => sum + segment.value, 0);
     if (total <= 0) return [];
@@ -1103,11 +1163,6 @@ const DashboardPage: React.FC = () => {
     revenueBreakdown.length === 0 &&
     operationalSuggestions.length === 0 &&
     !hasHealthCheck;
-  const timeRangeLabel = `Từ ${formatDisplayDate(filters.timeFilter.dateFrom)} đến ${formatDisplayDate(filters.timeFilter.dateTo)}`;
-  const revenueLegend = [
-    { label: 'Doanh thu thực tế', color: 'dashboard-revenue__legend-swatch--actual' },
-    { label: 'Mục tiêu', color: 'dashboard-revenue__legend-swatch--target' },
-  ];
   const branchOptions = [
     { value: '', label: 'Tất cả chi nhánh' },
     ...branches.map((branch: any) => ({
@@ -1275,11 +1330,11 @@ const DashboardPage: React.FC = () => {
         <section className="dashboard-panel dashboard-panel--wide">
           <div className="dashboard-panel__head">
             <div>
-              <h2>{isStaffShiftView ? 'Doanh thu theo ca' : 'Phân tích doanh thu'}</h2>
+              <h2>{isStaffShiftView ? 'Doanh thu theo ca' : 'Doanh thu theo ngày'}</h2>
               <p>
                 {isStaffShiftView
                   ? 'Chỉ tính hóa đơn của nhân viên hiện tại'
-                  : `Dữ liệu đang được lọc theo ${filters.branchId ? 'chi nhánh đã chọn' : 'toàn hệ thống'}, ${filters.orderType === 'ALL' ? 'tất cả loại đơn' : filters.orderType}, ${timeRangeLabel.toLowerCase()}`}
+                  : 'Dữ liệu doanh thu theo từng ngày trong khoảng thời gian đã chọn'}
               </p>
             </div>
             <div className="dashboard-panel__actions">
@@ -1289,47 +1344,120 @@ const DashboardPage: React.FC = () => {
           </div>
           <div className="dashboard-revenue">
             <div className="dashboard-revenue__summary">
-              <span>Doanh thu thực tế</span>
-              <strong>{formatCurrencyVnd(dashboardOverview.revenueTotal)}</strong>
-              <span>Mục tiêu</span>
-              <strong className="dashboard-revenue__goal">
-                {revenueTarget > 0 ? formatCurrencyVnd(revenueTarget) : 'Chưa có'}
-              </strong>
-              <span>Tiến độ</span>
-              <strong>{revenueProgress !== null ? `${revenueProgress.toFixed(0)}%` : '—'}</strong>
-              <div className="dashboard-revenue__legend">
-                {revenueLegend.map((item) => (
-                  <span key={item.label}>
-                    <i className={item.color} /> {item.label}
-                  </span>
-                ))}
+              <div className="dashboard-revenue__metric">
+                <span>Doanh thu thực tế</span>
+                <strong>{formatCurrencyVnd(dashboardOverview.revenueTotal)}</strong>
               </div>
-              {!hasRealRevenueSeries && (
+              <div className="dashboard-revenue__metric">
+                <span>Mục tiêu</span>
+                <strong className="dashboard-revenue__goal">
+                  {revenueTarget && revenueTarget > 0 ? formatCurrencyVnd(revenueTarget) : '—'}
+                </strong>
+              </div>
+              <div className="dashboard-revenue__metric">
+                <span>Tiến độ</span>
+                <strong className={revenueProgress !== null ? 'dashboard-revenue__progress-value' : undefined}>
+                  {revenueProgress !== null ? `${formatPercentDisplay(revenueProgress)}%` : '—'}
+                </strong>
+                {revenueProgress !== null && (
+                  <div className="dashboard-revenue__progress">
+                    <span style={{ width: `${Math.min(revenueProgress, 100)}%` }} />
+                  </div>
+                )}
+              </div>
+              <div className="dashboard-revenue__legend">
+                <span><i className="dashboard-revenue__legend-swatch--pos" /> POS</span>
+                <span><i className="dashboard-revenue__legend-swatch--online" /> Online</span>
+              </div>
+              {!dashboardOverview.dailyRevenue.some((item) => item.totalRevenue > 0) && (
                 <span className="dashboard-revenue__empty-note">
-                  Chưa phát sinh doanh thu trong khoảng thời gian này. Biểu đồ đang hiển thị các mốc 0 đ để dễ theo dõi.
+                  Chưa phát sinh doanh thu trong khoảng thời gian này. Biểu đồ vẫn giữ đủ ngày để bạn dễ theo dõi.
                 </span>
               )}
               <span>Khoảng thời gian</span>
-              <strong>{timeRangeLabel}</strong>
+              <div className="dashboard-revenue__range">
+                <strong>Từ ngày {formatDisplayDate(filters.timeFilter.dateFrom)}</strong>
+                <strong>Đến ngày {formatDisplayDate(filters.timeFilter.dateTo)}</strong>
+              </div>
             </div>
-            {dashboardOverview.isSample && <div className="dashboard-modern__warning">Dữ liệu mẫu. Cần thay bằng dữ liệu thật từ API.</div>}
-            <div className="dashboard-bars" aria-label="Biểu đồ doanh thu">
-              {revenueTarget > 0 && (
-                <span
-                  className="dashboard-bars__target-line"
-                  style={{ bottom: `${Math.max((revenueTarget / maxTrendValue) * 78, 8)}%` }}
-                />
-              )}
-              {revenuePoints.map((point, index) => (
-                <div key={`${point.label}-${index}`} className="dashboard-bars__group">
-                  <div
-                    className="dashboard-bars__bar"
-                    style={{ height: `${Math.max((point.value / maxTrendValue) * 78, 8)}%` }}
-                    title={`${getRevenueAxisLabel(point, index, filters.timeFilter)}: ${formatCurrencyVnd(point.value)}`}
-                  />
-                  <span>{getRevenueAxisLabel(point, index, filters.timeFilter)}</span>
+            <div className="dashboard-revenue__chart">
+              {dashboardOverview.isSample && <div className="dashboard-modern__warning">Dữ liệu mẫu. Cần thay bằng dữ liệu thật từ API.</div>}
+              {isStaffShiftView ? (
+                <div className="dashboard-bars" aria-label="Biểu đồ doanh thu">
+                  {revenuePoints.map((point, index) => (
+                    <div key={`${point.label}-${index}`} className="dashboard-bars__group">
+                      <div
+                        className="dashboard-bars__bar"
+                        style={{ height: `${Math.max((point.value / maxTrendValue) * 78, 8)}%` }}
+                        title={`${point.label}: ${formatCurrencyVnd(point.value)}`}
+                      />
+                      <span>{point.label}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <div className="dashboard-daily-chart" aria-label="Biểu đồ doanh thu theo ngày">
+                  <span className="dashboard-daily-chart__axis-title">Doanh thu (đ)</span>
+                  <div className="dashboard-daily-chart__plot">
+                    <div
+                      className="dashboard-daily-chart__y-axis"
+                    >
+                      {yAxisTickLabels.map((tick) => (
+                        <span key={tick}>{formatNumberVnd(tick)}</span>
+                      ))}
+                    </div>
+                    <div className="dashboard-daily-chart__body">
+                      <div className={`dashboard-daily-chart__canvas${isDenseDailyChart ? ' dashboard-daily-chart__canvas--dense' : ''}`}>
+                        {yAxisTickLabels.map((tick) => (
+                          <div
+                            key={tick}
+                            className="dashboard-daily-chart__grid-line"
+                            style={{ height: `${100 / Math.max(yAxisTicks.length, 1)}%` }}
+                          />
+                        ))}
+                        <div
+                          className={`dashboard-daily-chart__bars${xAxisRotateLabels ? ' dashboard-daily-chart__bars--rotate' : ''}${isDenseDailyChart ? ' dashboard-daily-chart__bars--dense' : ''}`}
+                          style={{ gridTemplateColumns: `repeat(${dailyRevenuePoints.length}, minmax(0, 1fr))` }}
+                        >
+                          {dailyRevenuePoints.map((point) => (
+                            <div
+                              key={point.date}
+                              className={`dashboard-daily-chart__group${activeRevenuePoint?.date === point.date ? ' is-active' : ''}`}
+                              onMouseEnter={() => setActiveRevenueDate(point.date)}
+                              onMouseLeave={() => setActiveRevenueDate((current) => (current === point.date ? null : current))}
+                            >
+                              <div className="dashboard-daily-chart__columns">
+                                <div
+                                  className="dashboard-daily-chart__bar dashboard-daily-chart__bar--pos"
+                                  style={{ height: `${(point.posRevenue / chartMaxValue) * 100}%` }}
+                                />
+                                <div
+                                  className="dashboard-daily-chart__bar dashboard-daily-chart__bar--online"
+                                  style={{ height: `${(point.onlineRevenue / chartMaxValue) * 100}%` }}
+                                />
+                              </div>
+                              <span className="dashboard-daily-chart__label">{point.label}</span>
+                              {activeRevenuePoint?.date === point.date && (
+                                <div className="dashboard-revenue-tooltip" role="tooltip">
+                                  <strong>{formatDayMonthLabel(point.date)}</strong>
+                                  <span><i className="dashboard-revenue-tooltip__dot dashboard-revenue-tooltip__dot--pos" />POS: {formatCurrencyVnd(point.posRevenue)}</span>
+                                  <span><i className="dashboard-revenue-tooltip__dot dashboard-revenue-tooltip__dot--online" />Online: {formatCurrencyVnd(point.onlineRevenue)}</span>
+                                  <span className="dashboard-revenue-tooltip__total">Tổng: {formatCurrencyVnd(point.totalRevenue)}</span>
+                                  <span>Số đơn: {formatNumberVnd(point.orderCount)}</span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="dashboard-daily-chart__legend">
+                    <span><i className="dashboard-revenue__legend-swatch--pos" /> POS</span>
+                    <span><i className="dashboard-revenue__legend-swatch--online" /> Online</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -1465,7 +1593,6 @@ const DashboardPage: React.FC = () => {
               </div>
             ) : null}
           </div>
-          <span className="dashboard-note__shield">!</span>
         </section>
         <section className="dashboard-panel dashboard-storage">
           <div className="dashboard-storage__content">
@@ -1536,7 +1663,6 @@ const DashboardPage: React.FC = () => {
               </div>
             )}
           </div>
-          <div className="dashboard-storage__cloud">▦</div>
         </section>
       </div>
     </div>
@@ -1544,4 +1670,5 @@ const DashboardPage: React.FC = () => {
 };
 
 export default DashboardPage;
+
 

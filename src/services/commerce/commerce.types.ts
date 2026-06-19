@@ -136,6 +136,7 @@ export interface Payment {
   method?: string;
   provider?: string;
   amount?: number;
+  paidAt?: string;
   createdAt?: string;
 }
 

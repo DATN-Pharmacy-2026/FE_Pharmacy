@@ -10,7 +10,7 @@ import {
   LoadingState,
   type AppTableColumn,
 } from '@components/common';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { userApi, type AdminUser } from '@/api/user.api';
 import { useAuth } from '@hooks/useAuth';
 import { posSessionApi } from '@services/operation/operation.api';
@@ -145,6 +145,14 @@ const TicketDetailRow: React.FC<{ label: string; value: React.ReactNode }> = ({ 
   </div>
 );
 
+type TicketStatusActionState = {
+  ticket: HandoffTicket;
+  status: SupportedHandoffTicketStatus;
+  title: string;
+  description: string;
+  confirmLabel: string;
+} | null;
+
 const ChatbotSupportTicketsPage: React.FC = () => {
   const { user } = useAuth();
   const { push } = useToast();
@@ -156,6 +164,9 @@ const ChatbotSupportTicketsPage: React.FC = () => {
   const [staff, setStaff] = useState<AdminUser[]>([]);
   const [openSessions, setOpenSessions] = useState<any[]>([]);
   const [assignmentByTicket, setAssignmentByTicket] = useState<Record<string, string>>({});
+  const [statusAction, setStatusAction] = useState<TicketStatusActionState>(null);
+  const [statusNote, setStatusNote] = useState('');
+  const [submittingStatus, setSubmittingStatus] = useState(false);
 
   const staffById = useMemo(
     () => new Map(staff.map((item) => [item.id, item])),
@@ -231,9 +242,13 @@ const ChatbotSupportTicketsPage: React.FC = () => {
     void loadAssignees();
   }, [push]);
 
-  const updateStatus = useCallback(async (ticket: HandoffTicket, status: SupportedHandoffTicketStatus) => {
+  const updateStatus = useCallback(async (
+    ticket: HandoffTicket,
+    status: SupportedHandoffTicketStatus,
+    responseNote: string,
+  ) => {
     try {
-      const updated = await chatbotHandoffService.update(ticket.id, { status });
+      const updated = await chatbotHandoffService.update(ticket.id, { status, responseNote });
       setTickets((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       if (selected?.id === updated.id) setSelected(updated);
       push('Cập nhật trạng thái ticket thành công.', 'success');
@@ -241,6 +256,42 @@ const ChatbotSupportTicketsPage: React.FC = () => {
       push(getErrorMessage(error), 'error');
     }
   }, [push, selected]);
+
+  const openStatusAction = useCallback((
+    ticket: HandoffTicket,
+    status: SupportedHandoffTicketStatus,
+    title: string,
+    description: string,
+    confirmLabel: string,
+  ) => {
+    setStatusAction({ ticket, status, title, description, confirmLabel });
+    setStatusNote(ticket.responseNote ?? '');
+  }, []);
+
+  const closeStatusAction = useCallback(() => {
+    if (submittingStatus) return;
+    setStatusAction(null);
+    setStatusNote('');
+  }, [submittingStatus]);
+
+  const submitStatusAction = useCallback(async () => {
+    if (!statusAction) return;
+
+    const note = statusNote.trim();
+    if (!note) {
+      push('Vui lòng nhập ghi chú tóm tắt cách xử lý ticket.', 'error');
+      return;
+    }
+
+    try {
+      setSubmittingStatus(true);
+      await updateStatus(statusAction.ticket, statusAction.status, note);
+      setStatusAction(null);
+      setStatusNote('');
+    } finally {
+      setSubmittingStatus(false);
+    }
+  }, [push, statusAction, statusNote, updateStatus]);
 
   const assignTicket = useCallback(async (
     ticket: HandoffTicket,
@@ -358,12 +409,31 @@ const ChatbotSupportTicketsPage: React.FC = () => {
               </AppButton>
             ))}
             {normalizeStatus(row.status) === 'PENDING' ? (
-              <AppButton size="sm" onClick={() => updateStatus(row, 'IN_PROGRESS')}>
+              <AppButton
+                size="sm"
+                onClick={() => openStatusAction(
+                  row,
+                  'IN_PROGRESS',
+                  'Nhận xử lý ticket',
+                  'Ghi lại ngắn gọn cách bạn đã tiếp nhận hoặc sẽ xử lý yêu cầu này.',
+                  'Lưu và nhận xử lý',
+                )}
+              >
                 Nhận xử lý
               </AppButton>
             ) : null}
             {normalizeStatus(row.status) !== 'CLOSED' ? (
-              <AppButton size="sm" variant="secondary" onClick={() => updateStatus(row, 'RESOLVED')}>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                onClick={() => openStatusAction(
+                  row,
+                  'RESOLVED',
+                  'Đóng ticket',
+                  'Trước khi đóng, hãy tóm tắt bạn đã trả lời hoặc hướng dẫn khách hàng như thế nào.',
+                  'Lưu và đóng ticket',
+                )}
+              >
                 Đóng ticket
               </AppButton>
             ) : null}
@@ -371,7 +441,7 @@ const ChatbotSupportTicketsPage: React.FC = () => {
         ),
       },
     ],
-    [assignTicket, assignmentByTicket, getAssigneeLabel, getStaffName, openSessionByCashierId, staffOptions, updateStatus],
+    [assignTicket, assignmentByTicket, getAssigneeLabel, getStaffName, openSessionByCashierId, openStatusAction, staffOptions],
   );
 
   return (
@@ -458,6 +528,41 @@ const ChatbotSupportTicketsPage: React.FC = () => {
               <TicketDetailRow label="Ghi chú xử lý" value={selected.responseNote || '-'} />
             </div>
           ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(statusAction)} onOpenChange={(open) => !open && closeStatusAction()}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{statusAction?.title}</DialogTitle>
+            <DialogDescription>{statusAction?.description}</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <label htmlFor="ticket-status-note" className="text-sm font-medium text-foreground">
+              Ghi chú xử lý
+            </label>
+            <textarea
+              id="ticket-status-note"
+              value={statusNote}
+              onChange={(event) => setStatusNote(event.target.value)}
+              placeholder="Ví dụ: Đã gọi lại khách, hướng dẫn ngừng thuốc nghi ngờ, khuyến nghị đi cơ sở y tế ngay vì có dấu hiệu nguy hiểm..."
+              rows={6}
+              className="min-h-32 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30"
+            />
+            <p className="text-xs text-muted-foreground">
+              Ghi ngắn gọn bạn đã liên hệ, tư vấn hoặc hướng dẫn khách như thế nào. Trường này là bắt buộc.
+            </p>
+          </div>
+
+          <DialogFooter>
+            <AppButton variant="outline" onClick={closeStatusAction} disabled={submittingStatus}>
+              Hủy
+            </AppButton>
+            <AppButton onClick={() => void submitStatusAction()} loading={submittingStatus}>
+              {statusAction?.confirmLabel ?? 'Lưu'}
+            </AppButton>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

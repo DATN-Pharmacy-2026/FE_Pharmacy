@@ -97,6 +97,7 @@ type OperationalSuggestion = {
 
 type DashboardTimeFilter = { dateFrom: string; dateTo: string };
 type DashboardOrderType = 'ALL' | 'POS' | 'ONLINE';
+type DashboardChartGranularity = 'DAY' | 'MONTH' | 'YEAR';
 type RecentOrdersFilter = 'ALL' | 'POS' | 'ONLINE';
 type RecentDashboardOrder = {
   id: string;
@@ -109,6 +110,17 @@ type RecentDashboardOrder = {
   createdAt?: string;
   detailPath?: string;
   rawData: Order | PosOrderListItem;
+};
+
+type RevenueChartPoint = {
+  key: string;
+  date: string;
+  label: string;
+  posRevenue: number;
+  onlineRevenue: number;
+  otherRevenue: number;
+  totalRevenue: number;
+  orderCount: number;
 };
 
 const EMPTY_DASHBOARD_STATE: DashboardOverviewState = {
@@ -144,6 +156,15 @@ const formatShortDate = (date: Date) => {
   return `${day}/${month}`;
 };
 
+const formatDayOnly = (date: Date) => String(date.getDate()).padStart(2, '0');
+const formatMonthOnly = (date: Date) => String(date.getMonth() + 1).padStart(2, '0');
+
+const addDays = (date: Date, amount: number) => {
+  const nextDate = new Date(date);
+  nextDate.setDate(nextDate.getDate() + amount);
+  return nextDate;
+};
+
 const formatDisplayDate = (value?: string) => {
   if (!value) return '-';
   const date = new Date(value);
@@ -154,10 +175,12 @@ const formatDisplayDate = (value?: string) => {
   return `${day}/${month}/${year}`;
 };
 
-const formatDayMonthLabel = (value?: string) => {
+const formatDayMonthLabel = (value: string | undefined, granularity: DashboardChartGranularity) => {
   if (!value) return '-';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '-';
+  if (granularity === 'YEAR') return String(date.getFullYear());
+  if (granularity === 'MONTH') return `Tháng ${formatMonthOnly(date)}/${date.getFullYear()}`;
   return formatShortDate(date);
 };
 
@@ -183,6 +206,97 @@ const getInclusiveDateRangeParams = (filter: DashboardTimeFilter) => {
   };
 };
 
+const getMonthInputValue = (value?: string) => {
+  if (!value) return '';
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const getMonthBounds = (monthValue: string) => {
+  const [yearRaw, monthRaw] = monthValue.split('-');
+  const year = Number(yearRaw);
+  const month = Number(monthRaw);
+  if (!year || !month) return null;
+  const firstDate = new Date(year, month - 1, 1);
+  const lastDate = new Date(year, month, 0);
+  return {
+    dateFrom: formatDateOnly(firstDate),
+    dateTo: formatDateOnly(lastDate),
+  };
+};
+
+const isSameMonthRange = (filter: DashboardTimeFilter) => {
+  const range = getTimeRangeParams(filter);
+  const from = new Date(`${range.dateFrom}T00:00:00`);
+  const to = new Date(`${range.dateTo}T00:00:00`);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return false;
+  return from.getFullYear() === to.getFullYear() && from.getMonth() === to.getMonth();
+};
+
+const formatChartDateLabel = (value: string | Date | undefined, filter: DashboardTimeFilter) => {
+  if (!value) return '-';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return isSameMonthRange(filter) ? formatDayOnly(date) : formatShortDate(date);
+};
+
+const getMonthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+const buildMonthlyChartLabel = (date: Date, filter: DashboardTimeFilter) => {
+  const range = getTimeRangeParams(filter);
+  const from = new Date(`${range.dateFrom}T00:00:00`);
+  const to = new Date(`${range.dateTo}T00:00:00`);
+  const isSameYear =
+    !Number.isNaN(from.getTime()) &&
+    !Number.isNaN(to.getTime()) &&
+    from.getFullYear() === to.getFullYear();
+  return isSameYear ? `T${formatMonthOnly(date)}` : `T${formatMonthOnly(date)}/${date.getFullYear()}`;
+};
+
+const aggregateRevenueChartPoints = (
+  items: RevenueChartPoint[],
+  granularity: DashboardChartGranularity,
+  filter: DashboardTimeFilter,
+) => {
+  if (granularity === 'DAY') return items;
+
+  const buckets = new Map<string, RevenueChartPoint>();
+
+  for (const item of items) {
+    const date = new Date(item.date);
+    if (Number.isNaN(date.getTime())) continue;
+
+    const key = granularity === 'MONTH' ? getMonthKey(date) : String(date.getFullYear());
+    const label = granularity === 'MONTH' ? buildMonthlyChartLabel(date, filter) : String(date.getFullYear());
+    const bucketDate =
+      granularity === 'MONTH'
+        ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`
+        : `${date.getFullYear()}-01-01`;
+
+    const current = buckets.get(key) ?? {
+      key,
+      date: bucketDate,
+      label,
+      posRevenue: 0,
+      onlineRevenue: 0,
+      otherRevenue: 0,
+      totalRevenue: 0,
+      orderCount: 0,
+    };
+
+    current.posRevenue += item.posRevenue;
+    current.onlineRevenue += item.onlineRevenue;
+    current.otherRevenue += item.otherRevenue;
+    current.totalRevenue += item.totalRevenue;
+    current.orderCount += item.orderCount;
+
+    buckets.set(key, current);
+  }
+
+  return Array.from(buckets.values()).sort((left, right) => left.date.localeCompare(right.date));
+};
+
 const buildRevenueFallbackSeries = (filter: DashboardTimeFilter): DashboardRevenuePoint[] => {
   const today = new Date();
   const fromDate = new Date(filter.dateFrom || formatDateOnly(today));
@@ -195,7 +309,7 @@ const buildRevenueFallbackSeries = (filter: DashboardTimeFilter): DashboardReven
   return Array.from({ length: totalDays }, (_, index) => {
     const date = new Date(fromDate);
     date.setDate(fromDate.getDate() + index);
-    const label = formatShortDate(date);
+    const label = formatChartDateLabel(date, filter);
     return { label, rawLabel: label, value: 0, date: date.toISOString() };
   });
 };
@@ -524,32 +638,68 @@ const buildDashboardState = (raw: any, branches: Array<{ status?: string; isActi
   };
 };
 
-const countOutOfStockInventory = async (query: Record<string, unknown>): Promise<number> => {
-  const pageSize = 100;
-  const firstPage = await inventoryApi.list({ ...query, page: 1, limit: pageSize });
-  let total = firstPage.items.filter((row) => Number(row.availableQuantity ?? row.quantity ?? 0) <= 0).length;
+const fetchAllPaginatedItems = async <T,>(
+  fetchPage: (page: number, limit: number) => Promise<{ items: T[]; meta: { totalPages?: number } }>,
+  pageSize = 100,
+) => {
+  const firstPage = await fetchPage(1, pageSize);
+  let items = firstPage.items ?? [];
+  const totalPages = Math.max(1, Number(firstPage.meta?.totalPages ?? 1));
 
-  if (firstPage.meta.totalPages > 1) {
-    const nextPages = await Promise.all(
-      Array.from({ length: firstPage.meta.totalPages - 1 }, (_, index) =>
-        inventoryApi.list({ ...query, page: index + 2, limit: pageSize }),
-      ),
+  if (totalPages > 1) {
+    const pages = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, index) => fetchPage(index + 2, pageSize)),
     );
-
-    for (const page of nextPages) {
-      total += page.items.filter((row) => Number(row.availableQuantity ?? row.quantity ?? 0) <= 0).length;
-    }
+    items = items.concat(...pages.flatMap((page) => page.items ?? []));
   }
 
-  return total;
+  return items;
 };
 
-const safeCount = async (task: Promise<number>, fallback = 0) => {
-  try {
-    return await task;
-  } catch {
-    return fallback;
+const fetchAllOnlineOrders = (query: Record<string, unknown>) =>
+  fetchAllPaginatedItems<Order>((page, limit) => orderApi.list({ ...query, page, limit }));
+
+const fetchAllPosOrders = (query: Record<string, unknown>) =>
+  fetchAllPaginatedItems<PosOrderListItem>((page, limit) => posApi.list({ ...query, page, limit }));
+
+const fetchAllReceipts = (query: Record<string, unknown>) =>
+  fetchAllPaginatedItems<Receipt>((page, limit) => receiptApi.list({ ...query, page, limit }));
+
+const getOnlineOrderProductIds = (orders: Order[]) =>
+  orders.flatMap((order) => (order.items ?? []).map((item) => item.productId).filter(Boolean));
+
+const getPosReceiptProductIds = (receipts: Receipt[]) =>
+  receipts.flatMap((receipt) => (receipt.posOrder?.items ?? []).map((item) => item.productId).filter(Boolean) as string[]);
+
+const buildProductIdsParam = (productIds: string[]) => Array.from(new Set(productIds.filter(Boolean))).join(',');
+
+const countInventoryItems = async (query: Record<string, unknown>) => {
+  const result = await inventoryApi.list({ ...query, page: 1, limit: 1 });
+  return Number(result.meta?.total ?? 0);
+};
+
+const ONLINE_EXCLUDED_STATUSES = new Set(['CANCELLED', 'CANCELED', 'FAILED', 'REFUNDED']);
+
+const isSuccessfulOnlineOrder = (order: Order) => {
+  const status = String(order.status ?? '').toUpperCase();
+  const paymentStatus = String(order.paymentStatus ?? '').toUpperCase();
+
+  if (ONLINE_EXCLUDED_STATUSES.has(status) || ONLINE_EXCLUDED_STATUSES.has(paymentStatus)) {
+    return false;
   }
+
+  return paymentStatus === 'PAID' || status === 'CONFIRMED' || status === 'COMPLETED';
+};
+
+const isPendingOnlineOrder = (order: Order) => {
+  const status = String(order.status ?? '').toUpperCase();
+  const paymentStatus = String(order.paymentStatus ?? '').toUpperCase();
+
+  if (ONLINE_EXCLUDED_STATUSES.has(status) || ONLINE_EXCLUDED_STATUSES.has(paymentStatus)) {
+    return false;
+  }
+
+  return !isSuccessfulOnlineOrder(order);
 };
 
 const sumOnlineOrderRevenue = async (query: Record<string, unknown>): Promise<number> => {
@@ -600,10 +750,10 @@ const sumPosOrderRevenue = async (query: Record<string, unknown>): Promise<numbe
 
 const getRevenueAxisLabel = (point: DashboardRevenuePoint, index: number, filter: DashboardTimeFilter) => {
   const rawLabel = String(point.rawLabel ?? point.label ?? '').trim();
-  if (point.date && !Number.isNaN(Date.parse(point.date))) return formatShortDate(new Date(point.date));
+  if (point.date && !Number.isNaN(Date.parse(point.date))) return formatChartDateLabel(point.date, filter);
   const fallbackDate = new Date(filter.dateFrom || Date.now());
   fallbackDate.setDate(fallbackDate.getDate() + index);
-  return rawLabel || formatShortDate(fallbackDate) || `P${index + 1}`;
+  return rawLabel || formatChartDateLabel(fallbackDate, filter) || `P${index + 1}`;
 };
 
 const getReceiptTime = (receipt: Receipt) => receipt.issuedAt || receipt.createdAt;
@@ -706,14 +856,17 @@ const DashboardPage: React.FC = () => {
   const location = useLocation();
   const { selectedBranchId, branches } = useBranchContext();
   const { user, canAccessAdmin, hasPermission } = useAuth();
+  const defaultDateTo = formatDateOnly(new Date());
+  const defaultDateFrom = formatDateOnly(addDays(new Date(), -29));
   const [filters, setFilters] = useState<{ branchId: string; orderType: DashboardOrderType; timeFilter: DashboardTimeFilter }>({
     branchId: selectedBranchId || '',
     orderType: 'ALL',
     timeFilter: {
-      dateFrom: formatDateOnly(new Date()),
-      dateTo: formatDateOnly(new Date()),
+      dateFrom: defaultDateFrom,
+      dateTo: defaultDateTo,
     },
   });
+  const [chartGranularity, setChartGranularity] = useState<DashboardChartGranularity>('DAY');
   const [dashboardOverview, setDashboardOverview] = useState<DashboardOverviewState>(EMPTY_DASHBOARD_STATE);
   const [staffSession, setStaffSession] = useState<PosSessionSummary | null>(null);
   const [staffReceipts, setStaffReceipts] = useState<Receipt[]>([]);
@@ -784,29 +937,30 @@ const DashboardPage: React.FC = () => {
       dateTo: `${yesterdayValue}T23:59:59.999`,
     };
 
-    const [overviewRes, revenueOverview, yesterdayOverviewRes, posOrdersRes, yesterdayPosOrdersRes, branchPosRevenueTotal, branchOnlineRevenueTotal, onlineOrdersTotal, pendingOrdersTotal, pendingOnlineOrdersTotal, pendingPrescriptionTotal, lowStockTotal, expiringTotal, recentOrdersRes] = await Promise.all([
+    const [overviewRes, revenueOverview, posOrdersRes, yesterdayPosOrdersRes, branchPosRevenueTotal, branchOnlineRevenueTotal, yesterdayOnlineRevenueTotal, recentOrdersRes, pendingPrescriptionTotal, allOnlineOrders, allPosOrders, allPosReceipts] = await Promise.all([
       dashboardApi.overview(dashboardRevenueQuery),
       dashboardService.getRevenueOverview({
         branchId: effectiveBranchId,
         dateFrom: timeRangeParams.dateFrom,
         dateTo: timeRangeParams.dateTo,
       }),
-      dashboardApi.overview({ ...dashboardRevenueQuery, date: formatDateOnly(yesterday) }),
       posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...getInclusiveDateRangeParams(filters.timeFilter) }),
       posApi.list({ page: 1, limit: 100, branchId: effectiveBranchId, status: 'COMPLETED', ...yesterdayPosDateRange }),
       sumPosOrderRevenue({ branchId: effectiveBranchId, ...getInclusiveDateRangeParams(filters.timeFilter) }),
       sumOnlineOrderRevenue(dashboardOrderTimeQuery),
-      orderApi.count(dashboardOrderTimeQuery),
-      orderApi.countPending(dashboardOrderTimeQuery),
-      orderApi.countPending(dashboardOrderTimeQuery),
-      orderApi.countPrescriptionApprovalPending(dashboardOrderTimeQuery),
-      safeCount(inventoryApi.lowStock(dashboardOrderQuery)),
-      safeCount(inventoryApi.expiring({ branchId: effectiveBranchId })),
+      sumOnlineOrderRevenue({ branchId: effectiveBranchId, ...yesterdayPosDateRange }),
       orderApi.list({ page: 1, limit: 20, ...dashboardOrderTimeQuery }),
+      orderApi.countPrescriptionApprovalPending(dashboardOrderTimeQuery),
+      fetchAllOnlineOrders(dashboardOrderTimeQuery),
+      fetchAllPosOrders({ branchId: effectiveBranchId, ...getInclusiveDateRangeParams(filters.timeFilter) }),
+      fetchAllReceipts({
+        branchId: effectiveBranchId,
+        issuedDateFrom: `${timeRangeParams.dateFrom}T00:00:00.000`,
+        issuedDateTo: `${timeRangeParams.dateTo}T23:59:59.999`,
+      }),
     ]);
 
     const normalizedOverview = buildDashboardState(overviewRes, branches);
-    const yesterdayOverview = buildDashboardState(yesterdayOverviewRes, branches);
     const isPosOnly = filters.orderType === 'POS';
     const isOnlineOnly = filters.orderType === 'ONLINE';
     const posRevenue = branchPosRevenueTotal;
@@ -816,22 +970,41 @@ const DashboardPage: React.FC = () => {
       (sum: number, order: any) => sum + Number(order.grandTotal ?? 0),
       0,
     );
-    const revenueTotal = isPosOnly
-      ? posRevenue
-      : isOnlineOnly
-        ? onlineRevenue
-        : normalizedOverview.revenueTotal || branchRevenueTotal;
+    const revenueTotal = branchRevenueTotal;
     const previousRevenueTotal = isPosOnly
       ? yesterdayPosRevenue
       : isOnlineOnly
-        ? yesterdayOverview.revenueTotal
-        : yesterdayOverview.revenueTotal || yesterdayPosRevenue;
+        ? yesterdayOnlineRevenueTotal
+        : yesterdayPosRevenue + yesterdayOnlineRevenueTotal;
     const posOrdersTotal = isOnlineOnly ? 0 : (posOrdersRes?.meta?.total ?? 0);
-    const onlineOrdersTotalVisible = isPosOnly ? 0 : onlineOrdersTotal;
-    const pendingOrdersTotalVisible = isPosOnly ? 0 : pendingOrdersTotal;
-    const pendingOnlineOrdersVisible = isPosOnly ? 0 : pendingOnlineOrdersTotal;
+    const successfulOnlineOrdersTotal = allOnlineOrders.filter(isSuccessfulOnlineOrder).length;
+    const processingOnlineOrdersTotal = allOnlineOrders.filter(isPendingOnlineOrder).length;
+    const onlineOrdersTotalVisible = isPosOnly ? 0 : successfulOnlineOrdersTotal;
+    const pendingOrdersTotalVisible = isPosOnly ? 0 : processingOnlineOrdersTotal;
+    const pendingOnlineOrdersVisible = isPosOnly ? 0 : processingOnlineOrdersTotal;
     const pendingPrescriptionTotalVisible = isPosOnly ? 0 : pendingPrescriptionTotal;
-    const outOfStockTotal = await countOutOfStockInventory(dashboardOrderQuery);
+    const filteredProductIds = buildProductIdsParam(
+      isPosOnly
+        ? getPosReceiptProductIds(allPosReceipts)
+        : isOnlineOnly
+          ? getOnlineOrderProductIds(allOnlineOrders)
+          : [...getPosReceiptProductIds(allPosReceipts), ...getOnlineOrderProductIds(allOnlineOrders)],
+    );
+    const inventoryScopedQuery = {
+      branchId: effectiveBranchId,
+      ...(filteredProductIds ? { productIds: filteredProductIds } : {}),
+    };
+    const [lowStockTotal, outOfStockTotal, expiringTotal] = filteredProductIds
+      ? await Promise.all([
+          countInventoryItems({ ...inventoryScopedQuery, stockStatus: 'LOW_STOCK' }),
+          countInventoryItems({ ...inventoryScopedQuery, stockStatus: 'OUT_OF_STOCK' }),
+          countInventoryItems({
+            ...inventoryScopedQuery,
+            expiryDateFrom: `${timeRangeParams.dateFrom}T00:00:00.000`,
+            expiryDateTo: `${timeRangeParams.dateTo}T23:59:59.999`,
+          }),
+        ])
+      : [0, 0, 0];
 
     setDashboardOverview({
       ...normalizedOverview,
@@ -844,6 +1017,7 @@ const DashboardPage: React.FC = () => {
           : normalizedOverview.revenueSeries,
       dailyRevenue: revenueOverview.dailyRevenue.map((item) => ({
         ...item,
+        label: formatChartDateLabel(item.date, filters.timeFilter),
         posRevenue: isOnlineOnly ? 0 : item.posRevenue,
         onlineRevenue: isPosOnly ? 0 : item.onlineRevenue,
         otherRevenue: 0,
@@ -855,14 +1029,14 @@ const DashboardPage: React.FC = () => {
         { key: 'other', label: 'Khác', value: 0, color: 'amber' as const },
       ],
       kpis: [
-        { key: 'todayRevenue', label: 'Doanh thu', value: branchRevenueTotal },
+        { key: 'todayRevenue', label: 'Doanh thu', value: revenueTotal },
         { key: 'posOrders', label: 'Đơn POS', value: posOrdersTotal },
-        { key: 'onlineOrders', label: 'Đơn online', value: onlineOrdersTotalVisible },
-        { key: 'pendingOrders', label: 'Đơn chờ xử lý', value: pendingOrdersTotalVisible },
+        { key: 'onlineOrders', label: 'Đơn online thành công', value: onlineOrdersTotalVisible },
+        { key: 'pendingOrders', label: 'Đơn online đang xử lý', value: pendingOrdersTotalVisible },
         { key: 'pendingPrescriptionApprovals', label: 'Đơn chờ duyệt thuốc', value: pendingPrescriptionTotalVisible },
         { key: 'lowStockProducts', label: 'Sản phẩm sắp hết hàng', value: lowStockTotal },
         { key: 'outOfStockProducts', label: 'Sản phẩm hết hàng', value: outOfStockTotal },
-        { key: 'expiringBatches', label: 'Lô thuốc sắp hết hạn', value: expiringTotal },
+        { key: 'expiringBatches', label: 'Lô thuốc sắp hết hạn trong bộ lọc', value: expiringTotal },
       ],
       pendingOnlineOrdersTotal: pendingOnlineOrdersVisible,
     });
@@ -1056,21 +1230,21 @@ const DashboardPage: React.FC = () => {
         },
         {
           key: 'onlineOrders',
-          label: 'Đơn online',
+          label: 'Đơn online thành công',
           value: compactNumber(kpiByKey.get('onlineOrders')?.value || 0),
-          hint: 'Xem đơn online →',
+          hint: 'Xem đơn online hoàn tất →',
           color: 'success',
           icon: Users,
           detailPath: `${ROUTE_PATHS.ADMIN_ORDERS}?channel=ONLINE`,
         },
         {
           key: 'pendingOrders',
-          label: 'Đơn chờ xử lý',
+          label: 'Đơn online đang xử lý',
           value: compactNumber(kpiByKey.get('pendingOrders')?.value || 0),
-          hint: 'Xem đơn cần xử lý →',
+          hint: 'Xem đơn online đang xử lý →',
           color: 'warning',
           icon: Store,
-          detailPath: `${ROUTE_PATHS.ADMIN_ORDERS}?status=PENDING`,
+          detailPath: `${ROUTE_PATHS.ADMIN_ORDERS}?channel=ONLINE`,
         },
         {
           key: 'pendingPrescriptionApprovals',
@@ -1101,9 +1275,9 @@ const DashboardPage: React.FC = () => {
         },
         {
           key: 'expiringBatches',
-          label: 'Lô thuốc sắp hết hạn',
+          label: 'Lô thuốc sắp hết hạn trong bộ lọc',
           value: compactNumber(kpiByKey.get('expiringBatches')?.value || 0),
-          hint: 'Xem lô sắp hết hạn →',
+          hint: 'Xem lô sắp hết hạn theo bộ lọc →',
           color: 'danger',
           icon: Store,
           detailPath: `${ROUTE_PATHS.ADMIN_BATCHES}?expiryStatus=EXPIRING_SOON`,
@@ -1125,15 +1299,32 @@ const DashboardPage: React.FC = () => {
         totalRevenue: 0,
         orderCount: 0,
       }));
+  const chartRevenuePoints = aggregateRevenueChartPoints(
+    dailyRevenuePoints.map((point) => ({
+      key: point.date,
+      date: point.date,
+      label: point.label,
+      posRevenue: point.posRevenue,
+      onlineRevenue: point.onlineRevenue,
+      otherRevenue: point.otherRevenue,
+      totalRevenue: point.totalRevenue,
+      orderCount: point.orderCount,
+    })),
+    chartGranularity,
+    filters.timeFilter,
+  );
   const revenueTarget = dashboardOverview.revenueTarget;
   const maxTrendValue = Math.max(...revenuePoints.map((point) => point.value), revenueTarget ?? 0, 1);
-  const dailyMaxRevenue = Math.max(...dailyRevenuePoints.flatMap((point) => [point.posRevenue, point.onlineRevenue]), 0);
+  const dailyMaxRevenue = Math.max(...chartRevenuePoints.flatMap((point) => [point.posRevenue, point.onlineRevenue]), 0);
   const yAxisTicks = buildRevenueAxisTicks(dailyMaxRevenue);
   const yAxisTickLabels = [...yAxisTicks].sort((left, right) => right - left);
   const chartMaxValue = Math.max(yAxisTicks[yAxisTicks.length - 1] ?? 0, 1);
-  const xAxisRotateLabels = dailyRevenuePoints.length > 15;
-  const isDenseDailyChart = dailyRevenuePoints.length >= 25;
-  const activeRevenuePoint = dailyRevenuePoints.find((point) => point.date === activeRevenueDate) ?? null;
+  const xAxisRotateLabels = chartRevenuePoints.length > 15;
+  const isDenseDailyChart = chartRevenuePoints.length >= 25;
+  const dailyChartMinWidth = Math.max(chartRevenuePoints.length * (isDenseDailyChart ? 26 : 34), 1000);
+  const activeRevenuePoint = chartRevenuePoints.find((point) => point.date === activeRevenueDate) ?? null;
+  const chartGranularityLabel =
+    chartGranularity === 'DAY' ? 'ngày' : chartGranularity === 'MONTH' ? 'tháng' : 'năm';
   const revenueProgress = revenueTarget && revenueTarget > 0 ? (dashboardOverview.revenueTotal / revenueTarget) * 100 : null;
   const revenueBreakdown = useMemo(() => {
     const total = dashboardOverview.revenueSegments.reduce((sum, segment) => sum + segment.value, 0);
@@ -1202,6 +1393,10 @@ const DashboardPage: React.FC = () => {
     }
   }, [recentOrdersPage, recentOrdersTotalPages]);
 
+  useEffect(() => {
+    setActiveRevenueDate(null);
+  }, [chartGranularity, filters.timeFilter.dateFrom, filters.timeFilter.dateTo]);
+
   const hasRevenueBreakdown = revenueBreakdown.length > 0;
   const operationalSuggestions = useMemo<OperationalSuggestion[]>(() => {
     const pendingOrders = toNumericValue(dashboardOverview.pendingOnlineOrdersTotal ?? kpiByKey.get('pendingOrders')?.value);
@@ -1246,8 +1441,8 @@ const DashboardPage: React.FC = () => {
       ...(expiringBatches > 0
         ? [{
             key: 'expiring-batches',
-            title: `${compactNumber(expiringBatches)} lô thuốc sắp hết hạn trong 30 ngày`,
-            description: 'Ưu tiên xử lý theo FEFO để tránh tồn kho cận hạn.',
+            title: `${compactNumber(expiringBatches)} lô thuốc sắp hết hạn trong bộ lọc hiện tại`,
+            description: 'Ưu tiên xử lý theo FEFO trong phạm vi bộ lọc đang xem.',
             priority: 85,
             color: 'danger' as const,
             detailPath: ROUTE_PATHS.ADMIN_BATCHES,
@@ -1289,6 +1484,11 @@ const DashboardPage: React.FC = () => {
     { value: 'ALL', label: 'Tất cả loại đơn' },
     { value: 'POS', label: 'POS' },
     { value: 'ONLINE', label: 'Online' },
+  ];
+  const chartGranularityOptions: Array<{ value: DashboardChartGranularity; label: string }> = [
+    { value: 'DAY', label: 'Ngày' },
+    { value: 'MONTH', label: 'Tháng' },
+    { value: 'YEAR', label: 'Năm' },
   ];
 
   if (loading) {
@@ -1360,45 +1560,112 @@ const DashboardPage: React.FC = () => {
               ))}
               </select>
             </label>
+            <label className="dashboard-filter-field">
+              <span>Xem theo</span>
+              <select
+                value={chartGranularity}
+                onChange={(event) => setChartGranularity(event.target.value as DashboardChartGranularity)}
+              >
+                {chartGranularityOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="dashboard-filter-field dashboard-filter-field--range">
               <span>Thời gian</span>
               <div className="dashboard-date-range">
                 <input
-                type="date"
-                value={filters.timeFilter.dateFrom}
-                onChange={(event) => {
-                  const newDateFrom = event.target.value;
-                  setFilters((current) => {
-                    const newDateTo = (!current.timeFilter.dateTo || newDateFrom > current.timeFilter.dateTo) ? newDateFrom : current.timeFilter.dateTo;
-                    return {
-                      ...current,
-                      timeFilter: {
-                        ...current.timeFilter,
-                        dateFrom: newDateFrom,
-                        dateTo: newDateTo,
-                      },
-                    };
-                  });
-                }}
-              />
-              <span>đến</span>
-              <input
-                type="date"
-                value={filters.timeFilter.dateTo}
-                onChange={(event) => {
-                  const newDateTo = event.target.value;
-                  setFilters((current) => {
-                    const newDateFrom = (!current.timeFilter.dateFrom || newDateTo < current.timeFilter.dateFrom) ? newDateTo : current.timeFilter.dateFrom;
-                    return {
-                      ...current,
-                      timeFilter: {
-                        ...current.timeFilter,
-                        dateFrom: newDateFrom,
-                        dateTo: newDateTo,
-                      },
-                    };
-                  });
-                }}
+                  type={chartGranularity === 'MONTH' ? 'month' : 'date'}
+                  value={
+                    chartGranularity === 'MONTH'
+                      ? getMonthInputValue(filters.timeFilter.dateFrom)
+                      : filters.timeFilter.dateFrom
+                  }
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setFilters((current) => {
+                      if (chartGranularity === 'MONTH') {
+                        const nextMonth = getMonthBounds(nextValue);
+                        if (!nextMonth) return current;
+                        const currentToMonth = getMonthInputValue(current.timeFilter.dateTo);
+                        const currentToBounds = currentToMonth ? getMonthBounds(currentToMonth) : null;
+                        const nextDateTo =
+                          !currentToBounds || nextMonth.dateFrom > currentToBounds.dateTo
+                            ? nextMonth.dateTo
+                            : current.timeFilter.dateTo;
+                        return {
+                          ...current,
+                          timeFilter: {
+                            ...current.timeFilter,
+                            dateFrom: nextMonth.dateFrom,
+                            dateTo: nextDateTo,
+                          },
+                        };
+                      }
+
+                      const newDateFrom = nextValue;
+                      const newDateTo =
+                        !current.timeFilter.dateTo || newDateFrom > current.timeFilter.dateTo
+                          ? newDateFrom
+                          : current.timeFilter.dateTo;
+                      return {
+                        ...current,
+                        timeFilter: {
+                          ...current.timeFilter,
+                          dateFrom: newDateFrom,
+                          dateTo: newDateTo,
+                        },
+                      };
+                    });
+                  }}
+                />
+                <span>đến</span>
+                <input
+                  type={chartGranularity === 'MONTH' ? 'month' : 'date'}
+                  value={
+                    chartGranularity === 'MONTH'
+                      ? getMonthInputValue(filters.timeFilter.dateTo)
+                      : filters.timeFilter.dateTo
+                  }
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setFilters((current) => {
+                      if (chartGranularity === 'MONTH') {
+                        const nextMonth = getMonthBounds(nextValue);
+                        if (!nextMonth) return current;
+                        const currentFromMonth = getMonthInputValue(current.timeFilter.dateFrom);
+                        const currentFromBounds = currentFromMonth ? getMonthBounds(currentFromMonth) : null;
+                        const nextDateFrom =
+                          !currentFromBounds || nextMonth.dateFrom < currentFromBounds.dateFrom
+                            ? nextMonth.dateFrom
+                            : current.timeFilter.dateFrom;
+                        return {
+                          ...current,
+                          timeFilter: {
+                            ...current.timeFilter,
+                            dateFrom: nextDateFrom,
+                            dateTo: nextMonth.dateTo,
+                          },
+                        };
+                      }
+
+                      const newDateTo = nextValue;
+                      const newDateFrom =
+                        !current.timeFilter.dateFrom || newDateTo < current.timeFilter.dateFrom
+                          ? newDateTo
+                          : current.timeFilter.dateFrom;
+                      return {
+                        ...current,
+                        timeFilter: {
+                          ...current.timeFilter,
+                          dateFrom: newDateFrom,
+                          dateTo: newDateTo,
+                        },
+                      };
+                    });
+                  }}
                 />
               </div>
             </label>
@@ -1445,11 +1712,11 @@ const DashboardPage: React.FC = () => {
         <section className="dashboard-panel dashboard-panel--wide">
           <div className="dashboard-panel__head">
             <div>
-              <h2>{isStaffShiftView ? 'Doanh thu theo ca' : 'Doanh thu theo ngày'}</h2>
+              <h2>{isStaffShiftView ? 'Doanh thu theo ca' : `Doanh thu theo ${chartGranularityLabel}`}</h2>
               <p>
                 {isStaffShiftView
                   ? 'Chỉ tính hóa đơn của nhân viên hiện tại'
-                  : 'Dữ liệu doanh thu theo từng ngày trong khoảng thời gian đã chọn'}
+                  : `Dữ liệu doanh thu theo từng ${chartGranularityLabel} trong khoảng thời gian đã chọn`}
               </p>
             </div>
             <div className="dashboard-panel__actions">
@@ -1511,7 +1778,7 @@ const DashboardPage: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="dashboard-daily-chart" aria-label="Biểu đồ doanh thu theo ngày">
+                <div className="dashboard-daily-chart" aria-label={`Biểu đồ doanh thu theo ${chartGranularityLabel}`}>
                   <span className="dashboard-daily-chart__axis-title">Doanh thu (đ)</span>
                   <div className="dashboard-daily-chart__plot">
                     <div
@@ -1522,7 +1789,10 @@ const DashboardPage: React.FC = () => {
                       ))}
                     </div>
                     <div className="dashboard-daily-chart__body">
-                      <div className={`dashboard-daily-chart__canvas${isDenseDailyChart ? ' dashboard-daily-chart__canvas--dense' : ''}`}>
+                      <div
+                        className={`dashboard-daily-chart__canvas${isDenseDailyChart ? ' dashboard-daily-chart__canvas--dense' : ''}`}
+                        style={{ minWidth: `${dailyChartMinWidth}px` }}
+                      >
                         {yAxisTickLabels.map((tick) => (
                           <div
                             key={tick}
@@ -1532,9 +1802,9 @@ const DashboardPage: React.FC = () => {
                         ))}
                         <div
                           className={`dashboard-daily-chart__bars${xAxisRotateLabels ? ' dashboard-daily-chart__bars--rotate' : ''}${isDenseDailyChart ? ' dashboard-daily-chart__bars--dense' : ''}`}
-                          style={{ gridTemplateColumns: `repeat(${dailyRevenuePoints.length}, minmax(0, 1fr))` }}
+                          style={{ gridTemplateColumns: `repeat(${chartRevenuePoints.length}, minmax(0, 1fr))` }}
                         >
-                          {dailyRevenuePoints.map((point) => (
+                          {chartRevenuePoints.map((point) => (
                             <div
                               key={point.date}
                               className={`dashboard-daily-chart__group${activeRevenuePoint?.date === point.date ? ' is-active' : ''}`}
@@ -1554,7 +1824,7 @@ const DashboardPage: React.FC = () => {
                               <span className="dashboard-daily-chart__label">{point.label}</span>
                               {activeRevenuePoint?.date === point.date && (
                                 <div className="dashboard-revenue-tooltip" role="tooltip">
-                                  <strong>{formatDayMonthLabel(point.date)}</strong>
+                                  <strong>{formatDayMonthLabel(point.date, chartGranularity)}</strong>
                                   <span><i className="dashboard-revenue-tooltip__dot dashboard-revenue-tooltip__dot--pos" />POS: {formatCurrencyVnd(point.posRevenue)}</span>
                                   <span><i className="dashboard-revenue-tooltip__dot dashboard-revenue-tooltip__dot--online" />Online: {formatCurrencyVnd(point.onlineRevenue)}</span>
                                   <span className="dashboard-revenue-tooltip__total">Tổng: {formatCurrencyVnd(point.totalRevenue)}</span>

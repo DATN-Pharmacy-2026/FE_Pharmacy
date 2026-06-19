@@ -4,7 +4,7 @@
   background: #f3f4f6;
   color: #111827;
   --dashboard-filter-control-height: 46px;
-  --dashboard-filter-field-width: 240px;
+  --dashboard-filter-field-width: 220px;
 }
 
 .dashboard-modern__header {
@@ -29,11 +29,11 @@
 }
 
 .dashboard-modern__filters {
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(180px, var(--dashboard-filter-field-width))) minmax(420px, 1fr) auto;
+  align-items: end;
   gap: 14px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: end;
 }
 
 .dashboard-modern__filters label {
@@ -51,10 +51,9 @@
 }
 
 .dashboard-filter-field--range {
-  flex-basis: calc(var(--dashboard-filter-field-width) * 2 + 32px);
-  width: calc(var(--dashboard-filter-field-width) * 2 + 32px);
-  min-width: calc(var(--dashboard-filter-field-width) * 2 + 32px);
-  max-width: calc(var(--dashboard-filter-field-width) * 2 + 32px);
+  width: 100%;
+  min-width: 420px;
+  max-width: none;
 }
 
 .dashboard-modern__filters select,
@@ -399,7 +398,8 @@
   padding: 6px 0 0;
   border-left: 1px solid #d5deea;
   border-bottom: 1px solid #d5deea;
-  overflow: visible;
+  overflow-x: auto;
+  overflow-y: visible;
 }
 
 .dashboard-daily-chart__canvas {
@@ -425,12 +425,12 @@
   display: grid;
   gap: 8px;
   align-items: stretch;
-  min-width: 0;
+  min-width: 100%;
 }
 
 .dashboard-daily-chart__bars--rotate .dashboard-daily-chart__label {
-  transform: rotate(-58deg);
-  transform-origin: top left;
+  transform: translateX(-50%) rotate(-58deg);
+  transform-origin: top center;
 }
 
 .dashboard-daily-chart__bars--dense {
@@ -444,6 +444,7 @@
   justify-content: flex-end;
   min-width: 0;
   height: 100%;
+  overflow: visible;
 }
 
 .dashboard-daily-chart__group.is-active::before {
@@ -483,14 +484,16 @@
 }
 
 .dashboard-daily-chart__label {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  bottom: -28px;
   z-index: 1;
-  margin-top: 10px;
-  min-height: 38px;
+  min-height: 0;
   color: #334155;
   font-size: 10px;
   text-align: center;
   white-space: nowrap;
+  transform: translateX(-50%);
 }
 
 .dashboard-daily-chart__legend {

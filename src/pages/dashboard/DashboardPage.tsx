@@ -4,9 +4,10 @@ import { dashboardApi } from '@services/reporting/reporting.api';
 import { dashboardService } from '@services/dashboard/dashboard.service';
 import type { DashboardDailyRevenueItem } from '@services/dashboard/dashboard.types';
 import { orderApi } from '@services/commerce/commerce.api';
+import type { Order } from '@services/commerce/commerce.types';
 import { inventoryApi, posApi, posSessionApi, receiptApi } from '@services/operation/operation.api';
-import type { Receipt } from '@services/operation/operation.types';
-import { AppButton, EmptyState, ErrorState, LoadingState } from '@components/common';
+import type { PosOrderListItem, Receipt } from '@services/operation/operation.types';
+import { AppButton, AppPagination, EmptyState, ErrorState, LoadingState } from '@components/common';
 import { useBranchContext } from '@hooks/useBranchContext';
 import { useAuth } from '@hooks/useAuth';
 import { formatCurrencyVnd, formatDateTime, formatNumberVnd, getErrorMessage } from '@utils/formatters';
@@ -96,6 +97,19 @@ type OperationalSuggestion = {
 
 type DashboardTimeFilter = { dateFrom: string; dateTo: string };
 type DashboardOrderType = 'ALL' | 'POS' | 'ONLINE';
+type RecentOrdersFilter = 'ALL' | 'POS' | 'ONLINE';
+type RecentDashboardOrder = {
+  id: string;
+  code: string;
+  channel: 'POS' | 'ONLINE';
+  customerName: string;
+  customerPhone?: string;
+  status: string;
+  totalAmount: number;
+  createdAt?: string;
+  detailPath?: string;
+  rawData: Order | PosOrderListItem;
+};
 
 const EMPTY_DASHBOARD_STATE: DashboardOverviewState = {
   kpis: [],
@@ -595,6 +609,54 @@ const getRevenueAxisLabel = (point: DashboardRevenuePoint, index: number, filter
 const getReceiptTime = (receipt: Receipt) => receipt.issuedAt || receipt.createdAt;
 const getReceiptCode = (receipt: Receipt) => receipt.receiptNo || receipt.code || receipt.id.slice(0, 8);
 const getDashboardStatus = (row: any, staffView: boolean) => String(staffView ? row.paymentMethod || 'COMPLETED' : row.status || 'PENDING').toUpperCase();
+const getPosDisplayCode = (item: PosOrderListItem) =>
+  item.receipt?.code ||
+  item.receipt?.receiptCode ||
+  item.receipt?.receiptNo ||
+  item.receiptCode ||
+  item.orderNo ||
+  item.orderCode ||
+  item.posCode ||
+  (item.id ? `POS-${item.id.slice(0, 8).toUpperCase()}` : 'POS');
+const getPosReceiptId = (item: PosOrderListItem) => item.receiptId || item.receipt?.id;
+const getPosAmountValue = (item: PosOrderListItem) =>
+  Number(
+    item.grandTotal ??
+    item.totalAmount ??
+    item.amount ??
+    item.orderTotal ??
+    item.receipt?.grandTotal ??
+    item.receipt?.totalAmount ??
+    item.receipt?.amount ??
+    0,
+  );
+const normalizeRecentOnlineOrder = (item: Order): RecentDashboardOrder => ({
+  id: item.id,
+  code: item.orderNo || item.code || item.id,
+  channel: 'ONLINE',
+  customerName: item.customerName || item.customerPhone || '-',
+  customerPhone: item.customerPhone,
+  status: item.status || 'PENDING',
+  totalAmount: Number(item.totalAmount || 0),
+  createdAt: item.createdAt,
+  detailPath: ROUTE_PATHS.ADMIN_ORDER_DETAIL.replace(':id', item.id),
+  rawData: item,
+});
+const normalizeRecentPosOrder = (item: PosOrderListItem): RecentDashboardOrder => {
+  const receiptId = getPosReceiptId(item);
+  return {
+    id: item.id || receiptId || getPosDisplayCode(item),
+    code: getPosDisplayCode(item),
+    channel: 'POS',
+    customerName: item.customerName || item.cashierName || 'Khách lẻ',
+    customerPhone: item.customerPhone,
+    status: item.status || 'PENDING',
+    totalAmount: getPosAmountValue(item),
+    createdAt: item.createdAt || item.receipt?.createdAt || item.receipt?.issuedAt,
+    detailPath: receiptId ? ROUTE_PATHS.POS_RECEIPT_DETAIL.replace(':id', receiptId) : undefined,
+    rawData: item,
+  };
+};
 const getOperationStatusClass = (status: 'ready' | 'pending' | 'no_data' | 'error') => {
   if (status === 'ready') return getStatusBadgeClassName('ACTIVE');
   if (status === 'pending') return getStatusBadgeClassName('PENDING');
@@ -655,7 +717,10 @@ const DashboardPage: React.FC = () => {
   const [dashboardOverview, setDashboardOverview] = useState<DashboardOverviewState>(EMPTY_DASHBOARD_STATE);
   const [staffSession, setStaffSession] = useState<PosSessionSummary | null>(null);
   const [staffReceipts, setStaffReceipts] = useState<Receipt[]>([]);
-  const [adminOrders, setAdminOrders] = useState<any[]>([]);
+  const [adminOrders, setAdminOrders] = useState<RecentDashboardOrder[]>([]);
+  const [recentOrdersSearch, setRecentOrdersSearch] = useState('');
+  const [recentOrdersFilter, setRecentOrdersFilter] = useState<RecentOrdersFilter>('ALL');
+  const [recentOrdersPage, setRecentOrdersPage] = useState(1);
   const [isStaffShiftView, setIsStaffShiftView] = useState(false);
   const [activeRevenueDate, setActiveRevenueDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -737,7 +802,7 @@ const DashboardPage: React.FC = () => {
       orderApi.countPrescriptionApprovalPending(dashboardOrderTimeQuery),
       safeCount(inventoryApi.lowStock(dashboardOrderQuery)),
       safeCount(inventoryApi.expiring({ branchId: effectiveBranchId })),
-      orderApi.list({ page: 1, limit: 10, ...dashboardOrderTimeQuery }),
+      orderApi.list({ page: 1, limit: 20, ...dashboardOrderTimeQuery }),
     ]);
 
     const normalizedOverview = buildDashboardState(overviewRes, branches);
@@ -801,7 +866,16 @@ const DashboardPage: React.FC = () => {
       ],
       pendingOnlineOrdersTotal: pendingOnlineOrdersVisible,
     });
-    setAdminOrders(recentOrdersRes?.items ?? []);
+    const recentOnlineOrders = ((recentOrdersRes?.items ?? []) as Order[]).map(normalizeRecentOnlineOrder);
+    const recentPosOrders = ((posOrdersRes?.items ?? []) as PosOrderListItem[]).map(normalizeRecentPosOrder);
+    const mergedRecentOrders = [...recentOnlineOrders, ...recentPosOrders]
+      .sort((left, right) => {
+        const leftTime = new Date(left.createdAt || 0).getTime() || 0;
+        const rightTime = new Date(right.createdAt || 0).getTime() || 0;
+        return rightTime - leftTime;
+      });
+
+    setAdminOrders(mergedRecentOrders);
     setStaffSession(null);
     setStaffReceipts([]);
     setIsStaffShiftView(false);
@@ -1086,7 +1160,48 @@ const DashboardPage: React.FC = () => {
         color: bucket === 'POS' ? '#5b00e8' : bucket === 'Online' ? '#2aa89e' : '#ffb800',
       });
   }, [dashboardOverview.revenueSegments]);
-  const tableRows = isStaffShiftView ? staffReceipts : adminOrders;
+  const filteredAdminOrders = useMemo(() => {
+    const keyword = stripDiacritics(recentOrdersSearch.trim());
+
+    return adminOrders.filter((row) => {
+      const matchesFilter = recentOrdersFilter === 'ALL' || row.channel === recentOrdersFilter;
+      if (!matchesFilter) return false;
+      if (!keyword) return true;
+
+      const haystack = stripDiacritics(
+        [
+          row.code,
+          row.customerName,
+          row.status,
+          row.customerPhone,
+          row.channel,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
+      return haystack.includes(keyword);
+    });
+  }, [adminOrders, recentOrdersFilter, recentOrdersSearch]);
+
+  const recentOrdersPageSize = 10;
+  const filteredTableRows = isStaffShiftView ? staffReceipts : filteredAdminOrders;
+  const recentOrdersTotal = filteredTableRows.length;
+  const recentOrdersTotalPages = Math.max(1, Math.ceil(recentOrdersTotal / recentOrdersPageSize));
+  const tableRows = useMemo(() => {
+    const startIndex = (recentOrdersPage - 1) * recentOrdersPageSize;
+    return filteredTableRows.slice(startIndex, startIndex + recentOrdersPageSize);
+  }, [filteredTableRows, recentOrdersPage]);
+
+  useEffect(() => {
+    setRecentOrdersPage(1);
+  }, [isStaffShiftView, recentOrdersFilter, recentOrdersSearch, filters.branchId, filters.orderType, filters.timeFilter.dateFrom, filters.timeFilter.dateTo]);
+
+  useEffect(() => {
+    if (recentOrdersPage > recentOrdersTotalPages) {
+      setRecentOrdersPage(recentOrdersTotalPages);
+    }
+  }, [recentOrdersPage, recentOrdersTotalPages]);
+
   const hasRevenueBreakdown = revenueBreakdown.length > 0;
   const operationalSuggestions = useMemo<OperationalSuggestion[]>(() => {
     const pendingOrders = toNumericValue(dashboardOverview.pendingOnlineOrdersTotal ?? kpiByKey.get('pendingOrders')?.value);
@@ -1214,12 +1329,12 @@ const DashboardPage: React.FC = () => {
           <h1>{isStaffShiftView ? 'Dashboard nhân viên' : 'Dashboard admin'}</h1>
           <p>{isStaffShiftView ? 'Tổng quan ca làm việc và hóa đơn của chính nhân viên' : 'Tổng quan doanh thu, đơn hàng và vận hành hệ thống'}</p>
         </div>
-        <div className="dashboard-modern__filters">
-          {!isStaffShiftView && (
-            <label>
-              <span>Chi nhánh</span>
-              <select
-                value={filters.branchId}
+          <div className="dashboard-modern__filters">
+            {!isStaffShiftView && (
+              <label className="dashboard-filter-field">
+                <span>Chi nhánh</span>
+                <select
+                  value={filters.branchId}
                 onChange={(event) => setFilters((current) => ({ ...current, branchId: event.target.value }))}
               >
                 {branchOptions.map((option) => (
@@ -1228,12 +1343,12 @@ const DashboardPage: React.FC = () => {
                   </option>
                 ))}
               </select>
-            </label>
-          )}
-          <label>
-            <span>Loại đơn</span>
-            <select
-              value={filters.orderType}
+              </label>
+            )}
+            <label className="dashboard-filter-field">
+              <span>Loại đơn</span>
+              <select
+                value={filters.orderType}
               onChange={(event) =>
                 setFilters((current) => ({ ...current, orderType: event.target.value as DashboardOrderType }))
               }
@@ -1243,12 +1358,12 @@ const DashboardPage: React.FC = () => {
                   {option.label}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            <span>Thời gian</span>
-            <div className="dashboard-date-range">
-              <input
+              </select>
+            </label>
+            <label className="dashboard-filter-field dashboard-filter-field--range">
+              <span>Thời gian</span>
+              <div className="dashboard-date-range">
+                <input
                 type="date"
                 value={filters.timeFilter.dateFrom}
                 onChange={(event) => {
@@ -1284,13 +1399,13 @@ const DashboardPage: React.FC = () => {
                     };
                   });
                 }}
-              />
-            </div>
-          </label>
-          <AppButton data-testid="dashboard-refresh-button" onClick={() => void load()}>
-            Làm mới
-          </AppButton>
-        </div>
+                />
+              </div>
+            </label>
+            <AppButton className="dashboard-filter-action" data-testid="dashboard-refresh-button" onClick={() => void load()}>
+              Làm mới
+            </AppButton>
+          </div>
       </div>
 
       {error && <ErrorState title="Không tải được dashboard" message={error} retry={() => void load()} className="mb-4" />}
@@ -1518,44 +1633,88 @@ const DashboardPage: React.FC = () => {
             <h2>{isStaffShiftView ? 'Hóa đơn trong ca của tôi' : 'Đơn hàng gần đây'}</h2>
             <p>{isStaffShiftView ? 'Không hiển thị dữ liệu của nhân viên khác' : 'Danh sách theo bộ lọc hiện tại'}</p>
           </div>
-          <input className="dashboard-table-search" placeholder="Tìm kiếm..." />
+          {isStaffShiftView ? (
+            <input
+              className="dashboard-table-search"
+              placeholder="Tìm kiếm..."
+              value={recentOrdersSearch}
+              onChange={(event) => setRecentOrdersSearch(event.target.value)}
+            />
+          ) : (
+            <div className="dashboard-table-toolbar">
+              <select
+                className="dashboard-table-filter"
+                value={recentOrdersFilter}
+                onChange={(event) => setRecentOrdersFilter(event.target.value as RecentOrdersFilter)}
+              >
+                <option value="ALL">Tất cả</option>
+                <option value="POS">POS</option>
+                <option value="ONLINE">Online</option>
+              </select>
+              <input
+                className="dashboard-table-search"
+                placeholder="Tìm kiếm..."
+                value={recentOrdersSearch}
+                onChange={(event) => setRecentOrdersSearch(event.target.value)}
+              />
+            </div>
+          )}
         </div>
         {tableRows.length === 0 ? (
           <EmptyState title="Chưa có dữ liệu" description="Dữ liệu sẽ xuất hiện sau khi phát sinh đơn/hóa đơn." />
         ) : (
-          <div className="dashboard-table-wrap">
-            <table className="dashboard-table">
-              <thead>
-                <tr>
-                  <th>Mã</th>
-                  <th>Thời gian</th>
-                  <th>Khách hàng / Thu ngân</th>
-                  <th>Trạng thái</th>
-                  <th className="text-right">Tổng tiền</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tableRows.map((row: any) => (
-                  <tr key={row.id}>
-                    <td>{isStaffShiftView ? getReceiptCode(row) : row.orderNo || row.orderCode || row.id?.slice(0, 8)}</td>
-                    <td>{formatDateTime(isStaffShiftView ? getReceiptTime(row) : row.createdAt)}</td>
-                    <td>{isStaffShiftView ? user?.fullName || user?.username || '-' : row.customerName || row.customerPhone || '-'}</td>
-                    <td>
-                      {(() => {
-                        const status = getDashboardStatus(row, isStaffShiftView);
-                        return (
-                        <span className={`dashboard-status ${getStatusBadgeClassName(status)}`}>
-                          {formatDashboardStatus(status)}
-                        </span>
-                        );
-                      })()}
-                    </td>
-                    <td className="text-right">{formatCurrencyVnd(Number(row.totalAmount ?? row.grandTotal ?? 0))}</td>
+          <>
+            <div className="dashboard-table-wrap">
+              <table className="dashboard-table">
+                <thead>
+                  <tr>
+                    <th>Mã</th>
+                    <th>Thời gian</th>
+                    <th>Khách hàng / Thu ngân</th>
+                    <th>Trạng thái</th>
+                    <th className="text-right">Tổng tiền</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {tableRows.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        {isStaffShiftView || !row.detailPath ? (
+                          isStaffShiftView ? getReceiptCode(row) : row.code
+                        ) : (
+                          <Link to={row.detailPath} className="dashboard-table-link">
+                            {row.code}
+                          </Link>
+                        )}
+                      </td>
+                      <td>{formatDateTime(isStaffShiftView ? getReceiptTime(row) : row.createdAt)}</td>
+                      <td>{isStaffShiftView ? user?.fullName || user?.username || '-' : row.customerName}</td>
+                      <td>
+                        {(() => {
+                          const status = getDashboardStatus(row, isStaffShiftView);
+                          return (
+                          <span className={`dashboard-status ${getStatusBadgeClassName(status)}`}>
+                            {formatDashboardStatus(status)}
+                          </span>
+                          );
+                        })()}
+                      </td>
+                      <td className="text-right">{formatCurrencyVnd(row.totalAmount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {recentOrdersTotal > recentOrdersPageSize ? (
+              <AppPagination
+                page={recentOrdersPage}
+                total={recentOrdersTotal}
+                limit={recentOrdersPageSize}
+                totalPages={recentOrdersTotalPages}
+                onPageChange={setRecentOrdersPage}
+              />
+            ) : null}
+          </>
         )}
       </section>
 

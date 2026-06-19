@@ -24,10 +24,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input';
 import { useToast } from '@stores/toast.store';
 import { getFriendlyRoleName, getUserBranchLabel, getUserPrimaryRoleCode, getUserRoleEntries, isPosLocalUser } from '@utils/admin-display';
+import { toVietnameseApiError } from '@utils/api-error';
 import { formatDateTime } from '@utils/formatters';
 import { useTranslation } from 'react-i18next';
 
 const NONE_VALUE = '__NONE__';
+const ALL_VALUE = '__ALL__';
 
 const UsersPage: React.FC = () => {
   const { t } = useTranslation(['admin', 'common']);
@@ -39,11 +41,17 @@ const UsersPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [selectedRoleCode, setSelectedRoleCode] = useState<string>(ALL_VALUE);
+  const [selectedStatus, setSelectedStatus] = useState<string>(ALL_VALUE);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminUser | null>(null);
   const [confirmDisable, setConfirmDisable] = useState<AdminUser | null>(null);
+  const [roleAssignTarget, setRoleAssignTarget] = useState<AdminUser | null>(null);
+  const [roleAssignValue, setRoleAssignValue] = useState<string>('');
+  const [resetPasswordTarget, setResetPasswordTarget] = useState<AdminUser | null>(null);
+  const [resetPasswordValue, setResetPasswordValue] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [metaLoading, setMetaLoading] = useState(false);
   const [form, setForm] = useState<UserMutationPayload>({ fullName: '', email: '', password: '', status: 'ACTIVE' });
@@ -52,11 +60,22 @@ const UsersPage: React.FC = () => {
   const [warehouseOptions, setWarehouseOptions] = useState<{ label: string; value: string; branchId?: string }[]>([]);
   const [branchLookup, setBranchLookup] = useState<Map<string, { name?: string; code?: string }>>(new Map());
 
+  const getMutationErrorMessage = useCallback(
+    (error: unknown, fallback: string) => toVietnameseApiError(error, fallback),
+    [],
+  );
+
   const load = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const res = await userApi.list({ page, limit: 20, search: query || undefined });
+      const res = await userApi.list({
+        page,
+        limit: 20,
+        search: query || undefined,
+        roleCode: selectedRoleCode !== ALL_VALUE ? selectedRoleCode : undefined,
+        status: selectedStatus !== ALL_VALUE ? selectedStatus : undefined,
+      });
       setItems(res.items);
       setTotalPages(res.meta.totalPages);
       setTotal(res.meta.total);
@@ -67,7 +86,7 @@ const UsersPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, query, t, toast]);
+  }, [page, query, selectedRoleCode, selectedStatus, t, toast]);
 
   useEffect(() => {
     void load();
@@ -128,6 +147,20 @@ const UsersPage: React.FC = () => {
     return warehouseOptions.filter((item) => !item.branchId || item.branchId === form.branchId);
   }, [form.branchId, warehouseOptions]);
 
+  const filterRoleOptions = useMemo(
+    () => [{ label: 'Tất cả vai trò', value: ALL_VALUE }, ...roleOptions],
+    [roleOptions],
+  );
+
+  const filterStatusOptions = useMemo(
+    () => [
+      { label: 'Tất cả trạng thái', value: ALL_VALUE },
+      { label: t('common:status.ACTIVE'), value: 'ACTIVE' },
+      { label: t('common:status.INACTIVE'), value: 'INACTIVE' },
+    ],
+    [t],
+  );
+
   useEffect(() => {
     if (!form.warehouseId) return;
     const found = filteredWarehouseOptions.some((item) => item.value === form.warehouseId);
@@ -136,7 +169,7 @@ const UsersPage: React.FC = () => {
     }
   }, [filteredWarehouseOptions, form.warehouseId]);
 
-  const submit = async () => {
+  const submit = useCallback(async () => {
     if (!form.email || !String(form.email).includes('@') || !(form.fullName || form.name)) {
       toast.push(t('admin:users.messages.invalidData'), 'error');
       return;
@@ -154,24 +187,66 @@ const UsersPage: React.FC = () => {
       setEditing(null);
       await load();
     } catch (e: any) {
-      toast.push(e?.response?.status === 404 || e?.response?.status === 405 ? t('common:states.unavailable') : t('common:states.failure'), 'error');
+      toast.push(getMutationErrorMessage(e, t('common:states.failure')), 'error');
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [editing, form, getMutationErrorMessage, load, t, toast]);
 
-  const performUnsupportedAware = useCallback(async (id: string, action: () => Promise<unknown>, success: string) => {
+  const performMutation = useCallback(async (id: string, action: () => Promise<unknown>, success: string) => {
     try {
       setActionLoadingId(id);
       await action();
       toast.push(success, 'success');
       await load();
     } catch (e: any) {
-      toast.push(e?.response?.status === 404 || e?.response?.status === 405 ? t('common:states.unavailable') : t('common:states.failure'), 'error');
+      toast.push(getMutationErrorMessage(e, t('common:states.failure')), 'error');
     } finally {
       setActionLoadingId(null);
     }
-  }, [load, t, toast]);
+  }, [getMutationErrorMessage, load, t, toast]);
+
+  const openAssignRoleDialog = useCallback((user: AdminUser) => {
+    setRoleAssignTarget(user);
+    setRoleAssignValue(getUserPrimaryRoleCode(user) || user.roleCode || '');
+  }, []);
+
+  const submitAssignRole = useCallback(async () => {
+    if (!roleAssignTarget || !roleAssignValue) {
+      toast.push('Vui lòng chọn vai trò.', 'error');
+      return;
+    }
+    await performMutation(
+      roleAssignTarget.id,
+      () => userApi.assignRole(roleAssignTarget.id, undefined, roleAssignValue),
+      t('admin:users.messages.assignRoleSuccess'),
+    );
+    setRoleAssignTarget(null);
+    setRoleAssignValue('');
+  }, [performMutation, roleAssignTarget, roleAssignValue, t, toast]);
+
+  const openResetPasswordDialog = useCallback((user: AdminUser) => {
+    setResetPasswordTarget(user);
+    setResetPasswordValue('');
+  }, []);
+
+  const submitResetPassword = useCallback(async () => {
+    if (!resetPasswordTarget) return;
+    if (resetPasswordValue && resetPasswordValue.length < 6) {
+      toast.push('Mật khẩu mới phải có ít nhất 6 ký tự.', 'error');
+      return;
+    }
+    await performMutation(
+      resetPasswordTarget.id,
+      () => userApi.resetPassword(
+        resetPasswordTarget.id,
+        resetPasswordValue ? { newPassword: resetPasswordValue } : {},
+      ),
+      t('admin:users.messages.resetPasswordSuccess'),
+    );
+    setResetPasswordTarget(null);
+    setResetPasswordValue('');
+  }, [performMutation, resetPasswordTarget, resetPasswordValue, t, toast]);
 
   const statusBadge = useCallback((u: AdminUser) => {
     const inactive = u.isActive === false || u.status === 'INACTIVE';
@@ -273,7 +348,7 @@ const UsersPage: React.FC = () => {
               {u.isActive === false || u.status === 'INACTIVE' ? (
                 <DropdownMenuItem
                   data-testid="user-row-action-enable"
-                  onClick={() => performUnsupportedAware(u.id, () => userApi.setActive(u.id, true), t('admin:users.messages.updateSuccess'))}
+                  onClick={() => performMutation(u.id, () => userApi.setActive(u.id, true), t('admin:users.messages.updateSuccess'))}
                 >
                   <CheckCircle size={14} className="mr-2" />
                   {t('admin:users.actions.activate')}
@@ -286,14 +361,14 @@ const UsersPage: React.FC = () => {
               )}
               <DropdownMenuItem
                 data-testid="user-row-action-reset-password"
-                onClick={() => performUnsupportedAware(u.id, () => userApi.resetPassword(u.id), t('admin:users.messages.resetPasswordSuccess'))}
+                onClick={() => openResetPasswordDialog(u)}
               >
                 <KeyRound size={14} className="mr-2" />
                 {t('admin:users.actions.resetPassword')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 data-testid="user-row-action-assign-role"
-                onClick={() => performUnsupportedAware(u.id, () => userApi.assignRole(u.id, undefined, getUserPrimaryRoleCode(u) || u.roleCode || 'ADMIN'), t('admin:users.messages.assignRoleSuccess'))}
+                onClick={() => openAssignRoleDialog(u)}
               >
                 <ShieldCheck size={14} className="mr-2" />
                 {t('admin:users.actions.assignRole')}
@@ -307,7 +382,7 @@ const UsersPage: React.FC = () => {
         </RowActions>
       ),
     },
-  ], [branchLookup, loadFormMeta, performUnsupportedAware, statusBadge, t, toast]);
+  ], [branchLookup, loadFormMeta, openAssignRoleDialog, openResetPasswordDialog, performMutation, statusBadge, t, toast]);
 
   return (
     <div data-testid="admin-users-page" className="space-y-4">
@@ -345,7 +420,47 @@ const UsersPage: React.FC = () => {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <AppButton onClick={() => void load()}>{t('common:actions.search')}</AppButton>
+            <div className="min-w-[220px]">
+              <AppSelect
+                value={selectedRoleCode}
+                onValueChange={(value) => {
+                  setPage(1);
+                  setSelectedRoleCode(value);
+                }}
+                options={filterRoleOptions}
+                placeholder="Lọc theo vai trò"
+              />
+            </div>
+            <div className="min-w-[220px]">
+              <AppSelect
+                value={selectedStatus}
+                onValueChange={(value) => {
+                  setPage(1);
+                  setSelectedStatus(value);
+                }}
+                options={filterStatusOptions}
+                placeholder="Lọc theo trạng thái"
+              />
+            </div>
+            <AppButton
+              onClick={() => {
+                setPage(1);
+                void load();
+              }}
+            >
+              {t('common:actions.search')}
+            </AppButton>
+            <AppButton
+              variant="ghost"
+              onClick={() => {
+                setQuery('');
+                setSelectedRoleCode(ALL_VALUE);
+                setSelectedStatus(ALL_VALUE);
+                setPage(1);
+              }}
+            >
+              Xóa lọc
+            </AppButton>
           </div>
         </div>
       </AppCard>
@@ -427,11 +542,106 @@ const UsersPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
+      <Dialog
+        open={Boolean(roleAssignTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRoleAssignTarget(null);
+            setRoleAssignValue('');
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('admin:users.actions.assignRole')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="text-sm text-muted-foreground">
+              {roleAssignTarget ? `Tài khoản: ${roleAssignTarget.fullName || roleAssignTarget.email || roleAssignTarget.username}` : ''}
+            </div>
+            <AppSelect
+              label={t('admin:users.fields.roleCode')}
+              value={roleAssignValue || undefined}
+              onValueChange={setRoleAssignValue}
+              options={roleOptions}
+              placeholder={metaLoading ? 'Đang tải vai trò...' : 'Chọn vai trò'}
+              disabled={metaLoading}
+              required
+            />
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <AppButton
+              variant="ghost"
+              onClick={() => {
+                setRoleAssignTarget(null);
+                setRoleAssignValue('');
+              }}
+            >
+              {t('common:actions.cancel')}
+            </AppButton>
+            <AppButton
+              loading={Boolean(roleAssignTarget && actionLoadingId === roleAssignTarget.id)}
+              onClick={() => void submitAssignRole()}
+            >
+              {t('admin:users.actions.assignRole')}
+            </AppButton>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(resetPasswordTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setResetPasswordTarget(null);
+            setResetPasswordValue('');
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('admin:users.actions.resetPassword')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="text-sm text-muted-foreground">
+              {resetPasswordTarget ? `Tài khoản: ${resetPasswordTarget.fullName || resetPasswordTarget.email || resetPasswordTarget.username}` : ''}
+            </div>
+            <AppInput
+              label="Mật khẩu mới"
+              type="password"
+              value={resetPasswordValue}
+              onChange={(e) => setResetPasswordValue(e.target.value)}
+              placeholder="Để trống để dùng mật khẩu mặc định"
+            />
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <AppButton
+              variant="ghost"
+              onClick={() => {
+                setResetPasswordTarget(null);
+                setResetPasswordValue('');
+              }}
+            >
+              {t('common:actions.cancel')}
+            </AppButton>
+            <AppButton
+              loading={Boolean(resetPasswordTarget && actionLoadingId === resetPasswordTarget.id)}
+              onClick={() => void submitResetPassword()}
+            >
+              {t('admin:users.actions.resetPassword')}
+            </AppButton>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <ConfirmDialog
         isOpen={Boolean(confirmDelete)}
         onClose={() => setConfirmDelete(null)}
-        onConfirm={() => {
-          if (confirmDelete) void performUnsupportedAware(confirmDelete.id, () => userApi.remove(confirmDelete.id), t('admin:users.messages.deleteSuccess'));
+        onConfirm={async () => {
+          if (!confirmDelete) return;
+          const target = confirmDelete;
+          setConfirmDelete(null);
+          await performMutation(target.id, () => userApi.remove(target.id), t('admin:users.messages.deleteSuccess'));
         }}
         title={t('admin:users.deleteTitle')}
         description={t('admin:users.deleteConfirm')}
@@ -443,8 +653,11 @@ const UsersPage: React.FC = () => {
       <ConfirmDialog
         isOpen={Boolean(confirmDisable)}
         onClose={() => setConfirmDisable(null)}
-        onConfirm={() => {
-          if (confirmDisable) void performUnsupportedAware(confirmDisable.id, () => userApi.setActive(confirmDisable.id, false), t('admin:users.messages.updateSuccess'));
+        onConfirm={async () => {
+          if (!confirmDisable) return;
+          const target = confirmDisable;
+          setConfirmDisable(null);
+          await performMutation(target.id, () => userApi.setActive(target.id, false), t('admin:users.messages.updateSuccess'));
         }}
         title={t('admin:users.actions.disable')}
         description={t('admin:users.confirmDisable')}

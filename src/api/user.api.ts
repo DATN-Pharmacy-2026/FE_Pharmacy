@@ -70,6 +70,10 @@ export interface UserMutationPayload {
   isActive?: boolean;
 }
 
+export interface ResetPasswordPayload {
+  newPassword?: string;
+}
+
 const sanitizeUserMutationPayload = (payload: UserMutationPayload) => {
   const next: Record<string, unknown> = {};
 
@@ -109,8 +113,8 @@ export const userApi = {
     const res = await apiClient.patch(`${API_ENDPOINTS.identity.users}/${id}`, { isActive });
     return unwrapResponse<AdminUser>(res.data);
   },
-  async resetPassword(id: string) {
-    const res = await apiClient.post(`${API_ENDPOINTS.identity.users}/${id}/reset-password`);
+  async resetPassword(id: string, payload: ResetPasswordPayload = {}) {
+    const res = await apiClient.post(`${API_ENDPOINTS.identity.users}/${id}/reset-password`, payload);
     return unwrapResponse(res.data);
   },
   async assignRole(id: string, roleIds?: string[], roleCode?: string) {

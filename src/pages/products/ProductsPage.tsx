@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { catalogService } from '@services/catalog/catalog.service';
 import { Product, PaginationMeta, QueryProductsParams } from '@services/catalog/catalog.types';
 import { AppPageHeader, AppCard, AppPagination, ErrorState, EmptyState, AppButton, LoadingState } from '@components/common';
@@ -15,16 +15,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import ProductForm, { ProductFormValues } from './components/ProductForm';
 import { useToast } from '@stores/toast.store';
 import { getErrorMessage } from '@utils/formatters';
-import { productManagementService } from '@services/catalog/product-management.service';
+import { ProductActivationStockError, productManagementService } from '@services/catalog/product-management.service';
+import { useBranchContext } from '@hooks/useBranchContext';
 
 const DEFAULT_LIMIT = 10;
 const PUBLIC_DEFAULT_STATUS = 'ACTIVE';
+const PUBLIC_VISIBLE_PRODUCT_STATUS = 'ACTIVE';
 
 const ProductsPage: React.FC = () => {
   const { t } = useTranslation('catalog');
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isAdminPage = location.pathname.startsWith('/admin/');
+  const { selectedBranchId, selectedWarehouseId } = useBranchContext();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({
@@ -63,7 +67,26 @@ const ProductsPage: React.FC = () => {
       handleRefresh();
     } catch (error: any) {
       const status = error?.response?.status;
-      if (status === 403) {
+      if (error instanceof ProductActivationStockError) {
+        const shouldNavigate = window.confirm(
+          'Sản phẩm chưa có tồn kho khả dụng. Bạn có muốn mở Phiếu nhập kho ngay bây giờ không?',
+        );
+        if (shouldNavigate) {
+          const params = new URLSearchParams({
+            openCreate: 'true',
+            productId: error.productId,
+          });
+          if (error.productName) params.set('productName', error.productName);
+          if (error.sku) params.set('sku', error.sku);
+          if (selectedBranchId) params.set('branchId', selectedBranchId);
+          if (selectedWarehouseId) params.set('warehouseId', selectedWarehouseId);
+          navigate(`${ROUTE_PATHS.ADMIN_GOODS_RECEIPTS}?${params.toString()}`);
+          setIsFormOpen(false);
+          setEditingProduct(null);
+        } else {
+          toast.push(error.message, 'error');
+        }
+      } else if (status === 403) {
         toast.push(t('products.messages.permissionError'), 'error');
       } else {
         toast.push(getErrorMessage(error), 'error');
@@ -78,15 +101,26 @@ const ProductsPage: React.FC = () => {
       setIsLoading(true);
       setError(null);
       const data = await catalogService.getProducts(params);
-      setProducts(data.items);
-      setMeta(data.meta);
+      const visibleItems = isAdminPage
+        ? data.items
+        : data.items.filter((item) => item.status === PUBLIC_VISIBLE_PRODUCT_STATUS);
+      setProducts(visibleItems);
+      setMeta(
+        isAdminPage
+          ? data.meta
+          : {
+              ...data.meta,
+              total: visibleItems.length,
+              totalPages: Math.max(1, Math.ceil(visibleItems.length / data.meta.limit)),
+            },
+      );
     } catch (err) {
       console.error('Failed to fetch products', err);
       setError(err instanceof Error ? err.message : 'Failed to load products.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isAdminPage]);
 
   useEffect(() => {
     fetchProducts(filterParams);

@@ -14,6 +14,7 @@ interface PublicProductGridProps {
 const PublicProductGrid: React.FC<PublicProductGridProps> = ({ products }) => {
   const toast = useToast();
   const { setCartFromResponse } = useCartState();
+  const visibleProducts = products.filter((item) => item.status === 'ACTIVE');
 
   const onAddToCart = async (product: Product) => {
     if (product.status !== 'ACTIVE') {
@@ -32,7 +33,7 @@ const PublicProductGrid: React.FC<PublicProductGridProps> = ({ products }) => {
 
   return (
     <div className="public-product-grid" data-testid="public-product-grid">
-      {products.map((item) => {
+      {visibleProducts.map((item) => {
         const isAvailableForSale = item.status === 'ACTIVE';
 
         return (

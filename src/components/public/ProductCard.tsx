@@ -31,6 +31,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const [availableQty, setAvailableQty] = useState<number | null>(null);
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
 
+  if (product.status !== 'ACTIVE') {
+    return null;
+  }
+
   // Extract prices safely
   // @ts-expect-error - Assuming salePrice might exist in product API
   const salePrice = product.salePrice ? Number(product.salePrice) : null;

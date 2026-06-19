@@ -185,14 +185,16 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
             />
           </Can>
 
-          <AppIconButton
-            data-testid={isAdminPage ? 'add-to-cart-button' : 'public-add-to-cart-button'}
-            aria-label={t('products.actions.addToCart')}
-            title={t('products.actions.addToCart')}
-            variant='success'
-            icon={<ShoppingCart size={16} />}
-            onClick={() => handleAddToCart(item)}
-          />
+          {!isAdminPage && (
+            <AppIconButton
+              data-testid='public-add-to-cart-button'
+              aria-label={t('products.actions.addToCart')}
+              title={t('products.actions.addToCart')}
+              variant='success'
+              icon={<ShoppingCart size={16} />}
+              onClick={() => handleAddToCart(item)}
+            />
+          )}
 
           <Can permissions={[PERMISSIONS.PRODUCT_DELETE]}>
             <AppIconButton

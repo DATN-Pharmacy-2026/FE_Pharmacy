@@ -26,8 +26,8 @@ const WishlistPage: React.FC = () => {
       setItems([]);
       return;
     }
-    const all = await catalogService.getProducts({ page: 1, limit: 100 });
-    setItems(all.items.filter((item) => ids.includes(item.id)));
+    const all = await catalogService.getProducts({ page: 1, limit: 100, status: 'ACTIVE' });
+    setItems(all.items.filter((item) => ids.includes(item.id) && item.status === 'ACTIVE'));
   };
 
   useEffect(() => {

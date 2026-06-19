@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 const normalize = (value: string) => value.trim().toLowerCase();
 const RECENT_KEY = 'public_recent_searches';
 const MAX_RECENT = 6;
+const PUBLIC_VISIBLE_PRODUCT_STATUS = 'ACTIVE';
 
 const GlobalSearch: React.FC = () => {
   const { t } = useTranslation('public');
@@ -43,12 +44,28 @@ const GlobalSearch: React.FC = () => {
       try {
         setIsLoading(true);
         const [byName, byIngredient] = await Promise.all([
-          catalogService.getProducts({ page: 1, limit: 5, search: keyword.trim(), sortBy: 'createdAt', sortOrder: 'desc' }),
-          catalogService.getProducts({ page: 1, limit: 5, activeIngredient: keyword.trim(), sortBy: 'createdAt', sortOrder: 'desc' }),
+          catalogService.getProducts({
+            page: 1,
+            limit: 5,
+            search: keyword.trim(),
+            status: PUBLIC_VISIBLE_PRODUCT_STATUS,
+            sortBy: 'createdAt',
+            sortOrder: 'desc',
+          }),
+          catalogService.getProducts({
+            page: 1,
+            limit: 5,
+            activeIngredient: keyword.trim(),
+            status: PUBLIC_VISIBLE_PRODUCT_STATUS,
+            sortBy: 'createdAt',
+            sortOrder: 'desc',
+          }),
         ]);
 
         const map = new Map<string, Product>();
-        [...byName.items, ...byIngredient.items].forEach((item) => map.set(item.id, item));
+        [...byName.items, ...byIngredient.items]
+          .filter((item) => item.status === PUBLIC_VISIBLE_PRODUCT_STATUS)
+          .forEach((item) => map.set(item.id, item));
         setSuggestions(Array.from(map.values()).slice(0, 6));
       } catch {
         setSuggestions([]);

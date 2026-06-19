@@ -3,6 +3,21 @@ import { catalogService } from './catalog.service';
 import type { Product, ProductStatus } from './catalog.types';
 import { getProductImageUrl, toRelativeUploadUrl } from './catalog.utils';
 
+export class ProductActivationStockError extends Error {
+  code = 'PRODUCT_STOCK_REQUIRED';
+  productId: string;
+  productName?: string;
+  sku?: string;
+
+  constructor(params: { productId: string; productName?: string; sku?: string }) {
+    super('Không thể kích hoạt sản phẩm khi chưa có tồn kho.');
+    this.name = 'ProductActivationStockError';
+    this.productId = params.productId;
+    this.productName = params.productName;
+    this.sku = params.sku;
+  }
+}
+
 export interface ManagedProductFormData {
   categoryId: string;
   brandId?: string;
@@ -96,7 +111,6 @@ const saveImage = async (
     : toRelativeUploadUrl(imageUrl?.trim()) || imageUrl?.trim();
   if (!resolvedImageUrl) return;
 
-  // Don't add if it's already the primary image
   if (resolvedImageUrl === (toRelativeUploadUrl(getProductImageUrl(product)) || getProductImageUrl(product))) {
     return;
   }
@@ -114,7 +128,7 @@ export const productManagementService = {
     const desiredStatus = productPayload.status ?? 'DRAFT';
 
     if (desiredStatus === 'ACTIVE' && !inventory.createInitialStock) {
-      throw new Error('Sản phẩm đang bán phải có tồn kho ban đầu.');
+      throw new Error('Sản phẩm ở trạng thái Đang bán phải có tồn kho ban đầu.');
     }
 
     const product = await catalogService.createProduct({
@@ -183,7 +197,11 @@ export const productManagementService = {
         0,
       );
       if (available <= 0) {
-        throw new Error('Không thể kích hoạt sản phẩm chưa có tồn kho.');
+        throw new ProductActivationStockError({
+          productId: id,
+          productName: productPayload.name,
+          sku: productPayload.sku,
+        });
       }
     }
 

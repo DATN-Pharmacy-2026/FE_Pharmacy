@@ -72,6 +72,7 @@ const PosReceiptPage = lazy(() => import('@pages/pos/PosReceiptPage'));
 const PosReceiptsPage = lazy(() => import('@pages/pos/PosReceiptsPage'));
 const PosPaymentsPage = lazy(() => import('@pages/pos/PosPaymentsPage'));
 const PosShiftPage = lazy(() => import('@pages/pos/PosShiftPage'));
+const PosTicketsPage = lazy(() => import('@pages/pos/PosTicketsPage'));
 const NotFoundPage = lazy(() => import('@pages/not-found/NotFoundPage'));
 const AccessDeniedPage = lazy(() => import('@pages/access-denied/AccessDeniedPage'));
 
@@ -86,6 +87,7 @@ const ROUTE_ROLE_FALLBACKS: Record<string, string[]> = {
   [ROUTE_PATHS.POS_PAYMENTS]: [...POS_ROLE_CODES],
   [ROUTE_PATHS.POS_INVENTORY]: [...POS_ROLE_CODES],
   [ROUTE_PATHS.POS_SHIFT]: [...POS_ROLE_CODES],
+  [ROUTE_PATHS.POS_TICKETS]: [...POS_ROLE_CODES],
 };
 
 const withPermissions = (path: string, element: React.ReactNode) => {
@@ -193,6 +195,7 @@ const AppRoutes: React.FC = () => {
           <Route path={ROUTE_PATHS.POS_PAYMENTS} element={withPermissions(ROUTE_PATHS.POS_PAYMENTS, <PosPaymentsPage />)} />
           <Route path={ROUTE_PATHS.POS_INVENTORY} element={withPermissions(ROUTE_PATHS.POS_INVENTORY, <InventoryPage />)} />
           <Route path={ROUTE_PATHS.POS_SHIFT} element={withPermissions(ROUTE_PATHS.POS_SHIFT, <PosShiftPage />)} />
+          <Route path={ROUTE_PATHS.POS_TICKETS} element={withPermissions(ROUTE_PATHS.POS_TICKETS, <PosTicketsPage />)} />
         </Route>
 
         <Route path={ROUTE_PATHS.DASHBOARD} element={<DashboardRedirect />} />

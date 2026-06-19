@@ -61,6 +61,7 @@ export const ROUTE_PATHS = {
   POS_PAYMENTS: '/pos/payments',
   POS_INVENTORY: '/pos/inventory',
   POS_SHIFT: '/pos/shift',
+  POS_TICKETS: '/pos/tickets',
   FORBIDDEN: '/403',
 
   DASHBOARD: '/dashboard',

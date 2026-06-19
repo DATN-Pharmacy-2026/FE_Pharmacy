@@ -79,6 +79,9 @@ const normalizeTicket = (ticket: RawHandoffTicket): HandoffTicket => {
     conversationId: readNullableString(ticket.conversationId ?? ticket.conversation_id),
     userId: readNullableString(ticket.userId ?? ticket.user_id),
     customerName,
+    customerPhone: readNullableString(ticket.customerPhone ?? ticket.customer_phone),
+    customerEmail: readNullableString(ticket.customerEmail ?? ticket.customer_email),
+    branchId: readNullableString(ticket.branchId ?? ticket.branch_id),
     question: readString(ticket, ['question', 'message', 'content']) ?? '',
     latestChatbotReply: readString(ticket, [
       'latestChatbotReply',
@@ -112,6 +115,9 @@ export interface HandoffTicket {
   conversationId: string | null;
   userId: string | null;
   customerName: string | null;
+  customerPhone: string | null;
+  customerEmail: string | null;
+  branchId: string | null;
   question: string;
   latestChatbotReply: string | null;
   handoffReason: string | null;
@@ -129,10 +135,20 @@ export interface HandoffTicket {
 }
 
 export const chatbotHandoffService = {
-  async list(status?: SupportedHandoffTicketStatus): Promise<HandoffTicket[]> {
+  async list(params?: {
+    status?: SupportedHandoffTicketStatus;
+    assignedUserId?: string;
+  }): Promise<HandoffTicket[]> {
     const { data } = await apiClient.get<{ items: RawHandoffTicket[] }>(
       API_ENDPOINTS.chatbot.handoffTickets,
-      { params: status ? { status } : undefined },
+      {
+        params: {
+          ...(params?.status ? { status: params.status } : {}),
+          ...(params?.assignedUserId
+            ? { assignedUserId: params.assignedUserId }
+            : {}),
+        },
+      },
     );
     const normalized = unwrapResponse<{ items: RawHandoffTicket[] }>(data);
     return (normalized.items ?? []).map(normalizeTicket);

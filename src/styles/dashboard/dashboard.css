@@ -30,11 +30,11 @@
 }
 
 .dashboard-modern__filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(180px, var(--dashboard-filter-field-width))) minmax(420px, 1fr) auto;
-  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: 14px;
-  justify-content: end;
+  justify-content: flex-end;
 }
 
 .dashboard-modern__filters label {
@@ -45,13 +45,15 @@
 }
 
 .dashboard-filter-field {
-  width: 100%;
-  min-width: 0;
+  flex: 1 1 180px;
+  max-width: var(--dashboard-filter-field-width);
+  min-width: 140px;
 }
 
 .dashboard-filter-field--range {
-  width: 100%;
-  min-width: 0;
+  flex: 1 1 360px;
+  max-width: 500px;
+  min-width: 320px;
 }
 
 .dashboard-modern__filters select,
@@ -90,7 +92,8 @@
 }
 
 .dashboard-filter-action {
-  align-self: end;
+  flex: 0 0 auto;
+  align-self: flex-end;
   height: var(--dashboard-filter-control-height);
   min-width: 140px;
   padding-inline: 18px;
@@ -954,30 +957,6 @@
     flex-direction: column;
   }
 
-  .dashboard-modern__filters {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: end;
-    justify-content: stretch;
-  }
-
-  .dashboard-filter-field,
-  .dashboard-filter-field--range {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-  }
-
-  .dashboard-filter-field--range {
-    grid-column: 1 / -1;
-  }
-
-  .dashboard-filter-action {
-    justify-self: start;
-  }
-
   .dashboard-modern__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1003,24 +982,30 @@
     padding: 16px;
   }
 
-  .dashboard-modern__header,
-  .dashboard-modern__filters {
-    display: grid;
-    grid-template-columns: 1fr;
+  .dashboard-modern__header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 
+  .dashboard-modern__filters {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-filter-field,
   .dashboard-filter-field--range {
     flex-basis: auto;
     width: 100%;
     min-width: 0;
     max-width: none;
-    grid-column: auto;
   }
 
   .dashboard-filter-action {
-    width: auto;
+    width: 100%;
     min-width: 120px;
-    justify-self: start;
+    align-self: stretch;
   }
 
   .dashboard-modern__header h1 {

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Modal } from 'antd';
+import { ExclamationCircleFilled } from '@ant-design/icons';
 import { catalogService } from '@services/catalog/catalog.service';
 import { Product, PaginationMeta, QueryProductsParams } from '@services/catalog/catalog.types';
 import { AppPageHeader, AppCard, AppPagination, ErrorState, EmptyState, AppButton, LoadingState } from '@components/common';
@@ -175,16 +177,25 @@ const ProductsPage: React.FC = () => {
     fetchProducts(filterParams);
   };
 
-  const handleDeleteProduct = async (product: Product) => {
-    if (window.confirm(t('products.messages.confirmDelete', { defaultValue: `Bạn có chắc chắn muốn xóa sản phẩm ${product.name} không?` }))) {
-      try {
-        await catalogService.deleteProduct(product.id);
-        toast.push(t('products.messages.deleteSuccess', { defaultValue: 'Xóa sản phẩm thành công' }), 'success');
-        handleRefresh();
-      } catch (error: any) {
-        toast.push(getErrorMessage(error), 'error');
-      }
-    }
+  const handleDeleteProduct = (product: Product) => {
+    Modal.confirm({
+      title: 'Xác nhận xóa',
+      icon: <ExclamationCircleFilled />,
+      content: t('products.messages.confirmDelete', { defaultValue: `Bạn có chắc chắn muốn xóa sản phẩm ${product.name} không?` }),
+      okText: 'Xóa',
+      okType: 'danger',
+      cancelText: 'Hủy',
+      centered: true,
+      onOk: async () => {
+        try {
+          await catalogService.deleteProduct(product.id);
+          toast.push(t('products.messages.deleteSuccess', { defaultValue: 'Xóa sản phẩm thành công' }), 'success');
+          handleRefresh();
+        } catch (error: any) {
+          toast.push(getErrorMessage(error), 'error');
+        }
+      },
+    });
   };
 
   const queryKeyword = searchParams.get('q')?.trim() || searchParams.get('useCase')?.trim() || '';

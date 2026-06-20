@@ -51,16 +51,16 @@ export function usePublicHomeData() {
       .catch(() => setBrandsError(true))
       .finally(() => setBrandsLoading(false));
 
-    // Fetch featured products (fallback to active products)
-    catalogService.getProducts({ status: 'ACTIVE', page: 1, limit: 4 })
+    // Fetch featured products (temporary: use latest products)
+    catalogService.getProducts({ status: 'ACTIVE', sortBy: 'createdAt', sortOrder: 'desc', page: 1, limit: 5 })
       .then((res) => {
         setFeaturedProducts(res.items);
       })
       .catch(() => setFeaturedProductsError(true))
       .finally(() => setFeaturedProductsLoading(false));
 
-    // Fetch best seller products (fallback to active products)
-    catalogService.getProducts({ status: 'ACTIVE', page: 1, limit: 8 })
+    // Fetch best seller products (temporary: use highest price products)
+    catalogService.getProducts({ status: 'ACTIVE', sortBy: 'price', sortOrder: 'desc', page: 1, limit: 5 })
       .then((res) => {
         setBestSellerProducts(res.items);
       })

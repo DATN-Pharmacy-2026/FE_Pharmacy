@@ -175,6 +175,18 @@ const ProductsPage: React.FC = () => {
     fetchProducts(filterParams);
   };
 
+  const handleDeleteProduct = async (product: Product) => {
+    if (window.confirm(t('products.messages.confirmDelete', { defaultValue: `Bạn có chắc chắn muốn xóa sản phẩm ${product.name} không?` }))) {
+      try {
+        await catalogService.deleteProduct(product.id);
+        toast.push(t('products.messages.deleteSuccess', { defaultValue: 'Xóa sản phẩm thành công' }), 'success');
+        handleRefresh();
+      } catch (error: any) {
+        toast.push(getErrorMessage(error), 'error');
+      }
+    }
+  };
+
   const queryKeyword = searchParams.get('q')?.trim() || searchParams.get('useCase')?.trim() || '';
   const isSearchMode = !isAdminPage && queryKeyword.length > 0;
   useSeo(
@@ -230,6 +242,7 @@ const ProductsPage: React.FC = () => {
                   setEditingProduct(prod);
                   setIsFormOpen(true);
                 }}
+                onDelete={handleDeleteProduct}
               />
               {meta.total > 0 && (
                 <AppPagination

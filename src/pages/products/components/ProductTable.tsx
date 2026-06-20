@@ -21,9 +21,10 @@ interface ProductTableProps {
   products: Product[];
   isLoading?: boolean;
   onEdit?: (product: Product) => void;
+  onDelete?: (product: Product) => void;
 }
 
-const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit }) => {
+const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit, onDelete }) => {
   const { t } = useTranslation('catalog');
   const location = useLocation();
   const isAdminPage = location.pathname.startsWith('/admin/');
@@ -203,7 +204,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, isLoading, onEdit
               title={t('products.actions.delete')}
               variant='delete'
               icon={<Trash2 size={16} />}
-              onClick={() => toast.push('Chuc nang chua ho tro trong demo.', 'info')}
+              onClick={() => onDelete?.(item)}
               id={`product-delete-${item.id}`}
             />
           </Can>

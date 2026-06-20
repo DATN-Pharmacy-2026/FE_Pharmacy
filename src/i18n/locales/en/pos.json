@@ -1,0 +1,80 @@
+{
+  "payment": {
+    "cash": "Cash",
+    "cod": "COD",
+    "mock": "MOCK"
+  },
+  "tickets": {
+    "title": "Assigned Support Tickets",
+    "description": "POS staff receive tickets from admin, contact the customer, and close the ticket after handling.",
+    "refresh": "Refresh",
+    "inAppNotifications": {
+      "title": "In-app Notifications",
+      "description": "Notifications for new assigned tickets will appear here when admin selects In App channel.",
+      "emptyTitle": "No notifications yet",
+      "emptyDescription": "When admin assigns a ticket to you, in-app notifications will appear here.",
+      "unread": "Unread: {{count}}",
+      "total": "Total notifications: {{count}}",
+      "newNotification": "New notification",
+      "markAsRead": "Mark as read",
+      "read": "Read"
+    },
+    "myTickets": {
+      "title": "My Tickets List",
+      "description": "Only shows tickets assigned by admin to the current POS account.",
+      "filters": {
+        "all": "All",
+        "pending": "Pending",
+        "inProgress": "In Progress",
+        "resolved": "Resolved"
+      },
+      "emptyTitle": "No assigned tickets yet",
+      "emptyDescription": "When admin assigns a support ticket to you, the list will appear here.",
+      "status": {
+        "pending": "Pending",
+        "inProgress": "In Progress",
+        "resolved": "Resolved",
+        "unknown": "Unknown"
+      },
+      "fields": {
+        "customer": "Customer",
+        "guest": "Guest",
+        "question": "Request Content",
+        "chatbotReply": "Latest Chatbot Reply",
+        "handoffReason": "Reason for handoff",
+        "createdAt": "Created At",
+        "responseNote": "Processing Note",
+        "noResponseNote": "No processing note yet.",
+        "noQuestion": "-",
+        "noChatbotReply": "-",
+        "noHandoffReason": "-"
+      },
+      "actions": {
+        "receive": "Receive",
+        "close": "Close ticket"
+      }
+    },
+    "actionModals": {
+      "receive": {
+        "title": "Receive Ticket",
+        "description": "Enter a note to confirm you have received the ticket and will contact the customer.",
+        "confirm": "Save and Receive"
+      },
+      "close": {
+        "title": "Close Ticket",
+        "description": "After contacting and handling, please note the consultation details or result of working with the customer.",
+        "confirm": "Save and Close"
+      },
+      "noteLabel": "Processing Note",
+      "notePlaceholder": "Example: Called back customer, guided usage, reminded to monitor symptoms and return to pharmacy if needed...",
+      "noteHint": "This note will be saved in the ticket for admin to track.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "validationEmptyNote": "Please enter processing note before saving.",
+      "successReceive": "Ticket updated successfully.",
+      "successClose": "Ticket closed and processing note saved.",
+      "errorLoading": "Failed to load support tickets",
+      "loading": "Loading assigned tickets..."
+    }
+  }
+}

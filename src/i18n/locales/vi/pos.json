@@ -62,5 +62,75 @@
     "cash": "Tiền mặt",
     "cod": "COD",
     "mock": "MOCK"
+  },
+  "tickets": {
+    "title": "Ticket hỗ trợ được giao",
+    "description": "Nhân viên POS nhận ticket từ admin, liên hệ lại khách hàng và đóng ticket sau khi xử lý xong.",
+    "refresh": "Làm mới",
+    "inAppNotifications": {
+      "title": "Thông báo in-app",
+      "description": "Thông báo giao ticket mới sẽ hiển thị tại đây khi admin chọn kênh In App.",
+      "emptyTitle": "Chưa có thông báo",
+      "emptyDescription": "Khi admin giao ticket cho bạn, thông báo in-app sẽ hiển thị tại đây.",
+      "unread": "Chưa đọc: {{count}}",
+      "total": "Tổng thông báo: {{count}}",
+      "newNotification": "Thông báo mới",
+      "markAsRead": "Đánh dấu đã đọc",
+      "read": "Đã đọc"
+    },
+    "myTickets": {
+      "title": "Danh sách ticket của tôi",
+      "description": "Chỉ hiển thị ticket admin đã giao cho tài khoản POS hiện tại.",
+      "filters": {
+        "all": "Tất cả",
+        "pending": "Chờ nhận",
+        "inProgress": "Đang xử lý",
+        "resolved": "Đã đóng"
+      },
+      "emptyTitle": "Chưa có ticket được giao",
+      "emptyDescription": "Khi admin giao ticket hỗ trợ cho bạn, danh sách sẽ hiển thị tại đây.",
+      "status": {
+        "pending": "Chờ nhận xử lý",
+        "inProgress": "Đang xử lý",
+        "resolved": "Đã đóng",
+        "unknown": "Không xác định"
+      },
+      "fields": {
+        "customer": "Khách hàng",
+        "guest": "Khách vãng lai",
+        "question": "Nội dung yêu cầu",
+        "chatbotReply": "Trả lời chatbot gần nhất",
+        "handoffReason": "Lý do chuyển nhân viên",
+        "createdAt": "Thời gian tạo",
+        "responseNote": "Ghi chú xử lý",
+        "noResponseNote": "Chưa có ghi chú xử lý."
+      },
+      "actions": {
+        "receive": "Nhận xử lý",
+        "close": "Đóng ticket"
+      }
+    },
+    "actionModals": {
+      "receive": {
+        "title": "Nhận xử lý ticket",
+        "description": "Nhập ghi chú để xác nhận bạn đã tiếp nhận ticket và sẽ liên hệ lại khách hàng.",
+        "confirm": "Lưu và nhận xử lý"
+      },
+      "close": {
+        "title": "Đóng ticket",
+        "description": "Sau khi liên hệ và xử lý xong, vui lòng ghi rõ nội dung đã tư vấn hoặc kết quả làm việc với khách hàng.",
+        "confirm": "Lưu và đóng ticket"
+      },
+      "noteLabel": "Nội dung xử lý",
+      "notePlaceholder": "Ví dụ: Đã gọi lại khách, hướng dẫn cách dùng, nhắc theo dõi triệu chứng và quay lại nhà thuốc nếu cần...",
+      "noteHint": "Ghi chú này sẽ được lưu vào ticket để admin theo dõi.",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "validationEmptyNote": "Vui lòng nhập nội dung xử lý trước khi lưu.",
+      "successReceive": "Đã cập nhật ticket thành công.",
+      "successClose": "Đã đóng ticket và lưu nội dung xử lý.",
+      "errorLoading": "Không tải được ticket hỗ trợ",
+      "loading": "Đang tải ticket được giao..."
+    }
   }
 }

@@ -9,6 +9,7 @@ import {
   LoadingState,
 } from '@components/common';
 import { useAuth } from '@hooks/useAuth';
+import { useTranslation } from 'react-i18next';
 import {
   chatbotHandoffService,
   type HandoffTicket,
@@ -50,31 +51,31 @@ type TicketActionState = {
 
 const STATUS_META: Record<
   'PENDING' | 'IN_PROGRESS' | 'RESOLVED' | 'UNKNOWN',
-  { label: string; className: string }
+  { labelKey: string; className: string }
 > = {
   PENDING: {
-    label: 'Cho nhan xu ly',
+    labelKey: 'tickets.myTickets.status.pending',
     className: 'border-amber-200 bg-amber-50 text-amber-700',
   },
   IN_PROGRESS: {
-    label: 'Dang xu ly',
+    labelKey: 'tickets.myTickets.status.inProgress',
     className: 'border-sky-200 bg-sky-50 text-sky-700',
   },
   RESOLVED: {
-    label: 'Da dong',
+    labelKey: 'tickets.myTickets.status.resolved',
     className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   },
   UNKNOWN: {
-    label: 'Khong xac dinh',
+    labelKey: 'tickets.myTickets.status.unknown',
     className: 'border-slate-200 bg-slate-50 text-slate-600',
   },
 };
 
-const FILTER_OPTIONS: Array<{ label: string; value: TicketFilter }> = [
-  { label: 'Tat ca', value: 'ALL' },
-  { label: 'Cho nhan', value: 'PENDING' },
-  { label: 'Dang xu ly', value: 'IN_PROGRESS' },
-  { label: 'Da dong', value: 'RESOLVED' },
+const FILTER_OPTIONS: Array<{ labelKey: string; value: TicketFilter }> = [
+  { labelKey: 'tickets.myTickets.filters.all', value: 'ALL' },
+  { labelKey: 'tickets.myTickets.filters.pending', value: 'PENDING' },
+  { labelKey: 'tickets.myTickets.filters.inProgress', value: 'IN_PROGRESS' },
+  { labelKey: 'tickets.myTickets.filters.resolved', value: 'RESOLVED' },
 ];
 
 const normalizeStatus = (status?: string | null): keyof typeof STATUS_META => {
@@ -89,6 +90,7 @@ const normalizeStatus = (status?: string | null): keyof typeof STATUS_META => {
 
 const PosTicketsPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation('pos');
   const { push } = useToast();
   const [tickets, setTickets] = useState<HandoffTicket[]>([]);
   const [notifications, setNotifications] = useState<NotificationEvent[]>([]);
@@ -168,8 +170,8 @@ const PosTicketsPage: React.FC = () => {
       );
       push(
         status === 'RESOLVED'
-          ? 'Da dong ticket va luu noi dung xu ly.'
-          : 'Da cap nhat ticket thanh cong.',
+          ? t('tickets.actionModals.successClose')
+          : t('tickets.actionModals.successReceive'),
         'success',
       );
     },
@@ -218,7 +220,7 @@ const PosTicketsPage: React.FC = () => {
     if (!actionState) return;
     const trimmed = note.trim();
     if (!trimmed) {
-      push('Vui long nhap noi dung xu ly truoc khi luu.', 'error');
+      push(t('tickets.actionModals.validationEmptyNote'), 'error');
       return;
     }
 
@@ -237,7 +239,7 @@ const PosTicketsPage: React.FC = () => {
   if (loading && tickets.length === 0 && notifications.length === 0) {
     return (
       <LoadingState
-        message="Dang tai ticket duoc giao..."
+        message={t('tickets.actionModals.loading')}
         variant="table"
       />
     );
@@ -246,7 +248,7 @@ const PosTicketsPage: React.FC = () => {
   if (errorMessage && tickets.length === 0 && notifications.length === 0) {
     return (
       <ErrorState
-        title="Khong tai duoc ticket ho tro"
+        title={t('tickets.actionModals.errorLoading')}
         message={errorMessage}
         retry={() => void loadData()}
       />
@@ -256,8 +258,8 @@ const PosTicketsPage: React.FC = () => {
   return (
     <div className="space-y-4" data-testid="pos-ticket-page">
       <AppPageHeader
-        title="Ticket ho tro duoc giao"
-        description="Nhan vien POS nhan ticket tu admin, lien he lai khach hang va dong ticket sau khi xu ly xong."
+        title={t('tickets.title')}
+        description={t('tickets.description')}
         actions={
           <AppButton
             variant="outline"
@@ -265,30 +267,30 @@ const PosTicketsPage: React.FC = () => {
             loading={loading}
             leftIcon={<RefreshCcw size={16} />}
           >
-            Lam moi
+            {t('tickets.refresh')}
           </AppButton>
         }
       />
 
       <AppCard
-        title="Thong bao in-app"
-        description="Thong bao giao ticket moi se hien thi tai day khi admin chon kenh In App."
+        title={t('tickets.inAppNotifications.title')}
+        description={t('tickets.inAppNotifications.description')}
       >
         {notifications.length === 0 ? (
           <EmptyState
-            title="Chua co thong bao"
-            description="Khi admin giao ticket cho ban, thong bao in-app se hien thi tai day."
+            title={t('tickets.inAppNotifications.emptyTitle')}
+            description={t('tickets.inAppNotifications.emptyDescription')}
           />
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <AppBadge
-                label={`Chua doc: ${unreadNotifications.length}`}
+                label={t('tickets.inAppNotifications.unread', { count: unreadNotifications.length })}
                 className="border-sky-200 bg-sky-50 text-sky-700"
                 variant="outline"
               />
               <AppBadge
-                label={`Tong thong bao: ${notifications.length}`}
+                label={t('tickets.inAppNotifications.total', { count: notifications.length })}
                 className="border-slate-200 bg-slate-50 text-slate-700"
                 variant="outline"
               />
@@ -307,7 +309,7 @@ const PosTicketsPage: React.FC = () => {
                       </span>
                       <div>
                         <p className="font-semibold text-foreground">
-                          {item.title || 'Thong bao moi'}
+                          {item.title || t('tickets.inAppNotifications.newNotification')}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {formatDateTime(item.createdAt)}
@@ -325,11 +327,11 @@ const PosTicketsPage: React.FC = () => {
                       variant="outline"
                       onClick={() => void markNotificationRead(item.id)}
                     >
-                      Danh dau da doc
+                      {t('tickets.inAppNotifications.markAsRead')}
                     </AppButton>
                   ) : (
                     <AppBadge
-                      label="Da doc"
+                      label={t('tickets.inAppNotifications.read')}
                       className="border-emerald-200 bg-emerald-50 text-emerald-700"
                       variant="outline"
                     />
@@ -342,8 +344,8 @@ const PosTicketsPage: React.FC = () => {
       </AppCard>
 
       <AppCard
-        title="Danh sach ticket cua toi"
-        description="Chi hien thi ticket admin da giao cho tai khoan POS hien tai."
+        title={t('tickets.myTickets.title')}
+        description={t('tickets.myTickets.description')}
       >
         <div className="mb-4 flex flex-wrap gap-2">
           {FILTER_OPTIONS.map((option) => (
@@ -353,15 +355,15 @@ const PosTicketsPage: React.FC = () => {
               variant={filter === option.value ? 'default' : 'outline'}
               onClick={() => setFilter(option.value)}
             >
-              {option.label}
+              {t(option.labelKey)}
             </AppButton>
           ))}
         </div>
 
         {filteredTickets.length === 0 ? (
           <EmptyState
-            title="Chua co ticket duoc giao"
-            description="Khi admin giao ticket ho tro cho ban, danh sach se hien thi tai day."
+            title={t('tickets.myTickets.emptyTitle')}
+            description={t('tickets.myTickets.emptyDescription')}
           />
         ) : (
           <div className="space-y-4">
@@ -377,7 +379,7 @@ const PosTicketsPage: React.FC = () => {
                     <div className="space-y-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <AppBadge
-                          label={statusMeta.label}
+                          label={t(statusMeta.labelKey)}
                           className={statusMeta.className}
                           variant="outline"
                         />
@@ -394,10 +396,10 @@ const PosTicketsPage: React.FC = () => {
                       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                           <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Khach hang
+                            {t('tickets.myTickets.fields.customer')}
                           </div>
                           <div className="mt-2 font-semibold text-foreground">
-                            {ticket.customerName || 'Khach vang lai'}
+                            {ticket.customerName || t('tickets.myTickets.fields.guest')}
                           </div>
                           <div className="mt-1 flex flex-col gap-1 text-sm text-muted-foreground">
                             {ticket.customerPhone ? (
@@ -414,34 +416,34 @@ const PosTicketsPage: React.FC = () => {
 
                         <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                           <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Noi dung yeu cau
+                            {t('tickets.myTickets.fields.question')}
                           </div>
                           <div className="mt-2 text-sm text-foreground">
-                            {ticket.question || '-'}
+                            {ticket.question || t('tickets.myTickets.fields.noQuestion')}
                           </div>
                         </div>
 
                         <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                           <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Tra loi chatbot gan nhat
+                            {t('tickets.myTickets.fields.chatbotReply')}
                           </div>
                           <div className="mt-2 text-sm text-foreground">
-                            {ticket.latestChatbotReply || '-'}
+                            {ticket.latestChatbotReply || t('tickets.myTickets.fields.noChatbotReply')}
                           </div>
                         </div>
 
                         <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                           <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Ly do chuyen nhan vien
+                            {t('tickets.myTickets.fields.handoffReason')}
                           </div>
                           <div className="mt-2 text-sm text-foreground">
-                            {ticket.handoffReason || '-'}
+                            {ticket.handoffReason || t('tickets.myTickets.fields.noHandoffReason')}
                           </div>
                         </div>
 
                         <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                           <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Thoi gian tao
+                            {t('tickets.myTickets.fields.createdAt')}
                           </div>
                           <div className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-foreground">
                             <Clock3 size={14} />
@@ -451,10 +453,10 @@ const PosTicketsPage: React.FC = () => {
 
                         <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                           <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Ghi chu xu ly
+                            {t('tickets.myTickets.fields.responseNote')}
                           </div>
                           <div className="mt-2 text-sm text-foreground">
-                            {ticket.responseNote || 'Chua co ghi chu xu ly.'}
+                            {ticket.responseNote || t('tickets.myTickets.fields.noResponseNote')}
                           </div>
                         </div>
                       </div>
@@ -467,14 +469,14 @@ const PosTicketsPage: React.FC = () => {
                             openAction(
                               ticket,
                               'IN_PROGRESS',
-                              'Nhan xu ly ticket',
-                              'Nhap ghi chu de xac nhan ban da tiep nhan ticket va se lien he lai khach hang.',
-                              'Luu va nhan xu ly',
+                              t('tickets.actionModals.receive.title'),
+                              t('tickets.actionModals.receive.description'),
+                              t('tickets.actionModals.receive.confirm'),
                             )
                           }
                           leftIcon={<Ticket size={16} />}
                         >
-                          Nhan xu ly
+                          {t('tickets.myTickets.actions.receive')}
                         </AppButton>
                       ) : null}
 
@@ -485,14 +487,14 @@ const PosTicketsPage: React.FC = () => {
                             openAction(
                               ticket,
                               'RESOLVED',
-                              'Dong ticket',
-                              'Sau khi lien he va xu ly xong, vui long ghi ro noi dung da tu van hoac ket qua lam viec voi khach hang.',
-                              'Luu va dong ticket',
+                              t('tickets.actionModals.close.title'),
+                              t('tickets.actionModals.close.description'),
+                              t('tickets.actionModals.close.confirm'),
                             )
                           }
                           leftIcon={<CheckCircle2 size={16} />}
                         >
-                          Dong ticket
+                          {t('tickets.myTickets.actions.close')}
                         </AppButton>
                       ) : null}
                     </div>
@@ -519,19 +521,19 @@ const PosTicketsPage: React.FC = () => {
               htmlFor="pos-ticket-note"
               className="text-sm font-medium text-foreground"
             >
-              Noi dung xu ly
+              {t('tickets.actionModals.noteLabel')}
             </label>
             <textarea
               id="pos-ticket-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder="Vi du: Da goi lai khach, huong dan cach dung, nhac theo doi trieu chung va quay lai nha thuoc neu can..."
+              placeholder={t('tickets.actionModals.notePlaceholder')}
               rows={6}
               className="min-h-32 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30"
             />
             <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
               <MessageSquareText size={14} />
-              Ghi chu nay se duoc luu vao ticket de admin theo doi.
+              {t('tickets.actionModals.noteHint')}
             </p>
           </div>
 
@@ -541,10 +543,10 @@ const PosTicketsPage: React.FC = () => {
               onClick={closeAction}
               disabled={submitting}
             >
-              Huy
+              {t('tickets.actionModals.cancel')}
             </AppButton>
             <AppButton onClick={() => void submitAction()} loading={submitting}>
-              {actionState?.confirmLabel || 'Luu'}
+              {actionState?.confirmLabel || t('tickets.actionModals.save')}
             </AppButton>
           </DialogFooter>
         </DialogContent>

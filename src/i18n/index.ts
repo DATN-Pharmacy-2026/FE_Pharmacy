@@ -12,6 +12,7 @@ import viAdmin from './locales/vi/admin.json';
 import viPublic from './locales/vi/public.json';
 
 import enCatalog from './locales/en/catalog.json';
+import enPos from './locales/en/pos.json';
 
 const resources = {
   vi: {
@@ -27,6 +28,7 @@ const resources = {
   },
   en: {
     catalog: enCatalog,
+    pos: enPos,
   },
 };
 

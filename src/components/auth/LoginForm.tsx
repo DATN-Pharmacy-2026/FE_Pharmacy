@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useTranslation } from 'react-i18next';
 import type { AuthUser } from '@services/auth/auth.types';
 import { isAdminUser, isCustomerUser, isPosUser, resolveDefaultAppRoute } from '@utils/access-control';
+import { Eye, EyeOff } from 'lucide-react';
 
 type LoginPersona = 'customer' | 'employee' | 'admin';
 
@@ -39,6 +40,7 @@ const canUseRedirectForPersona = (redirect: string, persona: LoginPersona): bool
 const LoginForm: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [persona, setPersona] = useState<LoginPersona>('customer');
   const [localError, setLocalError] = useState('');
   const { login, logout, isLoading, error: authError } = useAuth();
@@ -157,11 +159,21 @@ const LoginForm: React.FC = () => {
               label={t('login.password')}
               id="password"
               data-testid="login-password-input"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="********"
+              endAdornment={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
+                  aria-label={showPassword ? t('login.hidePassword', 'Ẩn mật khẩu') : t('login.showPassword', 'Hiện mật khẩu')}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
             />
           </div>
 

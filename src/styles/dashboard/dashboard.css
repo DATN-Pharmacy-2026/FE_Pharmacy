@@ -9,6 +9,7 @@
 
 .dashboard-modern__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
@@ -44,16 +45,13 @@
 }
 
 .dashboard-filter-field {
-  flex: 0 0 var(--dashboard-filter-field-width);
-  width: var(--dashboard-filter-field-width);
-  min-width: var(--dashboard-filter-field-width);
-  max-width: var(--dashboard-filter-field-width);
+  width: 100%;
+  min-width: 0;
 }
 
 .dashboard-filter-field--range {
   width: 100%;
-  min-width: 420px;
-  max-width: none;
+  min-width: 0;
 }
 
 .dashboard-modern__filters select,
@@ -951,7 +949,7 @@
   font-size: 44px;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1440px) {
   .dashboard-modern__header {
     flex-direction: column;
   }

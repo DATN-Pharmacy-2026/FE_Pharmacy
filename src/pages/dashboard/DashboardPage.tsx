@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, MoreVertical, Printer, ShoppingBag, Store, Users, WalletCards } from 'lucide-react';
 import { dashboardApi } from '@services/reporting/reporting.api';
 import { dashboardService } from '@services/dashboard/dashboard.service';
@@ -857,7 +857,7 @@ const DashboardPage: React.FC = () => {
   const { selectedBranchId, branches } = useBranchContext();
   const { user, canAccessAdmin, hasPermission } = useAuth();
   const defaultDateTo = formatDateOnly(new Date());
-  const defaultDateFrom = formatDateOnly(addDays(new Date(), -29));
+  const defaultDateFrom = formatDateOnly(new Date());
   const [filters, setFilters] = useState<{ branchId: string; orderType: DashboardOrderType; timeFilter: DashboardTimeFilter }>({
     branchId: selectedBranchId || '',
     orderType: 'ALL',

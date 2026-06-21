@@ -37,37 +37,37 @@ const PosLayout: React.FC = () => {
   const navItems: PosNavItem[] = [
     {
       path: ROUTE_PATHS.POS_SHIFT,
-      label: 'Tong quan',
+      label: t('pos:layout.menu.dashboard', { defaultValue: 'Tổng quan' }),
       testId: 'pos-menu-item-shift',
       icon: BarChart3,
     },
     {
       path: ROUTE_PATHS.POS_SELECT_BRANCH,
-      label: 'Doi chi nhanh',
+      label: t('pos:layout.menu.switchBranch', { defaultValue: 'Đổi chi nhánh' }),
       testId: 'pos-switch-branch-button',
       icon: Building2,
     },
     {
       path: ROUTE_PATHS.POS_SALE,
-      label: 'Ban hang POS',
+      label: t('pos:layout.menu.posSale', { defaultValue: 'Bán hàng POS' }),
       testId: 'pos-menu-item-sale',
       icon: MonitorSmartphone,
     },
     {
       path: ROUTE_PATHS.POS_RECEIPTS,
-      label: 'Don POS / Hoa don',
+      label: t('pos:layout.menu.posOrders', { defaultValue: 'Đơn POS / Hóa đơn' }),
       testId: 'pos-menu-item-receipts',
       icon: ClipboardList,
     },
     {
       path: ROUTE_PATHS.POS_TICKETS,
-      label: 'Ticket ho tro',
+      label: t('pos:layout.menu.posTickets', { defaultValue: 'Ticket hỗ trợ' }),
       testId: 'pos-menu-item-tickets',
       icon: Ticket,
     },
     {
       path: ROUTE_PATHS.POS_INVENTORY,
-      label: 'Ton kho / Tra cuu thuoc',
+      label: t('pos:layout.menu.inventoryLookup', { defaultValue: 'Tồn kho / Tra cứu thuốc' }),
       testId: 'pos-menu-item-inventory',
       icon: PackageSearch,
     },

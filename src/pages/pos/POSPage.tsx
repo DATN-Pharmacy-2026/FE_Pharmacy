@@ -27,6 +27,7 @@ type PosCartItem = {
   quantity: number;
   availableQuantity?: number;
   subtotal: number;
+  requiresPrescription?: boolean;
 };
 
 type UiPaymentMethod = 'CASH' | 'COD' | 'MOMO' | 'VNPAY' | 'ZALOPAY' | 'MOCK';
@@ -57,6 +58,7 @@ type HeldPosCart = {
   note: string;
   items: PosCartItem[];
   createdAt: string;
+  hasPrescriptionVerified?: boolean;
 };
 
 type PosInvoiceSnapshot = {
@@ -84,6 +86,7 @@ type PosInvoiceSnapshot = {
   discountType: 'AMOUNT' | 'PERCENT';
   discountValue: string;
   orderNote: string;
+  hasPrescriptionVerified: boolean;
 };
 
 const POS_HELD_CARTS_KEY = 'pharmplus_pos_held_carts_v1';
@@ -161,6 +164,7 @@ const createEmptyInvoice = (index: number): PosInvoiceSnapshot => ({
   discountType: 'AMOUNT',
   discountValue: '',
   orderNote: '',
+  hasPrescriptionVerified: false,
 });
 
 const POSPage: React.FC = () => {
@@ -286,6 +290,7 @@ const POSPage: React.FC = () => {
   const [confirmClear, setConfirmClear] = useState(false);
   const [productAvailableMap, setProductAvailableMap] = useState<Record<string, number>>({});
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [hasPrescriptionVerified, setHasPrescriptionVerified] = useState(false);
 
   useEffect(() => {
     productCodeRef.current?.focus();
@@ -316,6 +321,7 @@ const POSPage: React.FC = () => {
     discountType,
     discountValue,
     orderNote,
+    hasPrescriptionVerified,
   });
 
   const applyInvoiceSnapshot = (snapshot: PosInvoiceSnapshot) => {
@@ -341,6 +347,13 @@ const POSPage: React.FC = () => {
     setDiscountType(snapshot.discountType);
     setDiscountValue(snapshot.discountValue);
     setOrderNote(snapshot.orderNote);
+    setHasPrescriptionVerified(snapshot.hasPrescriptionVerified || false);
+
+    const hasRx = (snapshot.cartItems || []).some(item => item.requiresPrescription);
+    if (hasRx) {
+      setIsAdvancedOpen(true);
+    }
+
     setProductSearchText('');
     setProductCodeText('');
     setProductSuggestions([]);
@@ -414,12 +427,21 @@ const POSPage: React.FC = () => {
   const isCashPaymentValid = !isCashPayment || cashReceivedAmount >= payableTotal;
   const isOnlinePaymentValid = !isOnlinePayment || qrPaymentConfirmed;
   const shouldShowQr = hasItems && hasValidPayableTotal && isOnlinePayment;
+  const hasPrescriptionItem = useMemo(() => cartItems.some((item) => item.requiresPrescription), [cartItems]);
+
   const submitDisabledReason = useMemo(() => {
     if (isSubmitting) return 'Đang xử lý hóa đơn POS.';
     if (!selectedBranchId || !selectedWarehouseId) return t('sale.validationMissingContext');
     if (!hasItems) return 'Chưa có sản phẩm trong hóa đơn. Tìm sản phẩm hoặc quét mã vạch để thêm.';
     if (!hasValidPayableTotal) return t('sale.validationInvalidTotal');
     if (!hasSelectedPaymentMethod) return 'Vui lòng chọn phương thức thanh toán.';
+
+    if (hasPrescriptionItem) {
+      if (!manualOrderNo.trim()) return t('sale.validationMissingRxNumber', { defaultValue: 'Vui lòng nhập Số đơn thuốc / Mã đơn.' });
+      if (!doctorName.trim()) return t('sale.validationMissingRxDoctor', { defaultValue: 'Vui lòng nhập Bác sĩ kê đơn.' });
+      if (!hasPrescriptionVerified) return t('sale.validationMissingRxVerify', { defaultValue: 'Vui lòng xác nhận đã kiểm tra đơn thuốc giấy hợp lệ.' });
+    }
+
     if (hasStockConflict) return 'Có sản phẩm vượt quá tồn kho hiện có. Vui lòng kiểm tra lại số lượng.';
     if (!isCashPaymentValid) return t('sale.validationNotEnoughCash');
     if (!isOnlinePaymentValid) return 'Vui lòng xác nhận thanh toán QR thành công trước khi lưu hóa đơn.';
@@ -435,6 +457,10 @@ const POSPage: React.FC = () => {
     selectedBranchId,
     selectedWarehouseId,
     t,
+    hasPrescriptionItem,
+    manualOrderNo,
+    doctorName,
+    hasPrescriptionVerified,
   ]);
   const canSubmitSale = submitDisabledReason === '';
   const paymentStatusLabel = useMemo(() => {
@@ -857,15 +883,19 @@ const POSPage: React.FC = () => {
           unitPrice: Number(product.basePrice || 0),
           quantity: 1,
           subtotal: Number(product.basePrice || 0),
+          requiresPrescription: product.requiresPrescription,
         },
       ];
     });
     if (wasAdded) {
       resetProductSearch();
       focusProductCodeInput();
+      if (product.requiresPrescription) {
+        setIsAdvancedOpen(true);
+      }
     }
     return wasAdded;
-  }, [focusProductCodeInput, productAvailableMap, push, resetProductSearch]);
+  }, [focusProductCodeInput, productAvailableMap, push, resetProductSearch, setIsAdvancedOpen]);
 
   const updateQuantity = (productId: string, quantity: number) => {
     const validQty = Math.max(1, quantity);
@@ -1027,6 +1057,7 @@ const POSPage: React.FC = () => {
         note: orderNote,
         items: cartItems,
         createdAt: new Date().toISOString(),
+        hasPrescriptionVerified,
       },
       ...heldCarts,
     ];
@@ -1059,6 +1090,13 @@ const POSPage: React.FC = () => {
     setDiscountType(found.discountType);
     setDiscountValue(found.discountValue);
     setOrderNote(found.note);
+    setHasPrescriptionVerified(Boolean(found.hasPrescriptionVerified));
+
+    const hasRx = (found.items || []).some(item => item.requiresPrescription);
+    if (hasRx) {
+      setIsAdvancedOpen(true);
+    }
+
     saveHeldCarts(heldCarts.filter((item) => item.id !== id));
   };
 
@@ -1093,6 +1131,23 @@ const POSPage: React.FC = () => {
         amountPaid: paymentMethod === 'CASH' ? cashReceivedAmount : payableTotal,
       };
       const result = await posApi.submit(payload);
+
+      if (hasPrescriptionItem) {
+        const prescriptionData = {
+          requiresPrescription: true,
+          prescriptionNumber: manualOrderNo,
+          prescriptionDoctorName: doctorName,
+          prescriptionDiagnosis: doctorNote,
+          hasPrescriptionVerified: hasPrescriptionVerified,
+        };
+        if (result.receiptId) {
+          localStorage.setItem(`prescription_receipt_${result.receiptId}`, JSON.stringify(prescriptionData));
+        }
+        if (result.id) {
+          localStorage.setItem(`prescription_order_${result.id}`, JSON.stringify(prescriptionData));
+        }
+      }
+
       resetCurrentCartState({ preserveSaleSuccess: true });
       setSaleSuccess({ receiptId: result.receiptId, orderId: result.id });
       notifyPosDataChanged({ orderId: result.id, receiptId: result.receiptId, source: 'sale' });
@@ -1123,6 +1178,11 @@ const POSPage: React.FC = () => {
     selectedCustomerId,
     submitDisabledReason,
     taxTotal,
+    hasPrescriptionItem,
+    manualOrderNo,
+    doctorName,
+    doctorNote,
+    hasPrescriptionVerified,
   ]);
 
   useEffect(() => {
@@ -1338,6 +1398,12 @@ const POSPage: React.FC = () => {
               <div className='text-xs font-bold uppercase tracking-wider text-muted-foreground'>
                 Thông tin nâng cao
               </div>
+              {hasPrescriptionItem && (
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 rounded-xl text-red-600 dark:text-red-400 text-xs font-medium w-full">
+                  <span className="text-sm">⚠️</span>
+                  <span>{t('sale.prescriptionWarning', { defaultValue: 'Đơn hàng có thuốc kê đơn. Vui lòng nhập thông tin đơn thuốc trước khi thanh toán.' })}</span>
+                </div>
+              )}
               <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 items-start'>
                 <label className='pos-detail-field flex flex-col justify-start'>
                   <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Điểm hiện có</span>
@@ -1348,11 +1414,15 @@ const POSPage: React.FC = () => {
                   <input className={inputClass} value={loyaltyPoints} onChange={(e) => setLoyaltyPoints(e.target.value)} />
                 </label>
                 <label className='pos-detail-field flex flex-col justify-start'>
-                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Số phiếu</span>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>
+                    {hasPrescriptionItem ? t('sale.manualOrderNoRx', { defaultValue: 'Số đơn thuốc / Mã đơn' }) : 'Số phiếu'}
+                  </span>
                   <input className={inputClass} value={manualOrderNo || saleSuccess?.orderId || ''} onChange={(e) => setManualOrderNo(e.target.value)} />
                 </label>
                 <label className='pos-detail-field flex flex-col justify-start'>
-                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Bác sĩ kê đơn</span>
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>
+                    {t('sale.doctorNameRx', { defaultValue: 'Bác sĩ kê đơn' })}
+                  </span>
                   <input className={inputClass} value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder='Nhập tên bác sĩ' />
                 </label>
                 <label className='pos-detail-field flex flex-col justify-start'>
@@ -1372,8 +1442,10 @@ const POSPage: React.FC = () => {
                   <input className={inputClass} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder='VD: MomoRef...' />
                 </label>
                 <label className='pos-detail-field flex flex-col justify-start xl:col-span-4'>
-                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>Ghi chú bác sĩ</span>
-                  <input className={inputClass} value={doctorNote} onChange={(e) => setDoctorNote(e.target.value)} placeholder='Liều dùng, cảnh báo...' />
+                  <span className='text-[11px] font-semibold text-muted-foreground mb-1'>
+                    {hasPrescriptionItem ? t('sale.doctorNoteRx', { defaultValue: 'Chẩn đoán / Ghi chú đơn thuốc' }) : 'Ghi chú bác sĩ'}
+                  </span>
+                  <input className={inputClass} value={doctorNote} onChange={(e) => setDoctorNote(e.target.value)} placeholder='Liều dùng, chẩn đoán, cảnh báo...' />
                 </label>
                 
                 {/* Checkboxes row */}
@@ -1390,6 +1462,12 @@ const POSPage: React.FC = () => {
                     <input type='checkbox' className='rounded border-border text-primary focus:ring-primary' checked={isSampleOrder} onChange={(e) => setIsSampleOrder(e.target.checked)} />
                     <span>Tạo đơn mẫu</span>
                   </label>
+                  {hasPrescriptionItem && (
+                    <label className='inline-flex items-center gap-2 text-xs font-semibold cursor-pointer select-none text-red-600 dark:text-red-400'>
+                      <input type='checkbox' className='rounded border-red-300 text-red-600 focus:ring-red-500' checked={hasPrescriptionVerified} onChange={(e) => setHasPrescriptionVerified(e.target.checked)} />
+                      <span>{t('sale.prescriptionConfirmCheckbox', { defaultValue: 'Tôi xác nhận đã kiểm tra đơn thuốc giấy hợp lệ' })}</span>
+                    </label>
+                  )}
                 </div>
               </div>
             </div>
@@ -1524,6 +1602,11 @@ const POSPage: React.FC = () => {
                           <td>
                             <div className='pos-cart-product-name'>
                               <span className='pos-cart-product-name__text'>{item.name}</span>
+                              {item.requiresPrescription && (
+                                <span className='inline-flex items-center rounded bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:bg-red-950/30 dark:text-red-400 ml-2'>
+                                  {t('sale.rxTag', { defaultValue: 'Thuốc kê đơn' })}
+                                </span>
+                              )}
                               {stockWarning && (
                                 <span className='pos-cart-stock-warning'>
                                   Chỉ còn {available ?? 0} trong kho

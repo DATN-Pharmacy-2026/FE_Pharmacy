@@ -8,7 +8,15 @@
     "switchBranch": "Đổi chi nhánh",
     "shift": "Bán hàng POS",
     "receipts": "Hóa đơn",
-    "orders": "Tổng quan"
+    "orders": "Tổng quan",
+    "menu": {
+      "dashboard": "Tổng quan",
+      "switchBranch": "Đổi chi nhánh",
+      "posSale": "Bán hàng POS",
+      "posOrders": "Đơn POS / Hóa đơn",
+      "posTickets": "Ticket hỗ trợ",
+      "inventoryLookup": "Tồn kho / Tra cứu thuốc"
+    }
   },
   "selectBranch": {
     "title": "Chọn chi nhánh và kho",
@@ -56,7 +64,16 @@
     "confirmClearTitle": "Xác nhận xóa giỏ hàng?",
     "confirmClearDescription": "Thao tác này sẽ xóa toàn bộ mặt hàng trong giỏ.",
     "confirmClearCancel": "Hủy",
-    "confirmClearConfirm": "Xác nhận"
+    "confirmClearConfirm": "Xác nhận",
+    "prescriptionWarning": "Đơn hàng có thuốc kê đơn. Vui lòng nhập thông tin đơn thuốc trước khi thanh toán.",
+    "prescriptionConfirmCheckbox": "Tôi xác nhận đã kiểm tra đơn thuốc giấy hợp lệ",
+    "manualOrderNoRx": "Số đơn thuốc / Mã đơn",
+    "doctorNameRx": "Bác sĩ kê đơn",
+    "doctorNoteRx": "Chẩn đoán / Ghi chú đơn thuốc",
+    "validationMissingRxNumber": "Vui lòng nhập Số đơn thuốc / Mã đơn.",
+    "validationMissingRxDoctor": "Vui lòng nhập Bác sĩ kê đơn.",
+    "validationMissingRxVerify": "Vui lòng xác nhận đã kiểm tra đơn thuốc giấy hợp lệ.",
+    "rxTag": "Thuốc kê đơn"
   },
   "payment": {
     "cash": "Tiền mặt",

@@ -132,6 +132,28 @@ const ReceiptDetailPage: React.FC = () => {
   const branchEmail = useMemo(() => (printData ? getReceiptPartyEmail(printData) : 'Đang cập nhật'), [printData]);
   const note = useMemo(() => (printData ? getReceiptNote(printData) : 'Cảm ơn quý khách đã mua hàng tại nhà thuốc.'), [printData]);
 
+  const prescriptionInfo = useMemo(() => {
+    const order = printData?.receipt?.posOrder as any;
+    if (order?.requiresPrescription || order?.prescriptionNumber) {
+      return {
+        requiresPrescription: true,
+        prescriptionNumber: order.prescriptionNumber,
+        prescriptionDoctorName: order.prescriptionDoctorName,
+        prescriptionDiagnosis: order.prescriptionDiagnosis || order.prescriptionNote || '',
+      };
+    }
+
+    const localData = localStorage.getItem(`prescription_receipt_${id}`) || localStorage.getItem(`prescription_order_${id}`);
+    if (localData) {
+      try {
+        return JSON.parse(localData);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }, [printData, id]);
+
   if (loading) return <LoadingState />;
   if (error || !receipt || !printData) return <ErrorState title="Hóa đơn" message={error || 'Không tìm thấy'} retry={load} />;
 
@@ -218,6 +240,31 @@ const ReceiptDetailPage: React.FC = () => {
               <span className="receipt-meta-item__value">{customerPhone}</span>
             </div>
           </div>
+
+          {prescriptionInfo && (
+            <div className="mt-3 border-t border-dashed border-border/80 pt-3">
+              <div className="flex items-center gap-1.5 font-bold text-red-600 dark:text-red-400 text-xs mb-2">
+                <span>📋</span>
+                <span>THÔNG TIN ĐƠN THUỐC KÊ ĐƠN</span>
+              </div>
+              <div className="receipt-meta-grid">
+                <div className="receipt-meta-item">
+                  <span className="receipt-meta-item__label">Số đơn thuốc</span>
+                  <span className="receipt-meta-item__value">{prescriptionInfo.prescriptionNumber || '-'}</span>
+                </div>
+                <div className="receipt-meta-item">
+                  <span className="receipt-meta-item__label">Bác sĩ kê đơn</span>
+                  <span className="receipt-meta-item__value">{prescriptionInfo.prescriptionDoctorName || '-'}</span>
+                </div>
+                {prescriptionInfo.prescriptionDiagnosis && (
+                  <div className="receipt-meta-item col-span-full">
+                    <span className="receipt-meta-item__label">Chẩn đoán</span>
+                    <span className="receipt-meta-item__value">{prescriptionInfo.prescriptionDiagnosis}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="receipt-section receipt-items">

@@ -45,3 +45,10 @@ export async function logout(page: Page) {
   }
   await expect(page).toHaveURL(/\/login|\//);
 }
+
+
+export async function loginAsMockPaymentCustomer(page: Page, username: string) {
+  const password = process.env.MOCK_PAYMENT_FIXTURE_PASSWORD;
+  if (!password) throw new Error('MOCK_PAYMENT_FIXTURE_PASSWORD is required');
+  await login(page, `${username}@example.invalid`, password);
+}

@@ -11,7 +11,7 @@ import {
   StatusBadge,
   type AppTableColumn,
 } from '@components/common';
-import { cartApi, orderApi } from '@services/commerce/commerce.api';
+import { cartApi, orderApi, paymentApi, type MockPaymentScenario } from '@services/commerce/commerce.api';
 import type { Cart, Order, OrderItem } from '@services/commerce/commerce.types';
 import { formatCurrencyVnd, formatDateTime } from '@utils/formatters';
 import { getStatusLabel } from '@utils/statusLabels';
@@ -31,14 +31,17 @@ const OrderDetailPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [mockFeedback, setMockFeedback] = useState('');
+  const [mockSubmitting, setMockSubmitting] = useState(false);
+  const mockT = (key: string) => t(`public:publicAccount.orderDetail.mockPayment.${key}`);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedOrderStatus, setSelectedOrderStatus] = useState('');
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState('');
   const { setCartFromResponse } = useCartState();
 
-  const load = async () => {
+  const load = async (showLoading = true) => {
     try {
-      setIsLoading(true);
+      if (showLoading) setIsLoading(true);
       const data = await orderApi.detail(id);
       setOrder({
         ...data,
@@ -56,6 +59,7 @@ const OrderDetailPage: React.FC = () => {
   };
 
   useEffect(() => {
+    setMockFeedback('');
     void load();
   }, [id]);
 
@@ -65,7 +69,7 @@ const OrderDetailPage: React.FC = () => {
       <ErrorState
         title={t('public:publicAccount.orderDetail.errorTitle')}
         message={error || t('public:publicAccount.orderDetail.messages.notFound')}
-        retry={load}
+        retry={() => load()}
       />
     );
   }
@@ -98,6 +102,30 @@ const OrderDetailPage: React.FC = () => {
   ];
 
   const upperStatus = (order.status || '').toUpperCase();
+  const showMockPayment =
+    isPublicOrders &&
+    import.meta.env.VITE_MOCK_PAYMENT_ENABLED === 'true' &&
+    order.paymentMethod === 'MOCK_DEMO';
+  const canMockPay =
+    showMockPayment &&
+    order.status === 'PENDING' &&
+    order.fulfillmentStatus === 'UNFULFILLED' &&
+    order.paymentStatus === 'PENDING';
+
+  const runMockPayment = async (scenario: MockPaymentScenario) => {
+    setMockSubmitting(true);
+    setMockFeedback('');
+    try {
+      const result = await paymentApi.mockAttempt(order.id, scenario);
+      if (result.outcome === 'DECLINED') setMockFeedback(mockT('declined'));
+    } catch {
+      setMockFeedback(mockT('unconfirmed'));
+    } finally {
+      await load(false);
+      setMockSubmitting(false);
+    }
+  };
+
   const canCancelByAdmin = ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(upperStatus);
   const getNextStatus = (status?: string): string | null => {
     const current = (status || '').toUpperCase();
@@ -134,10 +162,20 @@ const OrderDetailPage: React.FC = () => {
     { label: 'Số điện thoại', value: order.customerPhone || '-' },
     { label: 'Địa chỉ nhận hàng', value: order.shippingAddress || '-' },
     { label: 'Tổng tiền', value: formatCurrencyVnd(order.totalAmount || 0) },
-    { label: 'Phương thức thanh toán', value: paymentMethodLabel(order.paymentMethod) },
+    {
+      label: 'Phương thức thanh toán',
+      value: showMockPayment ? mockT('title') : paymentMethodLabel(order.paymentMethod),
+    },
     {
       label: 'Trạng thái thanh toán',
-      value: <StatusBadge status={order.paymentStatus || 'pending'} mapping={statusBadgeMapping} />,
+      value: (
+        <StatusBadge
+          status={order.paymentStatus || 'pending'}
+          mapping={showMockPayment
+            ? { ...statusBadgeMapping, pending: { label: mockT('unpaid'), variant: 'warning' } }
+            : statusBadgeMapping}
+        />
+      ),
     },
     {
       label: 'Trạng thái đơn hàng',
@@ -207,6 +245,24 @@ const OrderDetailPage: React.FC = () => {
           )}
         </div>
       </AppCard>
+
+      {showMockPayment && (
+        <section aria-label={mockT('title')} className="space-y-2">
+          {canMockPay && (
+            <div className="flex flex-wrap gap-2">
+              <AppButton disabled={mockSubmitting} onClick={() => void runMockPayment('SUCCESS')}>
+                {mockT('success')}
+              </AppButton>
+              <AppButton variant="outline" disabled={mockSubmitting} onClick={() => void runMockPayment('FAILURE')}>
+                {mockT('failure')}
+              </AppButton>
+            </div>
+          )}
+          {mockFeedback && (canMockPay || mockSubmitting) && (
+            <p role="status" className="text-sm text-slate-600">{mockFeedback}</p>
+          )}
+        </section>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-border/80 bg-white/90 shadow-sm dark:bg-card/95">
         <AppTable<OrderItem>

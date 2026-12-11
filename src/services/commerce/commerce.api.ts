@@ -359,7 +359,27 @@ export const orderApi = {
   },
 };
 
+export type MockPaymentScenario = 'SUCCESS' | 'FAILURE';
+
+interface MockPaymentAttempt {
+  orderId: string;
+  paymentId: string;
+  outcome: 'PAID' | 'DECLINED';
+  paymentStatus: 'PAID' | 'PENDING';
+  amount: string;
+  currency: 'VND';
+  transactionNo: string | null;
+  paidAt: string | null;
+}
+
 export const paymentApi = {
+  mockAttempt: async (orderId: string, scenario: MockPaymentScenario) => {
+    const res = await apiClient.post(
+      `${API_ENDPOINTS.commerce.payments}/orders/${orderId}/mock-attempts`,
+      { scenario },
+    );
+    return unwrapResponse<MockPaymentAttempt>(res.data);
+  },
   async list(params: { page?: number; limit?: number; status?: string; method?: string; provider?: string; q?: string; branchId?: string; dateFrom?: string; dateTo?: string }): Promise<PaginatedPayments> {
     const res = await apiClient.get(API_ENDPOINTS.commerce.payments, { params });
     const payload = unwrapPaginatedResponse<any>(res.data);

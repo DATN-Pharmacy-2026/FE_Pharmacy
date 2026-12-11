@@ -246,6 +246,14 @@
       }
     },
     "orderDetail": {
+      "mockPayment": {
+        "title": "Thanh toán mô phỏng",
+        "unpaid": "Chưa thanh toán",
+        "success": "Mô phỏng thành công",
+        "failure": "Mô phỏng thất bại",
+        "declined": "Thanh toán mô phỏng thất bại. Bạn có thể thử lại.",
+        "unconfirmed": "Chưa xác nhận được kết quả lần thử. Hãy kiểm tra trạng thái thanh toán của đơn."
+      },
       "title": "Chi tiết đơn hàng {{code}}",
       "errorTitle": "Lỗi chi tiết đơn hàng",
       "orderCode": "Mã đơn: {{code}}",
